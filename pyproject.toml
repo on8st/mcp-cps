@@ -1,7 +1,7 @@
 [project]
-name = "hytera-configuration-mcp"
+name = "mcp-dmr"
 version = "0.1.0"
-description = "Native configuration SDK and MCP server for Hytera H-series radios (HP785, HM785)"
+description = "MCP server and SDK to read and safely program DMR radios (first: Hytera H-series HP785/HM785)"
 requires-python = ">=3.11"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE", "NOTICE"]
@@ -12,6 +12,7 @@ dev = ["pytest>=9"]
 
 [project.scripts]
 hytera-mcp = "hytera_mcp.server:main"
+mcp-dmr = "hytera_mcp.server:main"
 
 [build-system]
 requires = ["setuptools>=69"]
