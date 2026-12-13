@@ -1,0 +1,17 @@
+hytera-configuration-mcp
+Copyright (C) 2026 on8st
+
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version. See LICENSE.
+
+Third-party acknowledgements
+- HYRPS (https://github.com/yl3im/hyrps), Copyright 2022 Matthew Leach, MIT licence.
+  The record ("section") layout and several channel/contact field layouts were first identified by
+  reading HYRPS; they were re-verified independently on H-series data. No HYRPS code is included.
+- No code from OK-DMR (AGPL-3.0) or hytera-arm64-driver (GPL-3.0) is included; they were used only
+  as references for publicly documented protocol facts.
+
+Not affiliated with, endorsed by or sponsored by Hytera Communications. "Hytera" and model names are
+trademarks of their owners and are used only to identify compatible equipment. This repository
+contains no Hytera software, firmware, CPS files or codeplugs.

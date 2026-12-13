@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.egg-info/
+research/sources/
+research/corpus/
+backups/
+*.packed
+*.img
+.DS_Store

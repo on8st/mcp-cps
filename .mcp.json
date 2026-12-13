@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "hytera-configuration": {
+      "command": ".venv/bin/hytera-mcp",
+      "args": []
+    }
+  }
+}

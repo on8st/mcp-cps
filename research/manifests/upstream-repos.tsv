@@ -1,0 +1,6 @@
+repo	url	commit	commit_date	acquired	license_file
+hyrps	https://github.com/yl3im/hyrps.git	0c804b5ad8af1a550b9d5f3304d62589b4dc0b7b	2022-09-07T20:45:58+01:00	2026-12-12	LICENSE
+ok-dmrlib	https://github.com/OK-DMR/ok-dmrlib.git	e2d33d9c176c88937bf5c8b14108cb871688a5c7	2025-04-10T19:24:04+02:00	2026-12-12	LICENSE
+dmr-kaitai	https://github.com/OK-DMR/dmr-kaitai.git	7489ff1a8b418e3d37e2a0268acbaf2710543d93	2025-04-10T19:55:17+02:00	2026-12-12	LICENSE
+DMR-Codeplugs	https://github.com/PD0DIB/DMR-Codeplugs.git	4227060baf9475fa796422832e8f7c5f9fa6a78f	2019-02-11T15:09:22+01:00	2026-12-12	NONE
+hytera-arm64-driver	https://github.com/Cao150702/hytera-arm64-driver.git	5fecb4dd700469a07cc27b817677f5ad2a3626ca	2026-09-13T21:33:46+08:00	2026-12-12	LICENSE
