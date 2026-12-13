@@ -42,7 +42,7 @@ macOS needs libusb (`brew install libusb`). No kernel driver is needed: the radi
 
 ## Use with an MCP client
 
-`.mcp.json` registers the server `hytera-configuration` (stdio). Tools include `list_devices`, `read_configuration`, `list_channels`, `list_zones`, `list_contacts`, `list_rx_groups`, `compare_devices`, `stage_changes`, `preview_diff`, `approve_changes`, `commit_changes`, `stage_restore`, `create_profile`, `stage_profile_application` and `dashboard_start`. See `docs/architecture/mcp-tools.md`.
+`.mcp.json` registers the server `hytera-configuration` (stdio). Tools include `list_devices`, `read_configuration`, `list_channels`, `list_zones`, `list_contacts`, `list_rx_groups`, `compare_devices`, `stage_changes`, `preview_diff`, `approve_changes`, `commit_changes`, `stage_restore`, `create_profile`, `stage_profile_application`, `describe_radio` (fingerprint) and `dashboard_start`. CLI: `mcp-dmr serve | fingerprint | backup`. See `docs/architecture/mcp-tools.md`.
 
 ## Documentation
 
@@ -52,7 +52,12 @@ macOS needs libusb (`brew install libusb`). No kernel driver is needed: the radi
 
 ## Contributing
 
-Support for more models and more fields is very welcome. Rule one: **never share a codeplug, backup, serial number or radio ID.** Share structure and evidence only (record types, sizes, offsets). Contributor tooling and guides are on the way.
+Support for more models and more fields is very welcome. Start with **`mcp-dmr fingerprint --usb`**: it prints a privacy-safe structural fingerprint of your radio (no names, frequencies, IDs or keys) to paste into a *New radio* issue. Then see:
+- [`CONTRIBUTING.md`](CONTRIBUTING.md): how to contribute fingerprints, field evidence and code;
+- [`docs/adding-a-radio.md`](docs/adding-a-radio.md): the recipe used for the HP785;
+- [`AGENTS.md`](AGENTS.md): rules for AI coding agents (also worth a read for humans: the safety rules live there).
+
+**Never share a codeplug, backup, serial number or radio ID.**
 
 ## Licence
 

@@ -103,6 +103,15 @@ def get_network_settings(device_id: str) -> dict:
 
 
 @mcp.tool()
+def describe_radio(device_id: str) -> dict:
+    """Privacy-safe structural fingerprint (model, version, record types/sizes/counts, band, coverage
+    of known fields). Contains no names, frequencies, IDs or keys: safe to paste into a GitHub issue."""
+    from hytera_sdk.fingerprint import fingerprint
+    dev = svc()._device(device_id)
+    return fingerprint(svc().codeplug(device_id), dev.model)
+
+
+@mcp.tool()
 def list_backups(device_id: str | None = None) -> list[dict]:
     """Stored backups (path, hash, time)."""
     return svc().backups(device_id)

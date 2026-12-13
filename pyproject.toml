@@ -12,7 +12,7 @@ dev = ["pytest>=9"]
 
 [project.scripts]
 hytera-mcp = "hytera_mcp.server:main"
-mcp-dmr = "hytera_mcp.server:main"
+mcp-dmr = "hytera_mcp.cli:main"
 
 [build-system]
 requires = ["setuptools>=69"]

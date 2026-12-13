@@ -1,0 +1,28 @@
+name: New radio / fingerprint
+description: Tell us about a radio model so we can see what works and what is missing
+labels: ["radio-support"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never attach a backup (.packed), plain image or CPS file**: it contains your serial number, radio ID and keys.
+        Paste only the output of `mcp-dmr fingerprint` (structure only).
+  - type: input
+    id: model
+    attributes: {label: Radio model and variant, placeholder: "e.g. HM785 UHF, HP685 VHF"}
+    validations: {required: true}
+  - type: input
+    id: firmware
+    attributes: {label: Firmware version (from the radio menu) and CPS version}
+  - type: input
+    id: cable
+    attributes: {label: Programming cable / connection, placeholder: "e.g. PC152 USB, Ethernet"}
+  - type: dropdown
+    id: read
+    attributes:
+      label: Did reading work?
+      options: ["Yes", "No: device not found", "No: error during read", "Not tried"]
+  - type: textarea
+    id: fingerprint
+    attributes: {label: Fingerprint output, render: json}
+    validations: {required: true}

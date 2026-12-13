@@ -255,3 +255,26 @@ def test_real_companions_follow_adds_and_removes():
     cp.remove_channel("analog", 8)
     cp.remove_channel("digital", 12)
     assert cp._companion_counts() == [] and cp.validate() == []
+
+
+
+def test_fingerprint_has_structure_but_no_content(plain):
+    import json
+    from hytera_sdk.fingerprint import fingerprint
+    fp = fingerprint(Codeplug(plain))
+    text = json.dumps(fp)
+    assert fp["known_entities"]["digital channels"] == "match"
+    assert any(r["type"] == "0x026" for r in fp["records"])
+    for secret in ("RPT A TS1", "TG 206", "Parrot", "Home", "Hotspot", "439075000", "206,"):
+        assert secret not in text
+
+
+@pytest.mark.skipif(not LATEST, reason="no local MCP backup")
+def test_real_fingerprint_is_private():
+    import json
+    from hytera_sdk.fingerprint import fingerprint
+    cp = Codeplug.from_packed(LATEST[-1].read_bytes())
+    text = json.dumps(fingerprint(cp, "HP785-000G0000-MB00DC-Uv-0-G"))
+    names = [c.name for c in cp.digital_channels() + cp.analog_channels()] + [c.name for c in cp.contacts()]
+    assert not any(n and n in text for n in names)
+    assert str(cp.radio_id()) not in text and "R26" not in text

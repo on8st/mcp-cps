@@ -1,0 +1,25 @@
+name: Field evidence
+description: Map one CPS setting to bytes (one change, read before and after)
+labels: ["field-evidence"]
+body:
+  - type: markdown
+    attributes:
+      value: "Share offsets and the changed bytes only. No whole records, names, frequencies or IDs."
+  - type: input
+    id: model
+    attributes: {label: Radio model, firmware, CPS version}
+    validations: {required: true}
+  - type: input
+    id: setting
+    attributes: {label: CPS setting changed (menu path), placeholder: "Conventional > Channel > Digital > TX Admit"}
+    validations: {required: true}
+  - type: input
+    id: values
+    attributes: {label: "Old value -> new value (as shown in the CPS)"}
+    validations: {required: true}
+  - type: textarea
+    id: diff
+    attributes:
+      label: Byte change
+      description: "Record type, element offset, bytes before -> after (e.g. 0x026 +44: 00 -> 01). Also list other records that changed (likely radio-maintained)."
+    validations: {required: true}
