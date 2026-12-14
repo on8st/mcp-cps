@@ -8,3 +8,8 @@ backups/
 *.packed
 *.img
 .DS_Store
+
+# Radio images and personal configuration never belong here (docs/your-data.md)
+*.packed
+*.plain
+my-radios/

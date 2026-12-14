@@ -1,10 +1,14 @@
 # Contributing to mcp-dmr
 
+This document is about **contribute mode**: extending what mcp-dmr can do. If you only want to configure your own radios, that is *program mode*: see the README and [Your radios, your data](docs/your-data.md).
+
 Thanks for helping! Useful contributions, from easiest to hardest:
 
 1. **Fingerprint your radio.** Even an unsupported one, so we can see how far it is from working.
 2. **Field evidence.** Map one CPS setting to bytes using the recipe below.
-3. **Code:** decoders, MCP tools, the dashboard, tests, a new radio family.
+3. **Code:** decoders, MCP tools, the dashboard, tests, a new radio family or a **new vendor** (see `docs/adding-a-radio.md` §8).
+
+Every change in support goes into the driver's `support.yaml` and the generated [support matrix](docs/support-matrix.md) (`mcp-dmr support --format md > docs/support-matrix.md`).
 
 ## Rule one: protect your data
 
@@ -42,4 +46,4 @@ Open a **"New radio / fingerprint"** issue and paste the output, plus: model, fi
 
 ## Not accepted
 
-Firmware tools, bypassing passwords, licences or encryption, vendor binaries or CPS files, real codeplugs.
+Firmware tools, bypassing passwords, licences or encryption, vendor binaries or CPS files, real codeplugs or anyone's personal radio configuration.

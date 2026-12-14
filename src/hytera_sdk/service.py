@@ -110,7 +110,7 @@ class Service:
             for d in list_usb():
                 did = f"usb:{d['bus']}-{d['port_path'] or d['address']}"  # port-based: survives re-enumeration
                 if did not in self.devices:
-                    conn = {"kind": "usb", "pid": d["pid"], "bus": d["bus"]}
+                    conn = {"kind": "usb", "driver": "hytera-h", "pid": d["pid"], "bus": d["bus"]}
                     conn.update({"port_path": d["port_path"]} if d["port_path"] else {"address": d["address"]})
                     self.devices[did] = Device(did, conn)
                 self.devices[did].status = "connected"

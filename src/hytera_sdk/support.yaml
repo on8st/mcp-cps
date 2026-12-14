@@ -1,0 +1,155 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 on8st
+#
+# Support matrix of the Hytera H-series driver: the single source of truth for what works.
+# Read by mcp_dmr.support (CLI `mcp-dmr support`, MCP tool `get_support_matrix`), rendered to
+# docs/support-matrix.md, and checked against the code by tests/test_support.py.
+#
+# Four layers:
+#   1. platform        - the family's protocol and image format (same for every model of the family)
+#   2. models          - per radio type: how far support goes (caps every field below)
+#   3. shared          - configuration that is the same kind of thing on every radio (channels, contacts...);
+#                        copied between radios by profiles, unless `profile: per-device`
+#   4. device_specific - values unique to one physical radio; never copied by profiles
+#
+# Field status (per field, for a model at level `write`):
+#   write       decoded, verified and editable
+#   read        decoded and shown, not editable yet
+#   unverified  decoded from a hypothesis (H), shown under `unverified`, never editable
+#   preserved   not decoded; bytes kept exactly as the radio had them
+#   hidden      present but never shown or exported (secrets, serial numbers)
+#   radio-owned maintained by the radio; never overwritten by a write
+# Operation status: verified (on hardware) | implemented (tested on synthetic data only) |
+#                   planned | out-of-scope
+schema: mcp-dmr/support/1
+driver: hytera-h
+
+platform:
+  operations:
+    usb_link:          {status: verified, evidence: E2, note: "USB vendor interface (VID 0x238B), libusb; no kernel driver"}
+    udp_link:          {status: implemented, note: "HRNP over UDP (Ethernet / USB network); untested on hardware"}
+    identify:          {status: verified, evidence: E2, note: "model string and full variant id"}
+    read_codeplug:     {status: verified, evidence: E2, note: "full image, read-only session"}
+    packed_codec:      {status: verified, evidence: E7, note: "LZMA unpack/repack; the radio accepts our encoder"}
+    lossless_edit:     {status: verified, evidence: E7, note: "unknown bytes untouched; no-op re-encode is byte-identical"}
+    write_codeplug:    {status: verified, evidence: "E6, E7", note: "only through stage -> approve -> commit"}
+    verbatim_restore:  {status: verified, evidence: E6, note: "restore a backup, keeping radio-owned regions"}
+    readback_verify:   {status: verified, evidence: "E6, E7"}
+    companion_records: {status: implemented, note: "kept in step when adding/removing channels and zones; awaits CPS round 0"}
+    band_validation:   {status: implemented, note: "frequencies outside the variant's band are refused"}
+    fingerprint:       {status: verified, note: "privacy-safe structure only"}
+    cps_templates:     {status: implemented, note: "reads radiodata.bin from your own CPS install; never redistributed"}
+    firmware:          {status: out-of-scope, note: "no firmware, bootloader, licence or encryption operations, ever"}
+
+models:
+  HP785:
+    level: write
+    usb_pid: "0x0A11"
+    operations: {read: verified, write: verified, restore: verified}
+    evidence: "E2, E6, E7"
+    note: "resets after 'Programming complete' and never answers 'leave programming mode' (handled)"
+  HM785:
+    level: read
+    usb_pid: "0x0A21?"
+    operations: {read: implemented, write: planned, restore: planned}
+    note: "offline only (CPS default data); hardware not yet tested"
+
+shared:
+  digital_channels:
+    record: "0x026"
+    operations: {list: verified, set: verified, add: implemented, remove: implemented}
+    fields:
+      name:          {status: write, evidence: E7}
+      rx_hz:         {status: write}
+      tx_hz:         {status: write}
+      power:         {status: write, profile: per-device}
+      rx_only:       {status: write}
+      colour_code:   {status: write}
+      timeslot:      {status: write, note: "1, 2 or pseudo-trunk"}
+      tx_contact:    {status: write, evidence: E7, note: "contact slot + 1"}
+      repeater:      {status: write, note: "derived: set automatically when rx != tx"}
+      rx_group:      {status: read, profile: per-device, note: "index semantics not verified"}
+      scan_list:     {status: read, profile: per-device, note: "H"}
+      tx_admit:      {status: unverified}
+      tot:           {status: unverified, note: "tot_s, tot_pre_alert_s, tot_rekey_s, tot_reset_s"}
+      priority_interrupt: {status: unverified}
+      emergency_system:   {status: unverified}
+      auto_start_scan:    {status: unverified}
+      auto_start_roam:    {status: unverified}
+      ip_multi_site_connect: {status: unverified}
+      vox:           {status: unverified}
+      option_board:  {status: unverified}
+      privacy_and_roaming: {status: preserved, note: "encryption key reference, roaming list"}
+  analog_channels:
+    record: "0x027"
+    operations: {list: verified, set: implemented, add: implemented, remove: implemented}
+    fields:
+      name:          {status: write}
+      rx_hz:         {status: write}
+      tx_hz:         {status: write}
+      power:         {status: write, profile: per-device}
+      rx_only:       {status: write}
+      ctcss:         {status: write, note: "rx_tone / tx_tone, 60.0-260.0 Hz"}
+      dcs:           {status: unverified, note: "decoded as D023N/I; writing refused"}
+      scan_list:     {status: read, profile: per-device, note: "H: list position"}
+      squelch:       {status: unverified, note: "rx/monitor squelch mode, carrier squelch level"}
+      tx_admit:      {status: unverified}
+      tot:           {status: unverified}
+      emergency_system: {status: unverified}
+      auto_start_scan:  {status: unverified}
+      emphasis_compander_scrambler: {status: unverified}
+      vox:           {status: unverified}
+      channel_spacing: {status: preserved, note: "12.5/25 kHz not located yet"}
+  contacts:
+    record: "0x2C0"
+    operations: {list: verified, set: implemented, add: implemented, remove: implemented}
+    fields:
+      name:      {status: write}
+      call_type: {status: write, note: "private, group, all-call"}
+      dmr_id:    {status: write}
+  zones:
+    record: "0x024 + 0x023"
+    operations: {list: verified, set: implemented, add: implemented, remove: implemented}
+    fields:
+      name:    {status: write}
+      members: {status: write, note: "channels, in order"}
+  scan_lists:
+    record: "0x06D + 0x04D"
+    operations: {list: verified}
+    fields:
+      name:    {status: read}
+      members: {status: read}
+  rx_groups:
+    record: "0x06C + 0x02B"
+    operations: {list: verified, set: implemented, add: planned, remove: planned}
+    fields:
+      name:    {status: read}
+      members: {status: write, note: "contacts"}
+  other:
+    record: "many"
+    operations: {}
+    fields:
+      buttons_menus_messages_alarms: {status: preserved}
+      encryption_keys: {status: hidden, note: "never shown, exported or put in a fingerprint"}
+
+device_specific:
+  general:
+    record: "0x002, 0x028"
+    operations: {list: verified, set: implemented}
+    fields:
+      radio_name: {status: write}
+      radio_id:   {status: write, note: "DMR radio ID"}
+  network:
+    record: "0x054"
+    operations: {list: implemented}
+    fields:
+      radio_ip: {status: read}
+      peer_ip:  {status: read, note: "H: PC side of the USB network"}
+      netmask:  {status: read}
+  identity:
+    record: "image header"
+    operations: {}
+    fields:
+      serial_number: {status: hidden}
+      band_limits:   {status: read, note: "from the variant; used for validation"}
+      last_cps_programming: {status: radio-owned, note: "timestamp and counters the CPS lists as radio-owned"}

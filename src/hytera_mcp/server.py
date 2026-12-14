@@ -35,6 +35,23 @@ def svc() -> Service:
 
 # ---------------------------------------------------------------- discovery and readout
 @mcp.tool()
+def list_drivers() -> list[dict]:
+    """Supported vendors and radio families (drivers), with USB IDs and per-model support level
+    (planned < fingerprint < read < write). Opens nothing."""
+    from mcp_dmr.drivers import catalogue
+    return catalogue()
+
+
+@mcp.tool()
+def get_support_matrix(model: str | None = None) -> dict:
+    """What works, per vendor family and radio model, in four layers: platform operations, radio types,
+    shared configuration fields and device-specific fields. Field status: write, read, unverified,
+    preserved, hidden, radio-owned. Check this before promising the user a change. Opens nothing."""
+    from mcp_dmr.support import matrix
+    return matrix(model)
+
+
+@mcp.tool()
 def list_devices() -> list[dict]:
     """Enumerate connected Hytera radios (USB) plus known network and offline devices. Opens nothing."""
     return svc().discover()

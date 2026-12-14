@@ -1,6 +1,17 @@
-# Adding a radio model (or a whole family)
+# Adding a field, a radio model, a family or a vendor
 
-How the HP785 support was built, as a repeatable recipe. Work strictly read-only until step 6.
+How the HP785 support was built, as a repeatable recipe (*contribute mode*). Work strictly read-only until step 6.
+
+## 0. Field, model, family or vendor?
+
+| You have | Example | Start at |
+|---|---|---|
+| a supported model, a field that is not editable yet | channel spacing on the HP785 | §4 |
+| a new model in a known family | HP685 in the Hytera H-series | §1, then §2: `known_entities` tells you how close it is |
+| a new family of a known vendor | another Hytera series | §1 and a new driver (§8) inside or next to `hytera_sdk` |
+| a new vendor | any non-Hytera DMR radio | §8 first, then §1–§7 |
+
+Whatever you add, record it in the driver's `support.yaml` (4 layers: platform, models, shared, device_specific) and regenerate `docs/support-matrix.md`. A model starts at level `planned` or `fingerprint`, reaches `read` once a full read and decode work, and `write` only after §6.
 
 ## 1. Can we talk to it?
 
@@ -47,4 +58,38 @@ When adding entries (channels, zones, …), find which other records grow with t
 
 ## 7. Submit
 
-A PR with code, synthetic tests, docs and experiment notes. **No real images**, CPS files or personal values.
+A PR with code, synthetic tests, docs, the updated `support.yaml` and `docs/support-matrix.md`, and experiment notes. **No real images**, CPS files or personal values.
+
+## 8. A new vendor (or family): write a driver
+
+mcp-dmr is vendor-neutral at the top (`src/mcp_dmr/`) and vendor-specific below. A family is one package plus one `Driver` object:
+
+```
+src/<vendor>_sdk/
+  protocol.py   transport.py   session.py      # link layer; session has a guarded write (see hytera_sdk.session)
+  image.py      codeplug.py    entities.py     # codeplug format, lossless edits, validation
+  driver.py     support.yaml                   # the Driver object and the support matrix
+```
+
+The `Driver` protocol (`mcp_dmr.drivers.Driver`):
+
+| Member | Does |
+|---|---|
+| `info` | `DriverInfo`: id, vendor, family, package, protocol, USB IDs, models with level |
+| `list_usb()` | connected radios of this family; opens nothing |
+| `claims_image(raw)` | is this file this family's codeplug format? cheap and safe |
+| `load_image(raw)` | parse a backup for read-only use |
+| `read_usb(dev)` | read-only session: (model, raw backup, codeplug) |
+| `fingerprint(cp, …)` | privacy-safe structure, schema `mcp-dmr/fingerprint/2`, with a leak self-check |
+| `support()` | the support matrix (`support.yaml`, schema `mcp-dmr/support/1`) |
+
+Register it in `mcp_dmr.drivers.BUILTIN` (`"<vendor>_sdk.driver:DRIVER"`), or ship it as a separate package with an entry point:
+
+```toml
+[project.entry-points."mcp_dmr.drivers"]
+myvendor = "myvendor_sdk.driver:DRIVER"
+```
+
+**Writing is deliberately not part of the driver interface.** A family writes only through its own guarded session (refuses write opcodes without a one-time authorization) driven by the Service approval chain: stage → diff → human approval → fresh backup → write → read-back. Keep that design. Firmware, bootloader, licence and encryption operations are out of scope for every vendor.
+
+The MCP server and Service are still Hytera-specific today; when the second vendor arrives they move behind the registry (see `docs/decisions/0002-driver-registry.md`).

@@ -113,7 +113,13 @@ class DigitalChannel(Channel):
                    tx_contact=tc - 1 if tc else None, rx_group=struct.unpack_from("<H", b, 52)[0],
                    scan_list=slrl, repeater=bool(b[59]))
 
+    READ_ONLY = ("rx_group", "scan_list")  # decoded, not verified: changes are refused, not silently dropped
+
     def encode(self) -> bytes:
+        stored = DigitalChannel.decode(self.raw)
+        for f in self.READ_ONLY:
+            if getattr(self, f) != getattr(stored, f):
+                raise ValueError(f"digital channel field {f!r} is read-only (not verified yet)")
         b = self._encode_common()
         if not 0 <= self.colour_code <= 15:
             raise ValueError("colour code must be 0..15")
@@ -164,11 +170,16 @@ class AnalogChannel(Channel):
         return cls(raw=bytes(b), **cls._common(b), rx_tone=tone_decode(rx), tx_tone=tone_decode(tx),
                    scan_list=b[65] - 1 if b[65] else None)
 
+    READ_ONLY = ("scan_list",)  # H: list position; refused until verified
+
     def encode(self) -> bytes:
+        stored = AnalogChannel.decode(self.raw)
+        for f in self.READ_ONLY:
+            if getattr(self, f) != getattr(stored, f):
+                raise ValueError(f"analog channel field {f!r} is read-only (not verified yet)")
         b = self._encode_common()
         rx, tx = struct.unpack_from("<HH", b, 44)
         struct.pack_into("<HH", b, 44, tone_encode(self.rx_tone, rx), tone_encode(self.tx_tone, tx))
-        b[65] = 0 if self.scan_list is None else self.scan_list + 1
         return bytes(b)
 
 

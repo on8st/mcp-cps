@@ -7,6 +7,11 @@ body:
       value: |
         **Never attach a backup (.packed), plain image or CPS file**: it contains your serial number, radio ID and keys.
         Paste only the output of `mcp-dmr fingerprint` (structure only).
+        For a vendor mcp-dmr does not know yet there is no fingerprint: give the USB vendor and product ID instead.
+  - type: input
+    id: vendor
+    attributes: {label: Vendor, placeholder: "e.g. Hytera, Motorola, AnyTone, Kenwood"}
+    validations: {required: true}
   - type: input
     id: model
     attributes: {label: Radio model and variant, placeholder: "e.g. HM785 UHF, HP685 VHF"}
@@ -22,7 +27,9 @@ body:
     attributes:
       label: Did reading work?
       options: ["Yes", "No: device not found", "No: error during read", "Not tried"]
+  - type: input
+    id: usb
+    attributes: {label: "USB IDs (unknown vendors)", placeholder: "VID:PID, e.g. from lsusb or System Information"}
   - type: textarea
     id: fingerprint
-    attributes: {label: Fingerprint output, render: json}
-    validations: {required: true}
+    attributes: {label: Fingerprint output (supported families), render: json}

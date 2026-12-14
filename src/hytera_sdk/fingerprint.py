@@ -17,7 +17,7 @@ from . import entities as E
 from .codeplug import Codeplug
 from .image import MODEL_OFFSET
 
-SCHEMA = "mcp-dmr/fingerprint/1"
+SCHEMA = "mcp-dmr/fingerprint/2"  # /2 adds driver, vendor, family
 
 # Element sizes the SDK's entity codecs expect (H-series; verified on HP785 and all CPS templates)
 KNOWN = {
@@ -52,6 +52,9 @@ def fingerprint(cp: Codeplug, full_model: str | None = None, usb: dict | None = 
     band = cp.band_limits()
     out = {
         "schema": SCHEMA,
+        "driver": "hytera-h",
+        "vendor": "Hytera",
+        "family": "H-series",
         "model": cp.model,
         "full_model": full_model,
         "version": _version(img.buf),
@@ -72,7 +75,8 @@ def fingerprint(cp: Codeplug, full_model: str | None = None, usb: dict | None = 
 def _self_check(cp: Codeplug, out: dict) -> None:
     """Refuse if any UTF-16/ASCII text from record payloads (names etc.) leaks into the output."""
     text = json.dumps(out)
-    allowed = {cp.model, out.get("full_model") or "", out.get("version") or ""}
+    allowed = {cp.model, out.get("full_model") or "", out.get("version") or "",
+               out["driver"], out["vendor"], out["family"]}  # fixed driver constants, not user data
     model_area = bytes(cp.img.buf[MODEL_OFFSET:MODEL_OFFSET + 27])
     for r in cp.img.records.values():
         data = bytes(cp.img.buf[r.data_addr:r.data_addr + r.size])

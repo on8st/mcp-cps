@@ -5,6 +5,7 @@ Register in Claude Code: `.mcp.json` in this repo (server `hytera-configuration`
 
 | Group | Tool | Touches radio |
 |---|---|---|
+| Support | `list_drivers` (vendors, families, models, level), `get_support_matrix` (operations and fields in 4 layers; see `docs/support-matrix.md`), `describe_radio` (privacy-safe fingerprint) | no |
 | Discovery | `list_devices`, `add_network_device`, `get_device_info` | no (USB enumeration only) |
 | Readout | `read_configuration` (read session + backup), `get_device_capabilities`, `list_channels`, `list_contacts`, `list_zones`, `get_network_settings`, `list_backups` | read only `read_configuration` |
 | Offline | `import_codeplug`, `export_codeplug`, `stage_changes`, `validate_changes`, `preview_diff`, `compare_devices` | no |
@@ -22,7 +23,7 @@ Register in Claude Code: `.mcp.json` in this repo (server `hytera-configuration`
  {"op": "remove", "section": "contacts", "name": "Call1"}]
 ```
 
-Sections: `digital_channels`, `analog_channels`, `contacts`, `zones` (rename, members). New entries copy every unknown byte from a template entry.
+Sections: `digital_channels`, `analog_channels`, `contacts`, `zones` (rename, members), `rx_groups` (members), `general` (radio_name, radio_id). New entries copy every unknown byte from a template entry. Only fields the support matrix marks `write` can change; changing a decoded but unverified field (e.g. `scan_list`, `rx_group` on a channel) is refused.
 
 ## Write sequence (enforced)
 

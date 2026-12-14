@@ -6,20 +6,26 @@ An [MCP](https://modelcontextprotocol.io/) server, Python SDK and read-only web 
 
 > **Not affiliated with Hytera or any other vendor.** Vendor and model names identify compatible equipment only. This repository contains **no vendor software, firmware, CPS files or codeplugs**. The formats were worked out for interoperability: from the radio's own replies, public research (see `NOTICE`) and the files of a legally installed CPS, which are never redistributed.
 
-## What works
+## Two ways to use mcp-dmr
 
-| Area | Status |
-|---|---|
-| USB link (HRNP + RCP), identify, full read | ✅ HP785 (VID 0x238B, PID 0x0A11) |
-| Packed image (LZMA) unpack and repack; the radio accepts our encoder | ✅ |
-| Lossless model: unknown bytes are never touched; no-op re-encode is byte-identical | ✅ tested on a real image |
-| Digital/analog channels: name, rx/tx, power, colour code, timeslot (incl. pseudo-trunk), TX contact, RX group, CTCSS | ✅ read/write |
-| Contacts, zones (members, add/remove), scan lists (members), RX groups (members), radio name, DMR radio ID | ✅ |
-| Band limits per radio variant (validation refuses out-of-band frequencies) | ✅ |
-| TOT, admit, VOX, squelch, compander, … | 👀 read-only, marked `unverified` |
-| DCS, channel spacing, roaming, buttons, messages | ⬜ not yet decoded (bytes preserved) |
-| HM785 | 🔶 offline (CPS default data) only; hardware not yet tested |
-| Ethernet (HRNP over UDP) | 🔶 implemented, untested |
+**1. Program mode: configure your radios.** For operators. Read, compare, back up and change radios that are already supported. You only change fields the [support matrix](docs/support-matrix.md) marks *write*; everything else is preserved byte-for-byte. Every write needs your approval of the exact diff. Your own configuration lives outside this repository: see [Your radios, your data](docs/your-data.md).
+
+**2. Contribute mode: extend what mcp-dmr can do.** For contributors and their AI agents. Fingerprint an unsupported radio, map a new field with one controlled CPS change, add a model to a family, or add a whole new vendor. You work read-only, with evidence; the only writes are the test writes in the recipe, each approved by the radio's owner. See *Contributing*.
+
+AI agents: [`AGENTS.md`](AGENTS.md) tells you which mode you are in and what each mode allows.
+
+## Supported radios and vendors
+
+| Vendor | Family (driver) | Models | Level |
+|---|---|---|---|
+| Hytera | H-series (`hytera-h`) | HP785 | ✅ read + write (verified on hardware) |
+| | | HM785 | 👁 read (offline, from CPS default data); hardware not yet tested |
+
+Each vendor family is a **driver** (`src/mcp_dmr/drivers.py`); `mcp-dmr drivers` or the MCP tool `list_drivers` lists them. Other vendors (for example Motorola, AnyTone, Kenwood or Radioddity) are not supported yet, but the architecture is built for them: see [Adding a radio or vendor](docs/adding-a-radio.md).
+
+**What exactly works** is in the [support matrix](docs/support-matrix.md), in four layers: platform (protocol and format), radio type, shared configuration (channels, contacts, zones…) and device-specific values (radio name, radio ID…). Per field it says *write*, *read*, *unverified*, *preserved*, *hidden* or *radio-owned*. It is generated from a machine-readable source: `mcp-dmr support` (JSON) or the MCP tool `get_support_matrix`.
+
+In short, for the HP785: channels (name, frequencies, power, colour code, timeslot incl. pseudo-trunk, TX contact, CTCSS), contacts, zones, RX group members, radio name and DMR ID are editable; TOT, admit, VOX, squelch and similar are shown as *unverified*; DCS, channel spacing, buttons and messages are not decoded yet (bytes preserved).
 
 ## Safety model
 
@@ -42,19 +48,24 @@ macOS needs libusb (`brew install libusb`). No kernel driver is needed: the radi
 
 ## Use with an MCP client
 
-`.mcp.json` registers the server `hytera-configuration` (stdio). Tools include `list_devices`, `read_configuration`, `list_channels`, `list_zones`, `list_contacts`, `list_rx_groups`, `compare_devices`, `stage_changes`, `preview_diff`, `approve_changes`, `commit_changes`, `stage_restore`, `create_profile`, `stage_profile_application`, `describe_radio` (fingerprint) and `dashboard_start`. CLI: `mcp-dmr serve | fingerprint | backup`. See `docs/architecture/mcp-tools.md`.
+`.mcp.json` registers the server `hytera-configuration` (stdio). Tools include `list_drivers`, `get_support_matrix`, `list_devices`, `read_configuration`, `list_channels`, `list_zones`, `list_contacts`, `list_rx_groups`, `compare_devices`, `stage_changes`, `preview_diff`, `approve_changes`, `commit_changes`, `stage_restore`, `create_profile`, `stage_profile_application`, `describe_radio` (fingerprint) and `dashboard_start`. CLI: `mcp-dmr serve | drivers | support | fingerprint | backup | init-config`. See `docs/architecture/mcp-tools.md`.
+
+## Your radios, your data
+
+This repository holds code and format knowledge only, never anyone's radio configuration. Backups, channel lists, contacts, radio IDs and serial numbers stay on your machine (`~/.local/share/hytera-mcp`, private) or in **your own private repository**. `mcp-dmr init-config ~/my-radios` creates one: profiles (shared configuration) and one file per radio, with backups git-ignored. Details: [docs/your-data.md](docs/your-data.md).
 
 ## Documentation
 
+- [`docs/support-matrix.md`](docs/support-matrix.md): what works, per model and field.
 - `docs/protocols/h-series-codeplug.md`: link protocol, image format, record directory, entity layouts (V = verified, H = hypothesis).
 - `research/experiments/`: the evidence (E1–E7), including the first writes to a real radio.
 - `research/findings/`: source audit of HYRPS, CPS file analysis, licences.
 
 ## Contributing
 
-Support for more models and more fields is very welcome. Start with **`mcp-dmr fingerprint --usb`**: it prints a privacy-safe structural fingerprint of your radio (no names, frequencies, IDs or keys) to paste into a *New radio* issue. Then see:
+Support for more models, fields and vendors is very welcome (this is *contribute mode*). Start with **`mcp-dmr fingerprint --usb`**: it prints a privacy-safe structural fingerprint of your radio (no names, frequencies, IDs or keys) to paste into a *New radio* issue. Then see:
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): how to contribute fingerprints, field evidence and code;
-- [`docs/adding-a-radio.md`](docs/adding-a-radio.md): the recipe used for the HP785;
+- [`docs/adding-a-radio.md`](docs/adding-a-radio.md): adding a field, a model or a whole vendor (the recipe used for the HP785);
 - [`AGENTS.md`](AGENTS.md): rules for AI coding agents (also worth a read for humans: the safety rules live there).
 
 **Never share a codeplug, backup, serial number or radio ID.**
