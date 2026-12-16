@@ -15,6 +15,8 @@ Two different kinds of work serve that goal; you can contribute to either:
 
 Track A is the foundation: a field that is not mapped and validated cannot be written. Track B decides what users can do with it.
 
+Where things stand today, per kind of information and per model: [What we know about the codeplug](docs/codeplug-knowledge.md).
+
 ## Rule one: protect your data
 
 Your codeplug backup contains your **serial number, radio ID and encryption keys**. Never attach a `.packed` file, a plain image or a CPS file to an issue or pull request. Share only:
