@@ -25,6 +25,21 @@ CONTACTS = 0x2C0
 CHANNEL_COMPANION = 0x0AD  # in_use == digital + analog + 1; identical "None" entries
 ZONE_COMPANIONS = (0x0AC, 0x09E)  # in_use == zones; 0x0AC "None" entries; 0x09E u16 zone slot + empty channel list
 RX_GROUPS = 0x06C  # name +0 (32 B element)
+QUICK_TEXTS = 0x02C  # 25 x 512 B: UTF-16LE text, NUL-padded, up to 256 characters (CPS help; E2 + templates V)
+QUICK_TEXT_CHARS = 256
+
+
+def quick_text_decode(b: bytes) -> str:
+    return b.decode("utf-16-le", "replace").split("\x00", 1)[0]
+
+
+def quick_text_encode(text: str, size: int = 2 * QUICK_TEXT_CHARS) -> bytes:
+    if len(text) > QUICK_TEXT_CHARS or any(ord(c) > 0xFFFF for c in text):
+        raise ValueError(f"quick text must be at most {QUICK_TEXT_CHARS} BMP characters")
+    if "\x00" in text:
+        raise ValueError("quick text may not contain NUL")
+    enc = text.encode("utf-16-le")
+    return enc + bytes(size - len(enc))
 RX_GROUP_MEMBERS = 0x02B  # list: u16 unk | u16 cap (64) | u16 n | u32 0x100 | u32 map_off | 4 B refs (u16 contact SLOT+1, u16 0) | mapping
 GENERAL = 0x002  # +0 radio name (UTF-16[16]); CPS default "My Radio"
 RADIO_ID = 0x028  # +0 u32 DMR radio ID (CPS clone list skips blk 40 bytes 0-3; HP785 value has the Belgian 206 prefix)
@@ -60,6 +75,63 @@ TIMESLOTS = {0: 1, 1: 2, 2: "pseudo-trunk"}  # H-series: 2 = pseudo trunk (legac
 TIMESLOTS_INV = {v: k for k, v in TIMESLOTS.items()}
 
 
+# Enumerations verified by the oracle (2026-12-15, batch 2, CPS export labels). *_H = HYRPS/CPS-help
+# values not yet seen in the export: decoded for display, refused for writing.
+# batch 3 (2026-12-15) verified every remaining value through the export, so the *_H tables are empty.
+ADMIT_D_V, ADMIT_D_H = {0: "Always Allow", 1: "Channel Free", 2: "Color Code Free"}, {}
+ADMIT_A_V, ADMIT_A_H = {0: "Always Allow", 1: "Channel Free", 2: "CTCSS/CDCSS Correct", 3: "CTCSS/CDCSS Incorrect"}, {}
+RXSQL_V, RXSQL_H = {0: "Carrier", 1: "CTCSS/CDCSS", 2: "Optional Signaling",
+                    3: "CTCSS/CDCSS and Optional Signaling", 4: "CTCSS/CDCSS or Optional Signaling"}, {}
+MONSQL_V, MONSQL_H = {0: "Carrier", 1: "CTCSS/CDCSS", 2: "Squelch Off"}, {}
+CSQL_V, CSQL_H = {0: "Open", 1: "Normal", 2: "Tight"}, {}
+CCSQL_V, CCSQL_H = {0: "RX Squelch Mode", 1: "Monitor Squelch Mode"}, {}          # batch 4 (the export says "Rx Sequelch")
+ARMODE_V, ARMODE_H = {0: "Disable", 1: "Carrier Override", 2: "Carrier Independent", 3: "Manual Override"}, {}  # batch 4; 2 from pagesweep-all (the CPS wrote 02)
+# Standard DCS codes (TIA-603, 104 codes, octal): the only codes the SDK writes.
+DCS_CODES = frozenset(int(c, 8) for c in """023 025 026 031 032 036 043 047 051 053 054 065 071 072 073 074 114 115 116 122
+125 131 132 134 143 145 152 155 156 162 165 172 174 205 212 223 225 226 243 244 245 246 251 252 255 261 263 265 266 271
+274 306 311 315 325 331 332 343 346 351 356 364 365 371 411 412 413 423 431 432 445 446 452 454 455 462 464 465 466 503
+506 516 523 526 532 546 565 606 612 624 627 631 632 654 662 664 703 712 723 731 732 734 743 754""".split())
+
+
+def enum_decode(v: int, verified: dict, hypo: dict):
+    return verified.get(v, hypo.get(v, v))
+
+
+def enum_put(b: bytearray, off: int, mask: int, new, old, verified: dict, name: str) -> None:
+    """Write an enum field only when it changes, and only with a verified value."""
+    if new == old:
+        return
+    inv = {v: k for k, v in verified.items()}
+    if new not in inv:
+        raise ValueError(f"{name} {new!r} not verified for writing; allowed: {list(inv)}")
+    b[off] = (b[off] & ~mask & 0xFF) | inv[new]
+
+
+def u8_put(b: bytearray, off: int, new: int, old: int, lo: int, hi: int, name: str) -> None:
+    """Write a u8 field only when it changes, within the range the CPS help documents (R)."""
+    if new == old:
+        return
+    if not (isinstance(new, int) and lo <= new <= hi):
+        raise ValueError(f"{name} must be {lo}..{hi}, got {new!r}")
+    b[off] = new
+
+
+def analog_asymmetric(rx_hz: int, tx_hz: int, rx_tone, tx_tone) -> bool:
+    return rx_hz != tx_hz or rx_tone != tx_tone
+
+
+def tot_decode(v: int) -> int:
+    """TOT byte -> seconds; 0 = infinite (V: oracle v4, 0x0C -> 60 s, 0x0D -> 65 s in the CPS export)."""
+    return v * 5
+
+
+def tot_encode(s: int) -> int:
+    # range from the CPS help text (R): 15..495 s in 5-s steps, 0 = infinite
+    if s != 0 and not (15 <= s <= 495 and s % 5 == 0):
+        raise ValueError(f"TOT must be 0 (infinite) or 15..495 s in steps of 5, got {s}")
+    return s // 5
+
+
 @dataclass
 class Channel:
     raw: bytes = field(repr=False)
@@ -91,29 +163,70 @@ class Channel:
         return b
 
 
+SPACING_V = {0: "12.5", 1: "20", 2: "25"}
+REPMODE_V = {0: "Repeater Mode", 1: "Repeater Base Mode"}   # analog +68 (V: formsweep 8a)
+INCALL_ADMIT_V = {0: "Always Allow", 1: "Follow TX Admit", 3: "Color Code Free"}   # digital +65 (V: pagesweep 1, the CPS wrote 00/01/03)
+INCALL_ADMIT_H = {2: "Priority Interrupt"}   # combo item #2; the CPS refused it on the test channel (pagesweep 1), so read-only   # analog +33 bits3-4 (V: oracle batch 7)
+
+
 @dataclass
 class DigitalChannel(Channel):
     colour_code: int = 0
     timeslot: object = 1
     tx_contact: int | None = None  # contact SLOT (0-based; raw-1) - Codeplug maps slot <-> entry
     rx_group: int = 0  # raw u16 at +52 (index semantics unverified)
-    scan_list: int | None = None  # raw +56 minus 1 when +58 bits4-5 == 0x10 (H)
+    scan_list: int | None = None  # 0-based list position; stored +56 = position+1, active iff +58 bit4 SET (V: 8d scanroam + 12-14 files re-read)
     repeater: bool = True
+    tot_s: int = 60               # +45 u8 x 5 s, 0 = infinite (V: oracle v4)
+    tot_pre_alert_s: int = 0      # +46 u8 seconds (V: oracle v4)
+    rssi_threshold_dbm: int = -113  # +74 u8, value = -byte (V: oracle v4); -124..-80 (CPS help)
+    tx_admit: object = "Always Allow"  # +44 whole byte 0/1/2 (V: batch 2/3; batch 5: other values are invalid)
+    talk_around: bool = False     # +57 bit1 (V: oracle batch 5, export Disable -> Enable)
+    tot_rekey_s: int = 0          # +47 u8 s (V); 0..60 (CPS help)
+    tot_reset_s: int = 0          # +48 u8 s (V); 0..255 (CPS help)
+    # V: formsweep batch 8d (live CPS form, 2026-12-15); flags (byte, bit)
+    priority_interrupt_encode: bool = False   # +49 bit5
+    priority_interrupt_decode: bool = False   # +49 bit6
+    emergency_alarm_indication: bool = False  # +55 bit0
+    emergency_call_indication: bool = False   # +55 bit2
+    auto_start_scan: bool = False             # +57 bit0
+    vox: bool = False                         # +58 bit6
+    in_call_tx_admit: object = "Follow TX Admit"   # +65 (0 Always Allow, 1 Follow TX Admit, 2 Priority Interrupt (H), 3 Color Code Free)
+    emergency_system: int = 0                 # +54 u8 (read; 1 = first digital emergency system)
+
+    DIGITAL_FLAGS = {"priority_interrupt_encode": (49, 0x20), "priority_interrupt_decode": (49, 0x40),
+                     "emergency_alarm_indication": (55, 0x01), "emergency_call_indication": (55, 0x04),
+                     "auto_start_scan": (57, 0x01), "vox": (58, 0x40)}
 
     FIELDS = {**Channel.COMMON, "colour_code": "+49 bits0-3", "tx_contact": "+50 u16 (contact slot+1, 0=none; slot, not list position: verified E4)",
-              "rx_group": "+52 u16", "scan_list": "+56 u8 (+1), +58 bits4-5=0x10",
-              "repeater": "+57 bit6 and +59", "timeslot": "+58 bits0-1 (0 TS1, 1 TS2, 2 pseudo-trunk)"}
+              "rx_group": "+52 u16", "scan_list": "+56 u8 1-based list (0 = none); +58 bit4 set = list active, clear = none (bit5 no effect)",
+              "repeater": "+57 bit6 and +59", "timeslot": "+58 bits0-1 (0 TS1, 1 TS2, 2 pseudo-trunk)",
+              "tot_s": "+45 u8 x 5 s (0 = infinite)", "tot_pre_alert_s": "+46 u8 s",
+              "rssi_threshold_dbm": "+74 u8, -value dBm", "tx_admit": "+44 u8 (0 Always Allow, 1 Channel Free, 2 Color Code Free)", "talk_around": "+57 bit1",
+              "tot_rekey_s": "+47 u8 s", "tot_reset_s": "+48 u8 s",
+              **{f: f"+{o} bit{(m & -m).bit_length() - 1}" for f, (o, m) in
+                 {"priority_interrupt_encode": (49, 0x20), "priority_interrupt_decode": (49, 0x40),
+                  "emergency_alarm_indication": (55, 0x01), "emergency_call_indication": (55, 0x04),
+                  "auto_start_scan": (57, 0x01), "vox": (58, 0x40)}.items()},
+              "in_call_tx_admit": "+65 (0 Always Allow, 1 Follow TX Admit, 2 Priority Interrupt (H, read only), 3 Color Code Free)",
+              "emergency_system": "+54 u8 (read only)"}
 
     @classmethod
     def decode(cls, b: bytes) -> "DigitalChannel":
         c = cls._common(b)
         tc = struct.unpack_from("<H", b, 50)[0]
-        slrl = b[56] - 1 if (b[58] & 0x30) == 0x10 and b[56] else None
+        # V (2026-12-15, live form + re-read of the 12-14 CPS edits): the CPS shows the first list for
+        # +56 = 1 with +58 bit4 set, and None for bit4 clear or +56 = 0. The 12-14 note had it inverted.
+        slrl = b[56] - 1 if (b[58] & 0x10) and b[56] else None
         return cls(raw=bytes(b), **c, colour_code=b[49] & 0x0F, timeslot=TIMESLOTS.get(b[58] & 0x03, b[58] & 0x03),
                    tx_contact=tc - 1 if tc else None, rx_group=struct.unpack_from("<H", b, 52)[0],
-                   scan_list=slrl, repeater=bool(b[59]))
+                   scan_list=slrl, repeater=bool(b[59]), tot_s=tot_decode(b[45]), tot_pre_alert_s=b[46],
+                   rssi_threshold_dbm=-b[74], tx_admit=enum_decode(b[44], ADMIT_D_V, ADMIT_D_H), talk_around=bool(b[57] & 0x02),
+                   tot_rekey_s=b[47], tot_reset_s=b[48],
+                   **{f: bool(b[o] & m) for f, (o, m) in cls.DIGITAL_FLAGS.items()},
+                   in_call_tx_admit=enum_decode(b[65], INCALL_ADMIT_V, INCALL_ADMIT_H), emergency_system=b[54])
 
-    READ_ONLY = ("rx_group", "scan_list")  # decoded, not verified: changes are refused, not silently dropped
+    READ_ONLY = ("rx_group", "emergency_system")  # rx_group index semantics not verified yet
 
     def encode(self) -> bytes:
         stored = DigitalChannel.decode(self.raw)
@@ -128,7 +241,38 @@ class DigitalChannel(Channel):
         if ts is None:
             raise ValueError(f"timeslot must be one of {list(TIMESLOTS_INV)}")
         b[58] = (b[58] & 0xFC) | ts
+        # scan list (V): +56 = position + 1 (0 = none), +58 bit4 = active; written only when it changes,
+        # as the CPS does (None: +56 = 0, bit4 clear; the 12-14 CPS edit '003' saved exactly that)
+        if self.scan_list != stored.scan_list:
+            if self.scan_list is None:
+                b[56] = 0
+                b[58] &= ~0x10 & 0xFF
+            else:
+                if not 0 <= self.scan_list <= 0xFE:
+                    raise ValueError("scan_list index out of range")
+                b[56] = self.scan_list + 1
+                b[58] |= 0x10
         struct.pack_into("<H", b, 50, 0 if self.tx_contact is None else self.tx_contact + 1)
+        # only touch (and validate) TOT bytes that actually change: an odd stored byte must survive
+        # every other edit untouched (byte-identical preservation)
+        if self.tot_s != stored.tot_s:
+            b[45] = tot_encode(self.tot_s)
+        if self.tot_pre_alert_s != stored.tot_pre_alert_s:
+            if not 0 <= self.tot_pre_alert_s <= 10:   # CPS help range (R)
+                raise ValueError("TOT pre-alert must be 0..10 s")
+            b[46] = self.tot_pre_alert_s
+        enum_put(b, 44, 0xFF, self.tx_admit, stored.tx_admit, ADMIT_D_V, "tx_admit")
+        enum_put(b, 65, 0xFF, self.in_call_tx_admit, stored.in_call_tx_admit, INCALL_ADMIT_V, "in_call_tx_admit")
+        for f, (o, m) in self.DIGITAL_FLAGS.items():
+            if getattr(self, f) != getattr(stored, f):
+                b[o] = (b[o] & ~m & 0xFF) | (m if getattr(self, f) else 0)
+        if self.talk_around != stored.talk_around:
+            b[57] = (b[57] & ~0x02 & 0xFF) | (0x02 if self.talk_around else 0)
+        # ranges from the CPS help (R): re-key 0..60 s, reset 0..255 s, RSSI threshold -124..-80 dBm
+        u8_put(b, 47, self.tot_rekey_s, stored.tot_rekey_s, 0, 60, "TOT re-key time")
+        u8_put(b, 48, self.tot_reset_s, stored.tot_reset_s, 0, 255, "TOT reset time")
+        if self.rssi_threshold_dbm != stored.rssi_threshold_dbm:
+            u8_put(b, 74, -self.rssi_threshold_dbm, -stored.rssi_threshold_dbm, 80, 124, "RSSI threshold (dBm, negated)")
         rep = self.rx_hz != self.tx_hz
         b[57] = (b[57] & ~0x40 & 0xFF) | (0x40 if rep else 0)
         b[59] = 1 if rep else 0
@@ -141,14 +285,17 @@ def tone_decode(v: int) -> str | None:
         return None
     if kind == 1:
         return f"{val / 10:.1f}"
-    return f"D{val:03o}{'I' if kind == 3 else 'N'}"  # DCS encoding unverified (H)
+    return f"D{val:03o}{'I' if kind == 3 else 'N'}"  # V (oracle batch 2/3): kind 2 normal, 3 inverted, octal code
 
 
 def tone_encode(t: str | None, old: int) -> int:
     if t is None:
         return old & 0x3FFF  # keep the stored frequency, clear the kind (as the CPS does)
     if t.startswith("D"):
-        raise ValueError("DCS encoding not verified yet")
+        # V (oracle batch 2/3): bits14-15 = 2 normal / 3 inverted, low bits = the code value (written in octal)
+        if len(t) != 5 or t[4] not in "NI" or not t[1:4].isdigit() or int(t[1:4], 8) not in DCS_CODES:
+            raise ValueError(f"DCS must look like D023N or D023I with a standard code, got {t!r}")
+        return ((3 if t[4] == "I" else 2) << 14) | int(t[1:4], 8)
     v = round(float(t) * 10)
     if not 600 <= v <= 2600:
         raise ValueError(f"CTCSS {t} outside 60.0..260.0 Hz")
@@ -159,18 +306,79 @@ def tone_encode(t: str | None, old: int) -> int:
 class AnalogChannel(Channel):
     rx_tone: str | None = None
     tx_tone: str | None = None
-    scan_list: int | None = None  # +65 u8, 1-based, 0 = none (H: list position)
+    scan_list: int | None = None  # +65 u8, 1-based, 0 = none (V: CPS-PC edit + E2; single byte, no gate — unlike digital)
+    tot_s: int = 60               # +54 u8 x 5 s, 0 = infinite (V: oracle v4)
+    tot_pre_alert_s: int = 0      # +55 u8 s (V: oracle batch 2)
+    tot_rekey_s: int = 0          # +56 u8 s (V); 0..60 (CPS help)
+    tot_reset_s: int = 0          # +57 u8 s (V); 0..255 (CPS help)
+    tx_admit: object = "Always Allow"         # +53 (V: 0/1)
+    rx_squelch_mode: object = "CTCSS/CDCSS"   # +48 (V: 1/2)
+    monitor_squelch_mode: object = "Carrier"  # +49 (V: 0/2)
+    carrier_squelch_level: object = "Normal"  # +52 (V: 0/1/2)
+    channel_change_squelch_mode: object = "RX Squelch Mode"  # +50 (V: oracle batch 4)
+    auto_reset_mode: object = "Carrier Override"   # +58 (V: oracle batch 4)
+    rssi_threshold_dbm: int = -124  # +74 u8, -value dBm (V: batch 4: 0x7C = -124; 0x7D left the export empty)
+    auto_reset_time_s: int = 10   # +59 u8 s (V: oracle batch 3); 1..255 (CPS help)
+    call_answer_time_s: int = 10  # +60 u8 s (V: oracle batch 3); 1..255 (CPS help)
+    channel_spacing_khz: str = "12.5"   # +33 bits3-4: 0 12.5, 1 20, 2 25 (V: oracle batch 7)
+    talk_around: bool = False     # +66 bit1 (V: batch 7)
+    tail_revert: bool = True      # CTCSS Tail Revert, +69 bit3 (V: batch 7, 1 = Enable)
+    tail_revert_option: str = "180"     # +67 bit1: 1 = 180, 0 = 120 (V: batch 7)
+    # V: formsweep batch 8a (live CPS form, 2026-12-15); flags (byte, bit)
+    emergency_alarm_indication: bool = False  # +64 bit0
+    emergency_call_indication: bool = False   # +64 bit2
+    auto_start_scan: bool = False             # +66 bit0
+    whisper: bool = False                     # +66 bit2
+    beat_shift: bool = False                  # +66 bit3
+    voice_emphasis: bool = True               # +66 bit4 (Emp De-emp)
+    compandor: bool = False                   # +66 bit5
+    scrambler: bool = False                   # +66 bit6
+    flat_audio: bool = False                  # +67 bit2
+    vox: bool = False                         # +67 bit7
+    repeater_mode: object = "Repeater Mode"   # +68 (0 Repeater Mode, 1 Repeater Base Mode)
+    tx_to_rx_delay_s: float = 0.0             # +75 u8 x 0.1 s (0.0..25.5)
+
+    ANALOG_FLAGS = {"emergency_alarm_indication": (64, 0x01), "emergency_call_indication": (64, 0x04),
+                    "auto_start_scan": (66, 0x01), "whisper": (66, 0x04), "beat_shift": (66, 0x08), "voice_emphasis": (66, 0x10), "compandor": (66, 0x20),
+                    "scrambler": (66, 0x40), "flat_audio": (67, 0x04), "vox": (67, 0x80)}
 
     FIELDS = {**Channel.COMMON, "rx_tone": "+44 u16 (bits14-15 kind 1=CTCSS, bits0-11 0.1 Hz)",
-              "tx_tone": "+46 u16 (same)", "scan_list": "+65 u8 (1-based, 0=none)"}
+              "tx_tone": "+46 u16 (same)", "scan_list": "+65 u8 (1-based, 0=none; single byte, no gate)",
+              "tot_s": "+54 u8 x 5 s (0 = infinite)", "tot_pre_alert_s": "+55 u8 s", "tot_rekey_s": "+56 u8 s",
+              "tot_reset_s": "+57 u8 s", "tx_admit": "+53 (0 Always Allow, 1 Channel Free)",
+              "rx_squelch_mode": "+48 (1 CTCSS/CDCSS, 2 Optional Signaling)",
+              "monitor_squelch_mode": "+49 (0 Carrier, 1 CTCSS/CDCSS, 2 Squelch Off)",
+              "carrier_squelch_level": "+52 (0 Open, 1 Normal, 2 Tight)",
+              "auto_reset_time_s": "+59 u8 s", "call_answer_time_s": "+60 u8 s",
+              "channel_change_squelch_mode": "+50 (0 RX Squelch Mode, 1 Monitor Squelch Mode)",
+              "auto_reset_mode": "+58 (0 Disable, 1 Carrier Override, 3 Manual Override)",
+              "rssi_threshold_dbm": "+74 u8, -value dBm",
+              "channel_spacing_khz": "+33 bits3-4 (0 12.5, 1 20, 2 25)", "talk_around": "+66 bit1",
+              "tail_revert": "+69 bit3", "tail_revert_option": "+67 bit1 (1 = 180, 0 = 120)",
+              "emergency_alarm_indication": "+64 bit0", "emergency_call_indication": "+64 bit2",
+              "auto_start_scan": "+66 bit0", "whisper": "+66 bit2", "beat_shift": "+66 bit3", "voice_emphasis": "+66 bit4", "compandor": "+66 bit5",
+              "scrambler": "+66 bit6", "flat_audio": "+67 bit2", "vox": "+67 bit7",
+              "repeater_mode": "+68 (0 Repeater Mode, 1 Repeater Base Mode)", "tx_to_rx_delay_s": "+75 u8 x 0.1 s"}
 
     @classmethod
     def decode(cls, b: bytes) -> "AnalogChannel":
         rx, tx = struct.unpack_from("<HH", b, 44)
         return cls(raw=bytes(b), **cls._common(b), rx_tone=tone_decode(rx), tx_tone=tone_decode(tx),
-                   scan_list=b[65] - 1 if b[65] else None)
+                   scan_list=b[65] - 1 if b[65] else None, tot_s=tot_decode(b[54]), tot_pre_alert_s=b[55],
+                   tot_rekey_s=b[56], tot_reset_s=b[57], tx_admit=enum_decode(b[53], ADMIT_A_V, ADMIT_A_H),
+                   rx_squelch_mode=enum_decode(b[48], RXSQL_V, RXSQL_H),
+                   monitor_squelch_mode=enum_decode(b[49], MONSQL_V, MONSQL_H),
+                   carrier_squelch_level=enum_decode(b[52], CSQL_V, CSQL_H),
+                   auto_reset_time_s=b[59], call_answer_time_s=b[60],
+                   channel_change_squelch_mode=enum_decode(b[50], CCSQL_V, CCSQL_H),
+                   auto_reset_mode=enum_decode(b[58], ARMODE_V, ARMODE_H), rssi_threshold_dbm=-b[74],
+                   channel_spacing_khz=SPACING_V.get((b[33] >> 3) & 3, f"? {(b[33] >> 3) & 3}"),
+                   talk_around=bool(b[66] & 0x02), tail_revert=bool(b[69] & 0x08),
+                   tail_revert_option="180" if b[67] & 0x02 else "120",
+                   **{f: bool(b[o] & m) for f, (o, m) in cls.ANALOG_FLAGS.items()},
+                   repeater_mode=enum_decode(b[68], REPMODE_V, {}), tx_to_rx_delay_s=b[75] / 10)
 
-    READ_ONLY = ("scan_list",)  # H: list position; refused until verified
+    READ_ONLY = ()
 
     def encode(self) -> bytes:
         stored = AnalogChannel.decode(self.raw)
@@ -180,6 +388,62 @@ class AnalogChannel(Channel):
         b = self._encode_common()
         rx, tx = struct.unpack_from("<HH", b, 44)
         struct.pack_into("<HH", b, 44, tone_encode(self.rx_tone, rx), tone_encode(self.tx_tone, tx))
+        # scan list (V): +65 u8, 1-based, 0 = none; no gate byte (unlike digital)
+        if self.scan_list is None:
+            b[65] = 0
+        else:
+            if not 0 <= self.scan_list <= 0xFE:
+                raise ValueError("scan_list index out of range")
+            b[65] = self.scan_list + 1
+        if (self.rx_hz, self.tx_hz, self.rx_tone, self.tx_tone) != \
+                (stored.rx_hz, stored.tx_hz, stored.rx_tone, stored.tx_tone):
+            # derived "asymmetric channel" flags +66 bit7 / +67 bit3: set iff RX != TX frequency or
+            # RX tone != TX tone. V: the CPS set them on load after every frequency or tone change in
+            # oracle batches 2/3 and never after squelch/admit/timer changes; all 8 E2 channels fit.
+            asym = analog_asymmetric(self.rx_hz, self.tx_hz, self.rx_tone, self.tx_tone)
+            b[66] = (b[66] & 0x7F) | (0x80 if asym else 0)
+            b[67] = (b[67] & 0xF7) | (0x08 if asym else 0)
+        if self.tot_s != stored.tot_s:                   # only touch TOT when it changes
+            b[54] = tot_encode(self.tot_s)
+        if self.tot_pre_alert_s != stored.tot_pre_alert_s:
+            if not 0 <= self.tot_pre_alert_s <= 10:      # CPS help range (R)
+                raise ValueError("TOT pre-alert must be 0..10 s")
+            b[55] = self.tot_pre_alert_s
+        enum_put(b, 53, 0xFF, self.tx_admit, stored.tx_admit, ADMIT_A_V, "tx_admit")
+        if self.channel_spacing_khz != stored.channel_spacing_khz:
+            inv = {v: k for k, v in SPACING_V.items()}
+            if self.channel_spacing_khz not in inv:
+                raise ValueError(f"channel_spacing_khz must be one of {list(inv)}")
+            b[33] = (b[33] & ~0x18 & 0xFF) | (inv[self.channel_spacing_khz] << 3)
+        for name, off, bit in (("talk_around", 66, 0x02), ("tail_revert", 69, 0x08)):
+            if getattr(self, name) != getattr(stored, name):
+                b[off] = (b[off] & ~bit & 0xFF) | (bit if getattr(self, name) else 0)
+        for f, (o, m) in self.ANALOG_FLAGS.items():
+            if getattr(self, f) != getattr(stored, f):
+                b[o] = (b[o] & ~m & 0xFF) | (m if getattr(self, f) else 0)
+        enum_put(b, 68, 0xFF, self.repeater_mode, stored.repeater_mode, REPMODE_V, "repeater_mode")
+        if self.tx_to_rx_delay_s != stored.tx_to_rx_delay_s:
+            v = round(self.tx_to_rx_delay_s * 10)
+            if not (0 <= v <= 255 and abs(v / 10 - self.tx_to_rx_delay_s) < 1e-9):
+                raise ValueError("tx_to_rx_delay_s must be 0.0..25.5 in steps of 0.1")
+            b[75] = v
+        if self.tail_revert_option != stored.tail_revert_option:
+            if self.tail_revert_option not in ("120", "180"):
+                raise ValueError("tail_revert_option must be '120' or '180'")
+            b[67] = (b[67] & ~0x02 & 0xFF) | (0x02 if self.tail_revert_option == "180" else 0)
+        # ranges from the CPS help (R)
+        u8_put(b, 56, self.tot_rekey_s, stored.tot_rekey_s, 0, 60, "TOT re-key time")
+        u8_put(b, 57, self.tot_reset_s, stored.tot_reset_s, 0, 255, "TOT reset time")
+        u8_put(b, 59, self.auto_reset_time_s, stored.auto_reset_time_s, 1, 255, "auto reset time")
+        u8_put(b, 60, self.call_answer_time_s, stored.call_answer_time_s, 1, 255, "call answer time")
+        enum_put(b, 50, 0xFF, self.channel_change_squelch_mode, stored.channel_change_squelch_mode, CCSQL_V,
+                 "channel_change_squelch_mode")
+        enum_put(b, 58, 0xFF, self.auto_reset_mode, stored.auto_reset_mode, ARMODE_V, "auto_reset_mode")
+        if self.rssi_threshold_dbm != stored.rssi_threshold_dbm:
+            u8_put(b, 74, -self.rssi_threshold_dbm, -stored.rssi_threshold_dbm, 80, 124, "RSSI threshold (dBm, negated)")
+        enum_put(b, 48, 0xFF, self.rx_squelch_mode, stored.rx_squelch_mode, RXSQL_V, "rx_squelch_mode")
+        enum_put(b, 49, 0xFF, self.monitor_squelch_mode, stored.monitor_squelch_mode, MONSQL_V, "monitor_squelch_mode")
+        enum_put(b, 52, 0xFF, self.carrier_squelch_level, stored.carrier_squelch_level, CSQL_V, "carrier_squelch_level")
         return bytes(b)
 
 
@@ -352,31 +616,16 @@ def radio_owned_spans(img) -> list[tuple[int, int]]:
 
 
 # ---------------------------------------------------------------- provisional fields (H)
-# Offsets from the HYRPS legacy layout (MIT), consistent with every HP785 value seen so far and with
-# the CPS help text (TOT: 15-495 s, step 5 s, 0 = infinite; pre-alert 0-10 s). READ-ONLY until a
-# CPS round confirms them (CAMPAGNE.md fase 1).
-ADMIT_D = {0: "Always", 1: "Channel Free", 2: "Color Code Free"}
-ADMIT_A = {0: "Always", 1: "Channel Free", 2: "CTCSS/CDCSS Correct", 3: "CTCSS/CDCSS Incorrect"}
-SQL_MODE = {0: "Carrier", 1: "CTCSS/CDCSS", 2: "Optional Signaling", 3: "CTCSS/CDCSS and Optional Signaling",
-            4: "CTCSS/CDCSS or Optional Signaling"}
-SQL_LEVEL = {0: "Open", 1: "Normal", 2: "Tight"}
-
-
-def _tot(v: int):
-    return "infinite" if v == 0 else v * 5
-
-
+# Offsets from the HYRPS legacy layout (MIT), consistent with every HP785 value seen so far.
+# READ-ONLY until the oracle confirms them (TOT, pre-alert, re-key, reset, TX admit, squelch moved
+# to the channel classes on 2026-12-15).
 def provisional_digital(b: bytes) -> dict:
-    return {"tx_admit": ADMIT_D.get(b[44] & 3, b[44] & 3), "tot_s": _tot(b[45]), "tot_pre_alert_s": b[46],
-            "tot_rekey_s": b[47], "tot_reset_s": b[48], "priority_interrupt_encode": bool(b[49] & 0x20),
+    return {"priority_interrupt_encode": bool(b[49] & 0x20),
             "priority_interrupt_decode": bool(b[49] & 0x40), "emergency_system": struct.unpack_from("<H", b, 54)[0],
             "auto_start_scan": bool(b[57] & 0x01), "ip_multi_site_connect": bool(b[57] & 0x20),
             "auto_start_roam": bool(b[58] & 0x04), "vox": bool(b[58] & 0x40), "option_board": bool(b[58] & 0x80)}
 
 
 def provisional_analog(b: bytes) -> dict:
-    return {"rx_squelch_mode": SQL_MODE.get(b[48], b[48]), "monitor_squelch_mode": SQL_MODE.get(b[49], b[49]),
-            "carrier_squelch_level": SQL_LEVEL.get(b[52], b[52]), "tx_admit": ADMIT_A.get(b[53], b[53]),
-            "tot_s": _tot(b[54]), "tot_pre_alert_s": b[55], "tot_rekey_s": b[56], "tot_reset_s": b[57],
-            "emergency_system": b[63], "auto_start_scan": bool(b[66] & 0x01), "emphasis": bool(b[66] & 0x10),
+    return {"emergency_system": b[63], "auto_start_scan": bool(b[66] & 0x01), "emphasis": bool(b[66] & 0x10),
             "compander": bool(b[66] & 0x20), "scrambler": bool(b[66] & 0x40), "vox": bool(b[67] & 0x80)}

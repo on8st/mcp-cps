@@ -4,6 +4,8 @@ import hashlib
 import os
 from pathlib import Path
 
+import struct
+
 import pytest
 
 from hytera_sdk import entities as E
@@ -79,6 +81,26 @@ def test_decode_fields(plain):
     assert d["zones"][0] == {"name": "Home", "members": ["analog:Hotspot", "digital:RPT A TS1"]}
     assert d["scan_lists"][0]["members"][0] == "<selected>"
     assert cp.validate() == []
+
+
+def test_digital_scan_list_decode(plain):
+    # V 2026-12-15 (live CPS form, scanroam + re-read of the 12-14 CPS edits): +56 = list position + 1
+    # (0 = none), active iff +58 bit4 is SET; bit5 has no effect. Low bits of +58 are the timeslot.
+    cp = Codeplug(plain)
+    raw = bytearray(cp.digital_channels()[0].raw)
+    raw[56], raw[58] = 1, (raw[58] & 0xCF) | 0x10      # first list, active
+    assert E.DigitalChannel.decode(bytes(raw)).scan_list == 0
+    raw[56], raw[58] = 1, (raw[58] & 0xCF) | 0x30      # bit5 makes no difference
+    assert E.DigitalChannel.decode(bytes(raw)).scan_list == 0
+    raw[56], raw[58] = 1, (raw[58] & 0xCF)              # bit4 clear = none
+    assert E.DigitalChannel.decode(bytes(raw)).scan_list is None
+    raw[56], raw[58] = 0, (raw[58] & 0xCF) | 0x10      # +56 = 0 = none
+    assert E.DigitalChannel.decode(bytes(raw)).scan_list is None
+    ch = E.DigitalChannel.decode(bytes(raw))
+    out = E.with_changes(ch, scan_list=2).encode()
+    assert out[56] == 3 and out[58] & 0x10 and E.DigitalChannel.decode(out).scan_list == 2
+    back = E.with_changes(E.DigitalChannel.decode(out), scan_list=None).encode()
+    assert back[56] == 0 and not back[58] & 0x10
 
 
 def test_edit_touches_only_intended_bytes(plain):
@@ -211,6 +233,99 @@ def test_add_and_remove_zone(plain):
     cp.remove_zone(0)
     assert [z["name"] for z in cp.to_dict()["zones"]] == ["Car", "Trip"]
     assert cp.validate() == []
+
+
+def test_zone_member_count_follows_members(plain):
+    """0x024 +32 u16 = member count (V on E2; the CPS updates it on edit, templates leave 0)."""
+    import struct
+    cp = Codeplug(plain)
+    count = lambda i: struct.unpack_from("<H", cp.img.records[E.ZONES].entry(i), 32)[0]
+    n = cp.add_zone("Trip", [E.ChannelRef("analog", 0), E.ChannelRef("digital", 2)])
+    assert count(n) == 2
+    cp.set_zone(n, members=[E.ChannelRef("analog", 0)])
+    assert count(n) == 1
+    assert cp.validate() == []
+    # a stale non-zero count is flagged (warning, not error)
+    z = cp.img.records[E.ZONES]
+    b = bytearray(z.entry(n)); struct.pack_into("<H", b, 32, 7); z.write_entry(n, bytes(b))
+    issues = cp.validate()
+    assert [i.severity for i in issues] == ["warning"] and "member count 7" in issues[0].message
+
+
+def test_analog_duplex_flags_follow_frequencies(plain):
+    """+66 bit7 / +67 bit3 = duplex, as on all 8 E2 analog channels; set when RX/TX change."""
+    cp = Codeplug(plain)
+    a = cp.analog_channels()[0]
+    cp.set_analog_channel(0, E.with_changes(a, rx_hz=439_000_000, tx_hz=431_400_000))
+    raw = cp.analog_channels()[0].raw
+    assert raw[66] & 0x80 and raw[67] & 0x08
+    cp.set_analog_channel(0, E.with_changes(cp.analog_channels()[0], tx_hz=439_000_000))
+    raw = cp.analog_channels()[0].raw
+    assert not raw[66] & 0x80 and not raw[67] & 0x08
+    assert cp.validate() == []
+    # a duplex channel without the flags is flagged
+    r = cp.img.records[E.ANALOG_CHANNELS]
+    b = bytearray(r.entry(0)); struct.pack_into("<I", b, 40, 431_400_000); r.write_entry(0, bytes(b))
+    assert any("asymmetry flags" in i.message for i in cp.validate())
+
+
+def test_analog_asymmetry_flags_follow_tones_and_dcs(plain):
+    """oracle batch 3: the CPS sets +66 bit7 / +67 bit3 when RX/TX tone differ too; DCS N/I is writable."""
+    cp = Codeplug(plain)
+    a = cp.analog_channels()[0]
+    simplex = E.with_changes(a, tx_hz=a.rx_hz, rx_tone="88.5", tx_tone="88.5")
+    cp.set_analog_channel(0, simplex)
+    assert not cp.analog_channels()[0].raw[66] & 0x80
+    cp.set_analog_channel(0, E.with_changes(cp.analog_channels()[0], tx_tone="D023N"))
+    raw = cp.analog_channels()[0].raw
+    assert struct.unpack_from("<H", raw, 46)[0] == 0x8013 and raw[66] & 0x80 and raw[67] & 0x08
+    cp.set_analog_channel(0, E.with_changes(cp.analog_channels()[0], rx_tone="D023I", tx_tone="D023I"))
+    raw = cp.analog_channels()[0].raw
+    assert struct.unpack_from("<H", raw, 44)[0] == 0xC013 and not raw[66] & 0x80   # symmetric again
+    assert cp.analog_channels()[0].rx_tone == "D023I"
+    assert cp.validate() == []
+    with pytest.raises(ValueError):
+        cp.set_analog_channel(0, E.with_changes(cp.analog_channels()[0], tx_tone="D024N"))   # not a standard code
+
+
+def test_contact_links_rebuilt_on_add_and_remove(plain):
+    """Contacts are a circular doubly linked list (+0 prev slot, +2 next slot), as on every CPS-written image."""
+    cp = Codeplug(plain)
+    assert cp.contact_links_ok()                       # all zero (template convention)
+    cp.add_contact(0, name="TG 91", dmr_id=91, call_type="group")
+    r = cp.img.records[E.CONTACTS]
+    n = r.in_use
+    slots = [r.entry_slot(i) for i in range(n)]
+    links = [struct.unpack_from("<HH", r.entry(i), 0) for i in range(n)]
+    assert links == [(slots[(i - 1) % n], slots[(i + 1) % n]) for i in range(n)]
+    cp.remove_contact(n - 1)
+    assert cp.contact_links_ok() and cp.validate() == []
+    b = bytearray(r.entry(0)); struct.pack_into("<H", b, 2, 999); r.write_entry(0, bytes(b))   # break a link
+    assert any("links" in i.message for i in cp.validate())
+
+
+def test_added_lists_carry_their_own_slot(plain):
+    """List elements start with u16 = own slot (CPS rule); add_zone / add_scan_list set it after copying."""
+    cp = Codeplug(plain)
+    cp.add_zone("Trip", [E.ChannelRef("analog", 0)])
+    cp.add_scan_list("Scan B", [E.ChannelRef("digital", 0)])
+    assert cp.list_self_slots_ok() == [] and cp.validate() == []
+    r = cp.img.records[E.ZONE_LISTS]
+    b = bytearray(r.entry(0)); struct.pack_into("<H", b, 0, 77); r.write_entry(0, bytes(b))
+    assert [i.severity for i in cp.validate() if "own slot" in i.message] == ["warning"]
+
+
+def test_add_and_remove_rx_group(plain):
+    """E18: RX groups have no companion (oracle batch 7); add copies an entry, sets name, members, own slot."""
+    cp = Codeplug(plain)
+    if cp.img.records.get(E.RX_GROUPS) is None:
+        pytest.skip("synth image has no RX groups")
+    n = cp.add_rx_group("Belgium", [0, 1])
+    g = cp.rx_groups()[n]
+    assert g["name"] == "Belgium" and g["members"] == [0, 1]
+    assert cp.list_self_slots_ok() == [] and cp.validate() == []
+    cp.remove_rx_group(n)
+    assert [x["name"] for x in cp.rx_groups()][-1] != "Belgium"
 
 
 def test_remove_contact_in_use_refused(plain):

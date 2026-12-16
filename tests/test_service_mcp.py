@@ -165,7 +165,7 @@ def test_mcp_tools_registered():
                 "preview_diff", "compare_devices", "create_profile", "get_profile", "validate_profile",
                 "preview_profile_application", "stage_profile_application", "approve_changes", "commit_changes",
                 "verify_configuration", "dashboard_start", "dashboard_status", "dashboard_stop",
-                "list_drivers", "describe_radio"}
+                "list_drivers", "describe_radio", "list_quick_texts"}
     assert expected <= tools
 
 

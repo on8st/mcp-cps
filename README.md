@@ -48,7 +48,11 @@ macOS needs libusb (`brew install libusb`). No kernel driver is needed: the radi
 
 ## Use with an MCP client
 
-`.mcp.json` registers the server `hytera-configuration` (stdio). Tools include `list_drivers`, `get_support_matrix`, `list_devices`, `read_configuration`, `list_channels`, `list_zones`, `list_contacts`, `list_rx_groups`, `compare_devices`, `stage_changes`, `preview_diff`, `approve_changes`, `commit_changes`, `stage_restore`, `create_profile`, `stage_profile_application`, `describe_radio` (fingerprint) and `dashboard_start`. CLI: `mcp-dmr serve | drivers | support | fingerprint | backup | init-config`. See `docs/architecture/mcp-tools.md`.
+`.mcp.json` registers the server `hytera-configuration` (stdio). Tools include `list_drivers`, `get_support_matrix`, `find_repeaters`, `import_repeaters`, `list_devices`, `read_configuration`, `list_channels`, `list_zones`, `list_contacts`, `list_rx_groups`, `compare_devices`, `stage_changes`, `preview_diff`, `approve_changes`, `commit_changes`, `stage_restore`, `create_profile`, `stage_profile_application`, `describe_radio` (fingerprint) and `dashboard_start`. CLI: `mcp-dmr serve | drivers | support | repeaters | fingerprint | backup | init-config`. See `docs/architecture/mcp-tools.md`.
+
+## Repeaters near you
+
+`find_repeaters` (or `mcp-dmr repeaters find --near JO20ex`) looks up repeaters live: DMR from **Brandmeister** (colour code, static talkgroups, silent repeaters left out) and FM from the Belgian **ON0** register. `import_repeaters` turns them into channels and **one zone per province**, where a repeater also joins neighbouring provinces its estimated range reaches. Your existing channels are matched on frequency, never duplicated, and nothing is written without the usual diff and approval. See [docs/repeaters.md](docs/repeaters.md).
 
 ## Your radios, your data
 
@@ -57,6 +61,7 @@ This repository holds code and format knowledge only, never anyone's radio confi
 ## Documentation
 
 - [`docs/support-matrix.md`](docs/support-matrix.md): what works, per model and field.
+- [`docs/repeaters.md`](docs/repeaters.md): repeater sources, zone rules per province, scan lists.
 - `docs/protocols/h-series-codeplug.md`: link protocol, image format, record directory, entity layouts (V = verified, H = hypothesis).
 - `research/experiments/`: the evidence (E1–E7), including the first writes to a real radio.
 - `research/findings/`: source audit of HYRPS, CPS file analysis, licences.

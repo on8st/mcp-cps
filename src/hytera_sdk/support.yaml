@@ -59,19 +59,32 @@ shared:
     record: "0x026"
     operations: {list: verified, set: verified, add: implemented, remove: implemented}
     fields:
+      priority_interrupt_encode: {status: write, evidence: "formsweep 8d", note: "V: +49 bit5"}
+      priority_interrupt_decode: {status: write, evidence: "formsweep 8d", note: "V: +49 bit6"}
+      emergency_alarm_indication: {status: write, evidence: "formsweep 8d", note: "V: +55 bit0"}
+      emergency_call_indication: {status: write, evidence: "formsweep 8d", note: "V: +55 bit2"}
+      auto_start_scan: {status: write, evidence: "formsweep 8d", note: "V: +57 bit0"}
+      vox:           {status: write, evidence: "formsweep 8d", note: "V: +58 bit6"}
+      in_call_tx_admit: {status: write, evidence: "pagesweep 1 (2026-12-16)", note: "V: +65 0 Always Allow / 1 Follow TX Admit / 3 Color Code Free; 2 Priority Interrupt read only (refused by the CPS on the test channel)"}
+      emergency_system: {status: read, evidence: "formsweep 8d", note: "+54 u8 index (1 = first digital emergency system)"}
       name:          {status: write, evidence: E7}
       rx_hz:         {status: write}
       tx_hz:         {status: write}
       power:         {status: write, profile: per-device}
       rx_only:       {status: write}
-      colour_code:   {status: write}
-      timeslot:      {status: write, note: "1, 2 or pseudo-trunk"}
+      colour_code:   {status: write, evidence: "oracle batch 2", note: "V: +49 bits0-3"}
+      timeslot:      {status: write, evidence: "formsweep 8d", note: "V: +58 bits0-1 = Slot Operation (0 Slot 1, 1 Slot 2, 2 Pseudo Trunk; 3 invalid). Pseudo Trunk confirmed on the CPS form by the acceptance test v2"}
       tx_contact:    {status: write, evidence: E7, note: "contact slot + 1"}
-      repeater:      {status: write, note: "derived: set automatically when rx != tx"}
+      repeater:      {status: write, note: "derived: +57 bit6 and +59 set when rx != tx (V: the CPS recomputes the same on load)"}
       rx_group:      {status: read, profile: per-device, note: "index semantics not verified"}
-      scan_list:     {status: read, profile: per-device, note: "H"}
-      tx_admit:      {status: unverified}
-      tot:           {status: unverified, note: "tot_s, tot_pre_alert_s, tot_rekey_s, tot_reset_s"}
+      scan_list:     {status: write, profile: per-device, evidence: "formsweep 8d scanroam + re-read of the 2026-12-14 CPS edits", note: "V: +56 = list position + 1 (0 = none), +58 bit4 set = active (bit5 no effect). The 12-14 rule was inverted (file names swapped); fixed 2026-12-15"}
+      tx_admit:      {status: write, evidence: "oracle batch 2/3/5", note: "V: +44 whole byte, Always Allow / Channel Free / Color Code Free"}
+      talk_around:   {status: write, evidence: "oracle batch 5", note: "V: +57 bit1"}
+      tot_s:         {status: write, evidence: "oracle v4 2026-12-15", note: "V: +45 u8 x 5 s, 0 = infinite; 15..495 s (CPS help)"}
+      tot_pre_alert_s: {status: write, evidence: "oracle v4 2026-12-15", note: "V: +46 u8 seconds; 0..10 (CPS help)"}
+      rssi_threshold_dbm: {status: write, evidence: "oracle v4 2026-12-15", note: "V: +74 u8, -value dBm; -124..-80 (CPS help)"}
+      tot_rekey_s:   {status: write, evidence: "oracle batch 2", note: "V: +47 u8 s; 0..60 (CPS help)"}
+      tot_reset_s:   {status: write, evidence: "oracle batch 2", note: "V: +48 u8 s; 0..255 (CPS help)"}
       priority_interrupt: {status: unverified}
       emergency_system:   {status: unverified}
       auto_start_scan:    {status: unverified}
@@ -84,17 +97,43 @@ shared:
     record: "0x027"
     operations: {list: verified, set: implemented, add: implemented, remove: implemented}
     fields:
+      emergency_alarm_indication: {status: write, evidence: "formsweep 8a", note: "V: +64 bit0"}
+      emergency_call_indication: {status: write, evidence: "formsweep 8a", note: "V: +64 bit2"}
+      auto_start_scan: {status: write, evidence: "formsweep 8a", note: "V: +66 bit0"}
+      whisper: {status: write, evidence: "formsweep 8a", note: "V: +66 bit2"}
+      beat_shift: {status: write, evidence: "formsweep 8a", note: "V: +66 bit3"}
+      voice_emphasis: {status: write, evidence: "formsweep 8a", note: "V: +66 bit4 (Emp De-emp)"}
+      compandor: {status: write, evidence: "formsweep 8a", note: "V: +66 bit5"}
+      scrambler: {status: write, evidence: "formsweep 8a", note: "V: +66 bit6"}
+      flat_audio: {status: write, evidence: "formsweep 8a", note: "V: +67 bit2"}
+      vox: {status: write, evidence: "formsweep 8a", note: "V: +67 bit7"}
+      repeater_mode: {status: write, evidence: "formsweep 8a", note: "V: +68 Repeater Mode / Repeater Base Mode"}
+      tx_to_rx_delay_s: {status: write, evidence: "formsweep 8a", note: "V: +75 u8 x 0.1 s"}
+      channel_spacing_khz: {status: write, evidence: "oracle batch 7", note: "V: +33 bits3-4, 12.5 / 20 / 25"}
+      talk_around:   {status: write, evidence: "oracle batch 7", note: "V: +66 bit1"}
+      tail_revert:   {status: write, evidence: "oracle batch 7", note: "V: CTCSS Tail Revert, +69 bit3"}
+      tail_revert_option: {status: write, evidence: "oracle batch 7", note: "V: +67 bit1, 180 (set) / 120"}
       name:          {status: write}
-      rx_hz:         {status: write}
+      rx_hz:         {status: write, note: "with tx_hz and tones: also sets the derived flags +66 bit7 / +67 bit3 (RX != TX frequency or tone), like the CPS"}
       tx_hz:         {status: write}
       power:         {status: write, profile: per-device}
       rx_only:       {status: write}
       ctcss:         {status: write, note: "rx_tone / tx_tone, 60.0-260.0 Hz"}
-      dcs:           {status: unverified, note: "decoded as D023N/I; writing refused"}
-      scan_list:     {status: read, profile: per-device, note: "H: list position"}
-      squelch:       {status: unverified, note: "rx/monitor squelch mode, carrier squelch level"}
-      tx_admit:      {status: unverified}
-      tot:           {status: unverified}
+      dcs:           {status: write, evidence: "oracle batch 2/3", note: "V: tone word bits14-15 = 2 normal / 3 inverted, code in octal (D023N = 0x8013); RX and TX; standard codes only"}
+      scan_list:     {status: write, profile: per-device, evidence: "2026-12-14", note: "V: +65 u8 1-based, 0=none"}
+      rx_squelch_mode:  {status: write, evidence: "oracle batch 2/3", note: "V: +48, 0 Carrier .. 4 CTCSS/CDCSS or Optional Signaling"}
+      monitor_squelch_mode: {status: write, evidence: "oracle batch 2/3", note: "V: +49, Carrier / CTCSS/CDCSS / Squelch Off"}
+      carrier_squelch_level: {status: write, evidence: "oracle batch 2/3", note: "V: +52, Open / Normal / Tight"}
+      tx_admit:      {status: write, evidence: "oracle batch 2/3", note: "V: +53, 0..3"}
+      auto_reset_time_s: {status: write, evidence: "oracle batch 3", note: "V: +59 u8 s; 1..255 (CPS help)"}
+      call_answer_time_s: {status: write, evidence: "oracle batch 3", note: "V: +60 u8 s; 1..255 (CPS help)"}
+      channel_change_squelch_mode: {status: write, evidence: "oracle batch 4", note: "V: +50, RX Squelch Mode / Monitor Squelch Mode"}
+      auto_reset_mode: {status: write, evidence: "oracle batch 4; pagesweep-all", note: "V: +58, 0 Disable / 1 Carrier Override / 2 Carrier Independent / 3 Manual Override"}
+      rssi_threshold_dbm: {status: write, evidence: "oracle batch 4", note: "V: +74 u8, -value dBm; -124..-80 (CPS help)"}
+      tot_s:         {status: write, evidence: "oracle v4 2026-12-15", note: "V: +54 u8 x 5 s, 0 = infinite"}
+      tot_pre_alert_s: {status: write, evidence: "oracle batch 2", note: "V: +55 u8 s; 0..10 (CPS help)"}
+      tot_rekey_s:   {status: write, evidence: "oracle batch 2", note: "V: +56 u8 s; 0..60 (CPS help)"}
+      tot_reset_s:   {status: write, evidence: "oracle batch 2", note: "V: +57 u8 s; 0..255 (CPS help)"}
       emergency_system: {status: unverified}
       auto_start_scan:  {status: unverified}
       emphasis_compander_scrambler: {status: unverified}
@@ -105,7 +144,8 @@ shared:
     operations: {list: verified, set: implemented, add: implemented, remove: implemented}
     fields:
       name:      {status: write}
-      call_type: {status: write, note: "private, group, all-call"}
+      call_type: {status: write, note: "private, group, all-call; CAUTION (oracle batch 6): the CPS also changes +37 on a call-type change (meaning unknown, H), the SDK does not yet"}
+      list_links: {status: preserved, evidence: "E2 14/14 + oracle batch 6", note: "V: +0/+2 = previous/next slot (circular, entry order); maintained automatically: rebuilt by the SDK after add/remove"}
       dmr_id:    {status: write}
   zones:
     record: "0x024 + 0x023"
@@ -115,16 +155,21 @@ shared:
       members: {status: write, note: "channels, in order"}
   scan_lists:
     record: "0x06D + 0x04D"
-    operations: {list: verified}
+    operations: {list: verified, set: implemented, add: implemented, remove: implemented}
     fields:
-      name:    {status: read}
-      members: {status: read}
+      name:    {status: write, note: "scan lists have no count-companion (V, template vs E2)"}
+      members: {status: write, note: "channels, in order; same codec as zones, cap 32"}
   rx_groups:
     record: "0x06C + 0x02B"
-    operations: {list: verified, set: implemented, add: planned, remove: planned}
+    operations: {list: verified, set: implemented, add: implemented, remove: implemented}
     fields:
       name:    {status: read}
       members: {status: write, note: "contacts"}
+  quick_texts:
+    record: "0x02C"
+    operations: {list: verified, set: implemented, add: planned, remove: planned}
+    fields:
+      text: {status: write, evidence: "E2 + CPS templates; CPS help", note: "UTF-16, up to 256 characters, max 25 texts; add/remove wait for a structural oracle test"}
   other:
     record: "many"
     operations: {}

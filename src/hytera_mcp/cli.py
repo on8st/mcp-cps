@@ -6,6 +6,9 @@
     mcp-dmr drivers                       list supported vendors, families and models
     mcp-dmr support [--format json|md] [--model M]   what works: operations and fields, 4 layers
     mcp-dmr init-config DIR               create a private "my-radios" folder for your own configuration
+    mcp-dmr repeaters find --near JO20xx [--radius 30] [--modes DMR,FM]   live: repeaters around a place
+    mcp-dmr repeaters import --out FILE [--backup FILE] [--rule coverage|border] [--radio portable|mobile]
+                                          build a profile: channels + one zone per province (writes no radio)
     mcp-dmr fingerprint FILE              structural fingerprint of a .packed backup or plain image
     mcp-dmr fingerprint --usb             read the connected radio (read-only session) and fingerprint it
     mcp-dmr backup [--out DIR]            read-only backup of the connected radio
@@ -50,6 +53,25 @@ def main(argv=None) -> int:
     sp.add_argument("--model")
     ic = sub.add_parser("init-config")
     ic.add_argument("dir")
+    rp = sub.add_parser("repeaters")
+    rsub = rp.add_subparsers(dest="rcmd", required=True)
+    rf = rsub.add_parser("find")
+    rf.add_argument("--near", required=True, help="Maidenhead locator or lat,lon")
+    rf.add_argument("--radius", type=float, default=30)
+    for x in (rf,):
+        x.add_argument("--modes", default="DMR,FM")
+        x.add_argument("--max-age", type=float, default=30, help="drop DMR repeaters not seen for this many days")
+        x.add_argument("--radio", choices=["portable", "mobile"], default="portable")
+    ri = rsub.add_parser("import")
+    ri.add_argument("--out", required=True, help="profile YAML in your own folder (e.g. ~/my-radios/profiles/repeaters-be.yaml)")
+    ri.add_argument("--backup", help="your radio's backup: band limits and existing channels are taken into account")
+    ri.add_argument("--rule", choices=["coverage", "border"], default="coverage")
+    ri.add_argument("--radio", choices=["portable", "mobile"], default="portable")
+    ri.add_argument("--margin", type=float, default=0.0, help="km added to each repeater's estimated range")
+    ri.add_argument("--border-km", type=float, default=25.0, help="for --rule border")
+    ri.add_argument("--modes", default="DMR,FM")
+    ri.add_argument("--max-age", type=float, default=30)
+    ri.add_argument("--force", action="store_true", help="overwrite --out")
     fp = sub.add_parser("fingerprint")
     fp.add_argument("file", nargs="?")
     fp.add_argument("--usb", action="store_true")
@@ -74,6 +96,32 @@ def main(argv=None) -> int:
         for p in init_config(Path(a.dir)):
             print(f"created {p}")
         print("Private by design: keep this folder out of the mcp-dmr checkout and never make it public.")
+        return 0
+    if a.cmd == "repeaters":
+        from mcp_dmr.repeaters import api
+        from mcp_dmr.repeaters.plan import build_plan
+        modes = tuple(m.strip().upper() for m in a.modes.split(","))
+        if a.rcmd == "find":
+            print(json.dumps(api.find(a.near, a.radius, modes, max_age_days=a.max_age, radio=a.radio), indent=1, ensure_ascii=False))
+            return 0
+        existing, band, kw = None, None, {}
+        if a.backup:
+            _d, cp = _load(Path(a.backup))
+            existing = cp.to_dict()
+            b = cp.band_limits()
+            band = (b[0], b[1]) if b else None
+            caps = cp.capabilities()
+            kw["zones_capacity"] = caps["zones"]["capacity"]
+            if "scan_lists" in caps:
+                kw["scan_lists_capacity"] = caps["scan_lists"]["capacity"]
+        reps, skipped = api.collect(modes, max_age_days=a.max_age)
+        plan = build_plan(reps, existing, band, rule=a.rule, radio=a.radio, margin_km=a.margin,
+                          border_km=a.border_km, skipped=skipped, **kw)
+        out = api.write_profile(plan, a.out, overwrite=a.force)
+        rep = plan["report"]
+        print(json.dumps({"profile": str(out), "counts": rep["counts"], "zones": rep["zones"],
+                          "errors": rep.get("errors", [])}, indent=1, ensure_ascii=False))
+        print("Next: stage_from_file <device> " + str(out) + "  (diff -> approve -> commit)", file=sys.stderr)
         return 0
     if a.cmd == "fingerprint":
         if a.usb:

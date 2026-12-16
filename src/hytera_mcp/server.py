@@ -52,6 +52,39 @@ def get_support_matrix(model: str | None = None) -> dict:
 
 
 @mcp.tool()
+def find_repeaters(near: str, radius_km: float = 30, modes: str = "DMR,FM", max_age_days: float = 30,
+                   radio: str = "portable") -> dict:
+    """Live lookup of repeaters around a place (Maidenhead locator like 'JO20ex', or 'lat,lon').
+    DMR from Brandmeister (colour code, last seen, static talkgroups; silent repeaters dropped after
+    max_age_days), FM from the ON0 register (Belgium). Includes distance and an estimated range.
+    Stores nothing and touches no radio."""
+    from mcp_dmr.repeaters import api
+    return api.find(near, radius_km, tuple(m.strip().upper() for m in modes.split(",")), max_age_days=max_age_days,
+                    radio=radio)
+
+
+@mcp.tool()
+def import_repeaters(device_id: str, out_path: str, rule: str = "coverage", radio: str = "portable",
+                     margin_km: float = 0.0, border_km: float = 25.0, modes: str = "DMR,FM",
+                     max_age_days: float = 30, overwrite: bool = False) -> dict:
+    """Build a profile YAML with repeater channels and one zone per Belgian province, for this device:
+    its band, free capacity and existing channels (matched on frequency, never duplicated) are taken into
+    account. rule 'coverage': a repeater also joins neighbouring provinces its estimated range reaches;
+    rule 'border': every repeater within border_km of the province. out_path must be in the user's own
+    folder (not the mcp-dmr checkout). Writes no radio: next step is stage_from_file(device_id, out_path)."""
+    from mcp_dmr.repeaters import api
+    from mcp_dmr.repeaters.plan import build_plan
+    cp = svc().codeplug(device_id)
+    b = cp.band_limits()
+    reps, skipped = api.collect(tuple(m.strip().upper() for m in modes.split(",")), max_age_days=max_age_days)
+    plan = build_plan(reps, cp.to_dict(), (b[0], b[1]) if b else None, rule=rule, radio=radio, margin_km=margin_km,
+                      border_km=border_km, zones_capacity=cp.capabilities()["zones"]["capacity"], skipped=skipped)
+    out = api.write_profile(plan, out_path, overwrite=overwrite)
+    return {"profile": str(out), "report": plan["report"], "meta": plan["meta"],
+            "next": f"stage_from_file('{device_id}', '{out}') then show the diff and ask for approval"}
+
+
+@mcp.tool()
 def list_devices() -> list[dict]:
     """Enumerate connected Hytera radios (USB) plus known network and offline devices. Opens nothing."""
     return svc().discover()
@@ -108,9 +141,27 @@ def list_rx_groups(device_id: str) -> list[dict]:
 
 
 @mcp.tool()
+def list_quick_texts(device_id: str) -> list[str]:
+    """Quick text messages (record 0x02C, up to 25, each up to 256 characters), in radio order.
+    Change one with stage_changes: {"op": "set", "section": "quick_texts", "index": i, "fields": {"text": "..."}}."""
+    return svc().codeplug(device_id).quick_texts()
+
+
+@mcp.tool()
 def get_general_settings(device_id: str) -> dict:
     """General settings decoded so far (radio name)."""
     return svc().codeplug(device_id).to_dict()["general"]
+
+
+@mcp.tool()
+def list_settings(device_id: str, page: str | None = None) -> list[dict]:
+    """Every field the CPS page sweeps mapped (conventional mode), with its current value: key ('page#control'),
+    page, CPS label, value (choice label / true-false / raw hex), record, offset, whether it is writable, and the
+    choices the CPS itself wrote. Optional page filter (suffix, e.g. 'Common/Setting').
+    Change one with stage_changes: {"op": "set", "section": "settings", "key": "<key>", "value": <choice or bool>}
+    (list records such as channels: add "entry": i)."""
+    from hytera_sdk import settings as S
+    return S.settings(svc().codeplug(device_id), page)
 
 
 @mcp.tool()
@@ -150,7 +201,7 @@ def export_codeplug(device_id: str, path: str, format: str = "json") -> dict:
 @mcp.tool()
 def stage_changes(device_id: str, changes: list[dict]) -> dict:
     """Stage edits without touching the radio. Each change: {"op": "set"|"add"|"remove",
-    "section": "digital_channels"|"analog_channels"|"contacts"|"zones"|"rx_groups"|"general",
+    "section": "digital_channels"|"analog_channels"|"contacts"|"zones"|"rx_groups"|"general"|"settings",
     "name": <entry name>,
     "fields": {...}}. Returns a token, the semantic diff and validation issues."""
     return svc().stage_changes(device_id, changes)

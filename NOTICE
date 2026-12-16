@@ -15,3 +15,11 @@ Third-party acknowledgements
 Not affiliated with, endorsed by or sponsored by Hytera Communications. "Hytera" and model names are
 trademarks of their owners and are used only to identify compatible equipment. This repository
 contains no Hytera software, firmware, CPS files or codeplugs.
+
+Data sources used at run time or bundled:
+- Belgian province borders (src/mcp_dmr/repeaters/data/be_provinces.json): derived from Statbel
+  (Directorate-General Statistics - Statistics Belgium), statistical sectors 2026, licensed CC BY 4.0
+  (https://statbel.fgov.be/en/open-data). Modified: dissolved into provinces, simplified, converted to WGS84.
+- Repeater data is fetched at run time and never bundled: the Brandmeister network API
+  (https://api.brandmeister.network) and the ON0 register of Belgian unmanned stations
+  (https://on0.be, by ON6URE, hosted by RF.Guru; public data, approximate locations).

@@ -37,6 +37,7 @@ Before promising anything, check `get_support_matrix` (or `docs/support-matrix.m
 |---|---|
 | `src/mcp_dmr/drivers.py` | vendor-neutral driver registry: one driver per vendor family |
 | `src/mcp_dmr/support.py` | support matrix (4 layers) → JSON / `docs/support-matrix.md` |
+| `src/mcp_dmr/repeaters/` | repeater sources (Brandmeister DMR, ON0 FM) → profile with channels and zones per province (`docs/repeaters.md`) |
 | `src/mcp_dmr/userconfig.py` | `mcp-dmr init-config`: the user's private configuration folder |
 | `src/hytera_sdk/driver.py`, `support.yaml` | the Hytera H-series driver and its support matrix |
 | `src/hytera_sdk/protocol.py` | HRNP + RCP framing, checksums, opcodes |
@@ -72,6 +73,8 @@ Run tests with `.venv/bin/pytest`. Tests use synthetic images (`tests/fixtures/s
 **Add a vendor** (see `docs/adding-a-radio.md` §8): a new package `<vendor>_sdk` with its own protocol, transport, guarded session and codeplug model; one `Driver` object (`list_usb`, `claims_image`, `load_image`, `read_usb`, `fingerprint`, `support`) registered in `mcp_dmr.drivers.BUILTIN` or through the `mcp_dmr.drivers` entry point; a `support.yaml`. Writing is not part of the driver interface: it stays inside the family's guarded session and the approval chain.
 
 **After any support change** (field becomes editable, model level changes): update the driver's `support.yaml`, regenerate `mcp-dmr support --format md > docs/support-matrix.md`, run the tests (they check the matrix against the code).
+
+**Add repeaters** (program mode): `find_repeaters` near the user's locator to show what is around; `import_repeaters(device, "~/my-radios/profiles/repeaters-<area>.yaml")` builds a profile (existing channels are reused on frequency); then `stage_from_file`, show the diff, get approval, commit. Explain that the range is an estimate. Scan lists are reported but not applied yet.
 
 **Help a user keep their own configuration** (program mode): `mcp-dmr init-config ~/my-radios` (outside this checkout), `export_codeplug <device> ~/my-radios/profiles/<name>.yaml yaml`, edit, `stage_from_file`, show the diff, get approval, commit.
 

@@ -96,9 +96,11 @@ def _page(svc, path: str, q: dict) -> tuple[int, str, str]:
         def flat(rows):
             return [{**r, **{f"~{k}": v for k, v in r.get("unverified", {}).items()}} for r in rows]
         out.append("<h2>Digital channels</h2>" + _table(flat(_mhz(d["digital_channels"])),
-                   ["name", "rx_hz", "tx_hz", "colour_code", "timeslot", "tx_contact", "rx_group", "power", "~tot_s", "~tx_admit", "~vox"]))
+                   ["name", "rx_hz", "tx_hz", "colour_code", "timeslot", "tx_contact", "rx_group", "power", "tot_s",
+                    "tx_admit", "rssi_threshold_dbm", "~vox"]))
         out.append("<h2>Analog channels</h2>" + _table(flat(_mhz(d["analog_channels"])),
-                   ["name", "rx_hz", "tx_hz", "rx_tone", "tx_tone", "power", "~rx_squelch_mode", "~carrier_squelch_level", "~tot_s"]))
+                   ["name", "rx_hz", "tx_hz", "rx_tone", "tx_tone", "power", "rx_squelch_mode", "monitor_squelch_mode",
+                    "carrier_squelch_level", "tot_s", "tx_admit"]))
         out.append("<p><small>Columns starting with ~ are provisional (unverified) readings.</small></p>")
         out.append("<h2>Contacts</h2>" + _table(d["contacts"], ["name", "call_type", "dmr_id"]))
         out.append("<h2>Zones</h2>" + _table([{"name": z["name"], "members": ", ".join(z["members"])} for z in d["zones"]], ["name", "members"]))

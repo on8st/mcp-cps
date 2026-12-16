@@ -14,7 +14,7 @@ from dataclasses import asdict, dataclass
 
 from . import entities as E
 from . import image as I
-from .records import Image
+from .records import HDR, Image
 
 
 @dataclass
@@ -137,6 +137,15 @@ class Codeplug:
             out.append({"name": E.get_name(g.entry(i)), "members": [s2e.get(sl, -1 - sl) for sl in slots]})
         return out
 
+    def quick_texts(self) -> list[str]:
+        r = self.img.records.get(E.QUICK_TEXTS)
+        return [E.quick_text_decode(r.entry(i)) for i in range(r.in_use)] if r is not None else []
+
+    def set_quick_text(self, i: int, text: str) -> None:
+        """Change the text of an EXISTING quick text (no count change; add/remove wait for a structural test)."""
+        r = self._rec(E.QUICK_TEXTS)
+        r.write_entry(i, E.quick_text_encode(text, r.element_size))
+
     def set_rx_group_members(self, i: int, contact_positions: list[int]) -> None:
         r = self._rec(E.CONTACTS)
         slots = []
@@ -148,6 +157,32 @@ class Codeplug:
         new = E.contact_list_encode(m.entry(i), slots)
         if E.contact_list_decode(new) != E.contact_list_decode(m.entry(i)):
             m.write_entry(i, new)
+
+    def add_rx_group(self, name: str, contact_positions: list[int], template_index: int = 0) -> int:
+        """New RX group = copy of an existing one with a new name and members. RX groups have no
+        count-companion (V: oracle batch 7 structural add touched only 0x06C + 0x02B); the member
+        list element gets its own slot at +0 like every list element."""
+        g, m = self._rec(E.RX_GROUPS), self._rec(E.RX_GROUP_MEMBERS)
+        if g.in_use != m.in_use:
+            raise ValueError("RX group name and member-list counts differ; refusing to edit")
+        name_el = bytearray(g.entry(template_index))
+        E.put_name(name_el, name)
+        n = g.append_entry(bytes(name_el))
+        k = m.append_entry(m.entry(template_index))
+        if n != k:
+            raise RuntimeError("RX group name and member entries out of step")
+        self._set_list_self_slot(m, k)
+        self.set_rx_group_members(n, contact_positions)
+        return n
+
+    def remove_rx_group(self, i: int) -> None:
+        """Remove RX group i. Channels refer to RX groups by list position (+52), a field the SDK does not
+        write yet, so removal is refused while any channel uses group i or a later one."""
+        users = [c.name for c in self.digital_channels() if c.rx_group and c.rx_group - 1 >= i]
+        if users:
+            raise ValueError(f"RX group {i + 1} or a later one is used by {users[:5]}; cannot re-index them yet")
+        self._rec(E.RX_GROUPS).remove_entry(i)
+        self._rec(E.RX_GROUP_MEMBERS).remove_entry(i)
 
     def channel(self, ref: E.ChannelRef):
         if ref.kind == "selected":
@@ -184,6 +219,40 @@ class Codeplug:
             if cl.members != members:
                 cl.members = list(members)
                 zl.write_entry(i, cl.encode())
+                self._set_zone_count(i, len(members))
+
+    def _set_zone_count(self, i: int, n: int) -> None:
+        """0x024 +32 u16 = zone member count. V: equals the member count on all 4 zones of the E2
+        radio, and the CPS updated it on a membership edit (CPS-PC, historic img02->03). CPS factory
+        templates leave it 0 (also accepted), but after an edit the CPS writes the real count, so do
+        the same rather than leave a stale non-zero value."""
+        z = self._rec(E.ZONES)
+        b = bytearray(z.entry(i))
+        struct.pack_into("<H", b, 32, n)
+        z.write_entry(i, bytes(b))
+
+    @staticmethod
+    def _scan_members(members: list[E.ChannelRef]) -> list[E.ChannelRef]:
+        """Member 0 of a scan list is always 'Selected' (the currently selected channel): every CPS-made
+        list has it, and the CPS replaces a real channel there with 'Selected' (V: semprobe on the
+        accepted Belgian import, 11 lists lost their first channel). Prepend it when missing; it counts
+        toward the list's capacity (32 entries = Selected + 31 channels)."""
+        rest = [m for m in members if m.kind != "selected"]
+        return [E.ChannelRef("selected", None)] + rest
+
+    def set_scan_list(self, i: int, name: str | None = None, members: list[E.ChannelRef] | None = None) -> None:
+        """Set an EXISTING scan list's name (0x06D) and/or members (0x04D). No count change,
+        so no companion record is affected (same codec as zones; member list cap 32)."""
+        if name is not None:
+            s = E.with_changes(E.ScanList.decode(self._rec(E.SCAN_LISTS).entry(i)), name=name)
+            self._rec(E.SCAN_LISTS).write_entry(i, s.encode())
+        if members is not None:
+            sm = self._rec(E.SCAN_MEMBERS)
+            cl = E.ChannelList.decode(sm.entry(i))
+            members = self._scan_members(members)
+            if cl.members != members:
+                cl.members = list(members)
+                sm.write_entry(i, cl.encode())
 
     # ------------------------------------------------------------ companion records (H, see entities)
     def _companion_counts(self) -> list[str]:
@@ -245,7 +314,33 @@ class Codeplug:
     def add_contact(self, template_index: int = 0, **fields) -> int:
         rec = self._rec(E.CONTACTS)
         base = E.Contact.decode(rec.entry(template_index))
-        return rec.append_entry(E.with_changes(base, **fields).encode())
+        n = rec.append_entry(E.with_changes(base, **fields).encode())
+        self._relink_contacts()
+        return n
+
+    def _relink_contacts(self) -> None:
+        """Contacts form a circular doubly linked list in entry order: element +0 u16 = slot of the
+        previous entry, +2 u16 = slot of the next one (V: every CPS-written radio image, 14/14 on E2;
+        CPS factory templates leave them 0 and the CPS normalises on load). Rebuild after add/remove,
+        as the CPS would, because a radio written directly gets no CPS normalisation."""
+        r = self._rec(E.CONTACTS)
+        n = r.in_use
+        slots = [r.entry_slot(i) for i in range(n)]
+        for i in range(n):
+            b = bytearray(r.entry(i))
+            struct.pack_into("<HH", b, 0, slots[(i - 1) % n], slots[(i + 1) % n])
+            r.write_entry(i, bytes(b))
+
+    def contact_links_ok(self) -> bool:
+        """True if the contact list links follow the CPS rule, or are all zero (template convention)."""
+        r = self.img.records.get(E.CONTACTS)
+        if r is None or r.in_use == 0:
+            return True
+        n = r.in_use
+        slots = [r.entry_slot(i) for i in range(n)]
+        links = [struct.unpack_from("<HH", r.entry(i), 0) for i in range(n)]
+        return all(lk == (0, 0) for lk in links) or \
+            all(links[i] == (slots[(i - 1) % n], slots[(i + 1) % n]) for i in range(n))
 
     def _rewrite_lists(self, fn) -> None:
         """Apply fn(list[ChannelRef]) -> list[ChannelRef] to every zone and scan member list."""
@@ -287,6 +382,8 @@ class Codeplug:
         if users:
             raise ValueError(f"contact is the TX contact of {users}")
         r.remove_entry(i)  # channels reference slots, which do not move
+        if r.in_use:
+            self._relink_contacts()
 
     def add_zone(self, name: str, members: list[E.ChannelRef], template_index: int = 0) -> int:
         z, zl = self._rec(E.ZONES), self._rec(E.ZONE_LISTS)
@@ -299,6 +396,8 @@ class Codeplug:
         m = zl.append_entry(cl.encode())
         if n != m:
             raise RuntimeError("zone and zone-list entries out of step")
+        self._set_list_self_slot(zl, m)
+        self._set_zone_count(n, len(members))
         self._companion_add_zone(z.entry_slot(n))
         return n
 
@@ -307,11 +406,206 @@ class Codeplug:
         self._rec(E.ZONE_LISTS).remove_entry(i)
         self._companion_remove_zone(i)
 
+    def add_scan_list(self, name: str, members: list[E.ChannelRef], template_index: int = 0) -> int:
+        """New scan list = copy of an existing one (keeps its settings bytes) with name + members.
+        Scan lists have NO count-companion (verified: template vs E2, 2026-12-14), so only the
+        0x06D + 0x04D entries and the record directory change."""
+        s, sm = self._rec(E.SCAN_LISTS), self._rec(E.SCAN_MEMBERS)
+        if s.in_use != sm.in_use:
+            raise ValueError("scan list and member-list counts differ; refusing to edit")
+        sl = E.with_changes(E.ScanList.decode(s.entry(template_index)), name=name)
+        cl = E.ChannelList.decode(sm.entry(template_index))
+        cl.members = self._scan_members(members)
+        n = s.append_entry(sl.encode())
+        m = sm.append_entry(cl.encode())
+        if n != m:
+            raise RuntimeError("scan list and member-list entries out of step")
+        self._set_list_self_slot(sm, m)
+        return n
+
+    @staticmethod
+    def _set_list_self_slot(rec, i: int) -> None:
+        """A list element starts with a u16 that equals its own physical slot in every CPS-made image
+        (V: 1,688/1,688 template and 88/88 backup list elements of 0x023/0x04D/0x02B). It looks like an
+        id given at creation: the CPS does not correct a copied value on save (oracle batch 7 readadds:
+        both elements kept 0 after a slot swap). The SDK gives a new element its own slot, as every
+        CPS-made image has it."""
+        b = bytearray(rec.entry(i))
+        struct.pack_into("<H", b, 0, rec.entry_slot(i))
+        rec.write_entry(i, bytes(b))
+
+    def list_self_slots_ok(self) -> list[str]:
+        bad = []
+        for t in (E.ZONE_LISTS, E.SCAN_MEMBERS, E.RX_GROUP_MEMBERS):
+            r = self.img.records.get(t)
+            for i in range(r.in_use if r else 0):
+                if struct.unpack_from("<H", r.entry(i), 0)[0] != r.entry_slot(i):
+                    bad.append(f"0x{t:03X} entry {i + 1}")
+        return bad
+
+    def remove_scan_list(self, i: int) -> None:
+        """Remove scan list i; re-point channels: own scan_list == i -> none, > i -> shifted down."""
+        for kind, rtype, setter in (("digital", E.DIGITAL_CHANNELS, self.set_digital_channel),
+                                    ("analog", E.ANALOG_CHANNELS, self.set_analog_channel)):
+            chans = self.digital_channels() if kind == "digital" else self.analog_channels()
+            for idx, ch in enumerate(chans):
+                if ch.scan_list is None or ch.scan_list < i:
+                    continue
+                new = None if ch.scan_list == i else ch.scan_list - 1
+                setter(idx, E.with_changes(ch, scan_list=new))
+        self._rec(E.SCAN_LISTS).remove_entry(i)
+        self._rec(E.SCAN_MEMBERS).remove_entry(i)
+
+    # ------------------------------------------------------------ mode 2: only intended records change
+    # Records the SDK is allowed to write (0004 'Missing - image-wide' #3). Any change elsewhere after an
+    # edit means the SDK touched data it does not model: refuse the write.
+    WRITABLE_RECORDS = frozenset({
+        E.DIGITAL_CHANNELS, E.ANALOG_CHANNELS, E.CONTACTS, E.ZONES, E.ZONE_LISTS, E.SCAN_LISTS,
+        E.SCAN_MEMBERS, E.RX_GROUPS, E.RX_GROUP_MEMBERS, E.CHANNEL_COMPANION, *E.ZONE_COMPANIONS,
+        E.GENERAL, E.RADIO_ID, E.RADIO_IP, E.QUICK_TEXTS})
+
+    def touched_records(self, base: "Codeplug") -> dict[str, int]:
+        """Changed bytes per record type (hex) versus `base`; 'outside' = header/directory/gaps."""
+        a, b = bytes(base.img.buf), bytes(self.img.buf)
+        if len(a) != len(b):
+            return {"length": abs(len(a) - len(b))}
+        spans = sorted((r.addr, r.end, f"0x{r.type:03X}") for r in self.img.records.values())
+        out: dict[str, int] = {}
+        n, i = len(a), 0
+        while i < n:
+            if a[i:i + 4096] == b[i:i + 4096]:   # skip equal 4 KiB blocks
+                i += 4096
+                continue
+            if a[i] != b[i]:
+                owner = next((t for s0, e0, t in spans if s0 <= i < e0), "outside")
+                out[owner] = out.get(owner, 0) + 1
+            i += 1
+        return out
+
+    def untouchable_changes(self, base: "Codeplug") -> dict[str, int]:
+        from . import settings                 # records with a writable catalogue field (CPS page sweeps)
+        allowed = {f"0x{t:03X}" for t in self.WRITABLE_RECORDS}
+        allowed |= {f"0x{f.record:03X}" for f in settings.fields(settings.model_of(self)) if f.writable}
+        return {k: v for k, v in self.touched_records(base).items() if k not in allowed}
+
+    # ------------------------------------------------------------ validation helpers
+    def _record_integrity(self) -> list[Issue]:
+        """Image-wide integrity (0004 'Missing — image-wide' #2): re-assert, over EVERY record
+        (including duplicates), the structural invariants Image._scan() accepts on. Read the 22-byte
+        header straight from image.buf with struct (not via the cached Record properties), so a buffer
+        that was corrupted AFTER the scan still produces an error here (V: mechanical/structural)."""
+        buf = self.img.buf
+        out: list[Issue] = []
+        for r in [*self.img.records.values(), *self.img.duplicates]:
+            where = f"record 0x{r.type:03X}"
+            if r.addr + HDR > len(buf):
+                out.append(Issue("error", where, f"header at 0x{r.addr:X} runs past the image end"))
+                continue
+            _t, cf, use, const, _tag, size, size2 = struct.unpack_from("<HHHIIII", buf, r.addr)
+            cap = cf & 0xFFF
+            if const != 0x20:
+                out.append(Issue("error", where, f"constant field is 0x{const:X}, expected 0x20"))
+            if cap == 0:
+                out.append(Issue("error", where, "capacity is 0"))
+                continue
+            if size2 != size + HDR:
+                out.append(Issue("error", where, f"size mirror {size2} != size {size} + {HDR}"))
+            if size % cap != 0:
+                out.append(Issue("error", where, f"payload size {size} is not a multiple of capacity {cap}"))
+            if use > cap:
+                out.append(Issue("error", where, f"in_use {use} exceeds capacity {cap}"))
+            if r.addr + HDR + size + 6 * cap > len(buf):
+                out.append(Issue("error", where, f"record (payload {size} + {cap} map entries) runs past the image end"))
+        return out
+
+    def _list_capacity(self) -> list[Issue]:
+        """Cross-field capacity (0004 'Missing — cross-field / capacity' #4): the member count of each
+        zone / scan / RX-group list must not exceed that list element's own capacity (u16 at offset 2 of
+        the raw list element). This is the cap encode() enforces at write time, surfaced as a check."""
+        out: list[Issue] = []
+        checks = (
+            ("zone", E.ZONE_LISTS, lambda b: len(E.ChannelList.decode(b).members)),
+            ("scan list", E.SCAN_MEMBERS, lambda b: len(E.ChannelList.decode(b).members)),
+            ("RX group", E.RX_GROUP_MEMBERS, lambda b: len(E.contact_list_decode(b))),
+        )
+        for label, rtype, count in checks:
+            r = self.img.records.get(rtype)
+            if r is None:
+                continue
+            for i in range(r.in_use):
+                raw = r.entry(i)
+                cap = struct.unpack_from("<H", raw, 2)[0]
+                n = count(raw)
+                if n > cap:
+                    out.append(Issue("error", f"{label} {i + 1}", f"has {n} members but its capacity is {cap}"))
+        return out
+
+    def _coverage(self) -> list[Issue]:
+        """Image-wide (0004 #2, optional): the record spans + image header + record directory should
+        account for the plain-image length. Only a warning — small padding/alignment gaps are normal
+        (~2 KB outside records on the HP785, mostly the directory; 2026-12-14-hp785-record-map.tsv)."""
+        recs = [*self.img.records.values(), *self.img.duplicates]
+        if not recs:
+            return []
+        covered = sum(r.end - r.addr for r in recs)
+        header = min(r.addr for r in recs)  # bytes before the first record = image header
+        dc = self.img.directory_check()
+        dir_bytes = dc.get("entries", 0) * 6 + 46 if dc.get("present") else 0  # table + its two framing blocks
+        budget = header + dir_bytes + 4096  # generous slack for padding/alignment
+        uncovered = len(self.img.buf) - covered
+        if uncovered > budget:
+            return [Issue("warning", "image coverage",
+                          f"{uncovered} bytes are outside any record (header {header} + directory ~{dir_bytes} expected)")]
+        return []
+
+    @staticmethod
+    def _field_ranges(dig, ana) -> list[Issue]:
+        """Layer 1 (0004): stored values of oracle-verified fields must be in range / in the known table.
+        Warnings, not errors: the radio may accept more than the CPS help documents."""
+        out: list[Issue] = []
+
+        def chk(where, cond, msg):
+            if not cond:
+                out.append(Issue("warning", where, msg))
+
+        def tone_ok(t):
+            return t is None or not str(t).startswith("D") or int(str(t)[1:4], 8) in E.DCS_CODES
+
+        for kind, chans in (("digital", dig), ("analog", ana)):
+            for i, ch in enumerate(chans):
+                w = f"{kind} channel {i + 1} ({ch.name})"
+                chk(w, ch.tot_s == 0 or (15 <= ch.tot_s <= 495 and ch.tot_s % 5 == 0),
+                    f"TOT {ch.tot_s} s outside 0 / 15..495 s step 5")
+                chk(w, 0 <= ch.tot_pre_alert_s <= 10, f"TOT pre-alert {ch.tot_pre_alert_s} s outside 0..10")
+                chk(w, isinstance(ch.tx_admit, str), f"unknown TX admit value {ch.tx_admit}")
+                chk(w, 0 <= ch.tot_rekey_s <= 60, f"TOT re-key {ch.tot_rekey_s} s outside 0..60")
+                chk(w, (ch.raw[33] >> 1) & 3 != 3, "power bits (+33 bits 1-2) = 3: the CPS shows no power level (batch 8)")
+                if ch.raw[32] not in (0, 1):
+                    out.append(Issue("error", w, f"channel kind byte +32 = {ch.raw[32]:#04x}; only 0/1 seen, and the CPS crashed on 0xfe (batch 8a)"))
+                if kind == "digital":
+                    chk(w, -124 <= ch.rssi_threshold_dbm <= -80, f"RSSI threshold {ch.rssi_threshold_dbm} dBm outside -124..-80")
+                if kind == "analog":
+                    chk(w, -124 <= ch.rssi_threshold_dbm <= -80, f"RSSI threshold {ch.rssi_threshold_dbm} dBm outside -124..-80")
+                    for f in ("channel_change_squelch_mode", "auto_reset_mode"):
+                        chk(w, isinstance(getattr(ch, f), str), f"unknown {f.replace('_', ' ')} value {getattr(ch, f)}")
+                    chk(w, not ch.channel_spacing_khz.startswith("?"), f"unknown channel spacing value {ch.channel_spacing_khz}")
+                    chk(w, ch.raw[63] in (0, 1), f"byte +63 = {ch.raw[63]}; the CPS resets anything but 0/1 to 0 (batch 7)")
+                    for f in ("auto_reset_time_s", "call_answer_time_s"):
+                        chk(w, 1 <= getattr(ch, f) <= 255, f"{f.replace('_', ' ')} {getattr(ch, f)} outside 1..255")
+                    for f in ("rx_squelch_mode", "monitor_squelch_mode", "carrier_squelch_level"):
+                        chk(w, isinstance(getattr(ch, f), str), f"unknown {f.replace('_', ' ')} value {getattr(ch, f)}")
+                    for f in ("rx_tone", "tx_tone"):
+                        chk(w, tone_ok(getattr(ch, f)), f"{f.replace('_', ' ')} {getattr(ch, f)} is not a standard DCS code")
+        return out
+
     # ------------------------------------------------------------ validation
     def validate(self) -> list[Issue]:
         out: list[Issue] = []
         for msg in self._companion_counts():
             out.append(Issue("error", "companion records", msg))
+        out.extend(self._record_integrity())
+        out.extend(self._list_capacity())
+        out.extend(self._coverage())
         dc = self.img.directory_check()
         if not dc["ok"]:
             out.append(Issue("error", "record directory", f"{dc['mismatches']} directory entries do not match records"))
@@ -328,10 +622,28 @@ class Codeplug:
             w = f"digital channel {i + 1} ({ch.name})"
             if ch.tx_contact is not None and not 0 <= ch.tx_contact < len(con):  # negative = dangling
                 out.append(Issue("error", w, f"TX contact {ch.tx_contact + 1} does not exist ({len(con)} contacts)"))
-            if ch.scan_list is not None and ch.scan_list >= self._rec(E.SCAN_LISTS).in_use:  # list position (H)
+            if ch.scan_list is not None and ch.scan_list >= self._rec(E.SCAN_LISTS).in_use:  # 0-based list index (V, digital)
                 out.append(Issue("error", w, f"scan list {ch.scan_list + 1} does not exist"))
             if not isinstance(ch.timeslot, (int, str)) or ch.timeslot not in E.TIMESLOTS_INV:
                 out.append(Issue("warning", w, f"unknown timeslot value {ch.timeslot}"))
+        out.extend(self._field_ranges(dig, ana))
+        sm = self.img.records.get(E.SCAN_MEMBERS)
+        for k in range(sm.in_use if sm else 0):
+            cl = E.ChannelList.decode(sm.entry(k))
+            if cl.members and cl.members[0].kind != "selected":
+                out.append(Issue("error", f"scan list {k + 1}", "member 0 is not 'Selected'; the CPS would replace "
+                                 "that channel with 'Selected' (it drops out of the list)"))
+        for where in self.list_self_slots_ok():
+            out.append(Issue("warning", where, "list element does not start with its own slot number "
+                             "(every CPS-made image does; the CPS itself does not enforce it)"))
+        if not self.contact_links_ok():
+            out.append(Issue("warning", "contacts", "contact list links (+0/+2: previous/next slot) are inconsistent"))
+        for i, ch in enumerate(ana):
+            want = E.analog_asymmetric(ch.rx_hz, ch.tx_hz, ch.rx_tone, ch.tx_tone)
+            flags = (ch.raw[66] & 0x80, ch.raw[67] & 0x08)
+            if flags != ((0x80, 0x08) if want else (0, 0)):   # the CPS recomputes these on load (V)
+                out.append(Issue("warning", f"analog channel {i + 1} ({ch.name})",
+                                 "asymmetry flags (+66 bit7, +67 bit3) do not match RX/TX frequency and tone"))
         band = self.band_limits()
         for i, ch in enumerate([*dig, *ana]):
             for f in ("rx_hz", "tx_hz"):
@@ -344,9 +656,14 @@ class Codeplug:
         for g in self.rx_groups():
             if any(m < 0 for m in g["members"]):
                 out.append(Issue("error", f"RX group {g['name']}", "refers to a contact slot that is not in use"))
+        zrec = self._rec(E.ZONES)
         for zi, (z, cl) in enumerate(self.zones()):
             for m in cl.members:
                 check_ref(f"zone {zi + 1} ({z.name})", m)
+            stored = struct.unpack_from("<H", zrec.entry(zi), 32)[0]
+            if stored and stored != len(cl.members):  # 0 = factory template, accepted
+                out.append(Issue("warning", f"zone {zi + 1} ({z.name})",
+                                 f"stored member count {stored} differs from {len(cl.members)} members"))
         for si, (s, cl) in enumerate(self.scan_lists()):
             for m in cl.members:
                 check_ref(f"scan list {si + 1} ({s.name})", m)
@@ -378,6 +695,7 @@ class Codeplug:
             "scan_lists": [{"name": s.name, "members": [self._ref_name(m) for m in cl.members]} for s, cl in self.scan_lists()],
             "rx_groups": [{"name": g["name"], "members": [con[m].name if 0 <= m < len(con) else f"#slot{-1 - m}?" for m in g["members"]]}
                           for g in self.rx_groups()],
+            "quick_texts": self.quick_texts(),
             "general": {"radio_name": self.radio_name(), "radio_id": self.radio_id(),
                         "last_cps_programming": E.last_programmed(self.img.buf)},  # H: not updated by our writes
             "network": E.network_settings(self.img),
@@ -413,6 +731,34 @@ def diff(a: Codeplug | dict, b: Codeplug | dict) -> list[dict]:
         if order_a != order_b:
             out.append({"section": sec, "change": "reordered"})
     return sorted(out, key=lambda d: (d["section"], d.get("name", ""), d.get("field", "")))
+
+
+def logical_diff(a: "Codeplug", b: "Codeplug") -> dict:
+    """Compare two codeplugs element by element through the slot maps, not byte by byte.
+
+    The CPS stores the same elements in other physical slots on every save (2026-12-16-save-noise-is-slot-placement):
+    a CPS-saved file differs in bytes from what was written even when nothing changed. Per record: 'count' (in_use
+    differs), 'entries' (logical positions whose bytes differ), 'order' (same elements, other logical order).
+    References between records point at physical slots (e.g. the TX contact 0x026 +50); they follow a relocation, so
+    a moved contact also shows up as a changed reference byte in the channel that points at it."""
+    out: dict[str, dict] = {}
+    for t, ra in a.img.records.items():
+        rb = b.img.records.get(t)
+        key = f"0x{t:03X}"
+        if rb is None:
+            out[key] = {"missing": True}
+            continue
+        ea = [ra.entry(i) for i in range(ra.in_use)]
+        eb = [rb.entry(i) for i in range(rb.in_use)]
+        if ea == eb:
+            continue
+        if len(ea) != len(eb):
+            out[key] = {"count": [len(ea), len(eb)]}
+        elif sorted(ea) == sorted(eb):
+            out[key] = {"order": True}
+        else:
+            out[key] = {"entries": [i for i, (x, y) in enumerate(zip(ea, eb)) if x != y]}
+    return out
 
 
 def byte_diff(a: bytes, b: bytes, img: Image | None = None) -> dict:

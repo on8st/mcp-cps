@@ -41,25 +41,35 @@ Operations: ✅ verified on hardware · 🧪 implemented (synthetic tests only) 
 
 | Field | HP785 | HM785 | Profile | Note |
 |---|---|---|---|---|
+| priority_interrupt_encode | ✅ write | 👁 read | copy | V: +49 bit5; evidence formsweep 8d |
+| priority_interrupt_decode | ✅ write | 👁 read | copy | V: +49 bit6; evidence formsweep 8d |
+| emergency_alarm_indication | ✅ write | 👁 read | copy | V: +55 bit0; evidence formsweep 8d |
+| emergency_call_indication | ✅ write | 👁 read | copy | V: +55 bit2; evidence formsweep 8d |
+| auto_start_scan | 🔶 unverified | 🔶 unverified | copy |  |
+| vox | 🔶 unverified | 🔶 unverified | copy |  |
+| in_call_tx_admit | ✅ write | 👁 read | copy | V: +65 0 Always Allow / 1 Follow TX Admit / 3 Color Code Free; 2 Priority Interrupt read only (refused by the CPS on the test channel); evidence pagesweep 1 (2026-12-16) |
+| emergency_system | 🔶 unverified | 🔶 unverified | copy |  |
 | name | ✅ write | 👁 read | copy | evidence E7 |
 | rx_hz | ✅ write | 👁 read | copy |  |
 | tx_hz | ✅ write | 👁 read | copy |  |
 | power | ✅ write | 👁 read | per-device |  |
 | rx_only | ✅ write | 👁 read | copy |  |
-| colour_code | ✅ write | 👁 read | copy |  |
-| timeslot | ✅ write | 👁 read | copy | 1, 2 or pseudo-trunk |
+| colour_code | ✅ write | 👁 read | copy | V: +49 bits0-3; evidence oracle batch 2 |
+| timeslot | ✅ write | 👁 read | copy | V: +58 bits0-1 = Slot Operation (0 Slot 1, 1 Slot 2, 2 Pseudo Trunk; 3 invalid). Pseudo Trunk confirmed on the CPS form by the acceptance test v2; evidence formsweep 8d |
 | tx_contact | ✅ write | 👁 read | copy | contact slot + 1; evidence E7 |
-| repeater | ✅ write | 👁 read | copy | derived: set automatically when rx != tx |
+| repeater | ✅ write | 👁 read | copy | derived: +57 bit6 and +59 set when rx != tx (V: the CPS recomputes the same on load) |
 | rx_group | 👁 read | 👁 read | per-device | index semantics not verified |
-| scan_list | 👁 read | 👁 read | per-device | H |
-| tx_admit | 🔶 unverified | 🔶 unverified | copy |  |
-| tot | 🔶 unverified | 🔶 unverified | copy | tot_s, tot_pre_alert_s, tot_rekey_s, tot_reset_s |
+| scan_list | ✅ write | 👁 read | per-device | V: +56 = list position + 1 (0 = none), +58 bit4 set = active (bit5 no effect). The 12-14 rule was inverted (file names swapped); fixed 2026-12-15; evidence formsweep 8d scanroam + re-read of the 2026-12-14 CPS edits |
+| tx_admit | ✅ write | 👁 read | copy | V: +44 whole byte, Always Allow / Channel Free / Color Code Free; evidence oracle batch 2/3/5 |
+| talk_around | ✅ write | 👁 read | copy | V: +57 bit1; evidence oracle batch 5 |
+| tot_s | ✅ write | 👁 read | copy | V: +45 u8 x 5 s, 0 = infinite; 15..495 s (CPS help); evidence oracle v4 2026-12-15 |
+| tot_pre_alert_s | ✅ write | 👁 read | copy | V: +46 u8 seconds; 0..10 (CPS help); evidence oracle v4 2026-12-15 |
+| rssi_threshold_dbm | ✅ write | 👁 read | copy | V: +74 u8, -value dBm; -124..-80 (CPS help); evidence oracle v4 2026-12-15 |
+| tot_rekey_s | ✅ write | 👁 read | copy | V: +47 u8 s; 0..60 (CPS help); evidence oracle batch 2 |
+| tot_reset_s | ✅ write | 👁 read | copy | V: +48 u8 s; 0..255 (CPS help); evidence oracle batch 2 |
 | priority_interrupt | 🔶 unverified | 🔶 unverified | copy |  |
-| emergency_system | 🔶 unverified | 🔶 unverified | copy |  |
-| auto_start_scan | 🔶 unverified | 🔶 unverified | copy |  |
 | auto_start_roam | 🔶 unverified | 🔶 unverified | copy |  |
 | ip_multi_site_connect | 🔶 unverified | 🔶 unverified | copy |  |
-| vox | 🔶 unverified | 🔶 unverified | copy |  |
 | option_board | 🔶 unverified | 🔶 unverified | copy |  |
 | privacy_and_roaming | ▫ preserved | ▫ preserved | copy | encryption key reference, roaming list |
 
@@ -67,21 +77,45 @@ Operations: ✅ verified on hardware · 🧪 implemented (synthetic tests only) 
 
 | Field | HP785 | HM785 | Profile | Note |
 |---|---|---|---|---|
+| emergency_alarm_indication | ✅ write | 👁 read | copy | V: +64 bit0; evidence formsweep 8a |
+| emergency_call_indication | ✅ write | 👁 read | copy | V: +64 bit2; evidence formsweep 8a |
+| auto_start_scan | 🔶 unverified | 🔶 unverified | copy |  |
+| whisper | ✅ write | 👁 read | copy | V: +66 bit2; evidence formsweep 8a |
+| beat_shift | ✅ write | 👁 read | copy | V: +66 bit3; evidence formsweep 8a |
+| voice_emphasis | ✅ write | 👁 read | copy | V: +66 bit4 (Emp De-emp); evidence formsweep 8a |
+| compandor | ✅ write | 👁 read | copy | V: +66 bit5; evidence formsweep 8a |
+| scrambler | ✅ write | 👁 read | copy | V: +66 bit6; evidence formsweep 8a |
+| flat_audio | ✅ write | 👁 read | copy | V: +67 bit2; evidence formsweep 8a |
+| vox | 🔶 unverified | 🔶 unverified | copy |  |
+| repeater_mode | ✅ write | 👁 read | copy | V: +68 Repeater Mode / Repeater Base Mode; evidence formsweep 8a |
+| tx_to_rx_delay_s | ✅ write | 👁 read | copy | V: +75 u8 x 0.1 s; evidence formsweep 8a |
+| channel_spacing_khz | ✅ write | 👁 read | copy | V: +33 bits3-4, 12.5 / 20 / 25; evidence oracle batch 7 |
+| talk_around | ✅ write | 👁 read | copy | V: +66 bit1; evidence oracle batch 7 |
+| tail_revert | ✅ write | 👁 read | copy | V: CTCSS Tail Revert, +69 bit3; evidence oracle batch 7 |
+| tail_revert_option | ✅ write | 👁 read | copy | V: +67 bit1, 180 (set) / 120; evidence oracle batch 7 |
 | name | ✅ write | 👁 read | copy |  |
-| rx_hz | ✅ write | 👁 read | copy |  |
+| rx_hz | ✅ write | 👁 read | copy | with tx_hz and tones: also sets the derived flags +66 bit7 / +67 bit3 (RX != TX frequency or tone), like the CPS |
 | tx_hz | ✅ write | 👁 read | copy |  |
 | power | ✅ write | 👁 read | per-device |  |
 | rx_only | ✅ write | 👁 read | copy |  |
 | ctcss | ✅ write | 👁 read | copy | rx_tone / tx_tone, 60.0-260.0 Hz |
-| dcs | 🔶 unverified | 🔶 unverified | copy | decoded as D023N/I; writing refused |
-| scan_list | 👁 read | 👁 read | per-device | H: list position |
-| squelch | 🔶 unverified | 🔶 unverified | copy | rx/monitor squelch mode, carrier squelch level |
-| tx_admit | 🔶 unverified | 🔶 unverified | copy |  |
-| tot | 🔶 unverified | 🔶 unverified | copy |  |
+| dcs | ✅ write | 👁 read | copy | V: tone word bits14-15 = 2 normal / 3 inverted, code in octal (D023N = 0x8013); RX and TX; standard codes only; evidence oracle batch 2/3 |
+| scan_list | ✅ write | 👁 read | per-device | V: +65 u8 1-based, 0=none; evidence 2026-12-14 |
+| rx_squelch_mode | ✅ write | 👁 read | copy | V: +48, 0 Carrier .. 4 CTCSS/CDCSS or Optional Signaling; evidence oracle batch 2/3 |
+| monitor_squelch_mode | ✅ write | 👁 read | copy | V: +49, Carrier / CTCSS/CDCSS / Squelch Off; evidence oracle batch 2/3 |
+| carrier_squelch_level | ✅ write | 👁 read | copy | V: +52, Open / Normal / Tight; evidence oracle batch 2/3 |
+| tx_admit | ✅ write | 👁 read | copy | V: +53, 0..3; evidence oracle batch 2/3 |
+| auto_reset_time_s | ✅ write | 👁 read | copy | V: +59 u8 s; 1..255 (CPS help); evidence oracle batch 3 |
+| call_answer_time_s | ✅ write | 👁 read | copy | V: +60 u8 s; 1..255 (CPS help); evidence oracle batch 3 |
+| channel_change_squelch_mode | ✅ write | 👁 read | copy | V: +50, RX Squelch Mode / Monitor Squelch Mode; evidence oracle batch 4 |
+| auto_reset_mode | ✅ write | 👁 read | copy | V: +58, 0 Disable / 1 Carrier Override / 2 Carrier Independent / 3 Manual Override; evidence oracle batch 4; pagesweep-all |
+| rssi_threshold_dbm | ✅ write | 👁 read | copy | V: +74 u8, -value dBm; -124..-80 (CPS help); evidence oracle batch 4 |
+| tot_s | ✅ write | 👁 read | copy | V: +54 u8 x 5 s, 0 = infinite; evidence oracle v4 2026-12-15 |
+| tot_pre_alert_s | ✅ write | 👁 read | copy | V: +55 u8 s; 0..10 (CPS help); evidence oracle batch 2 |
+| tot_rekey_s | ✅ write | 👁 read | copy | V: +56 u8 s; 0..60 (CPS help); evidence oracle batch 2 |
+| tot_reset_s | ✅ write | 👁 read | copy | V: +57 u8 s; 0..255 (CPS help); evidence oracle batch 2 |
 | emergency_system | 🔶 unverified | 🔶 unverified | copy |  |
-| auto_start_scan | 🔶 unverified | 🔶 unverified | copy |  |
 | emphasis_compander_scrambler | 🔶 unverified | 🔶 unverified | copy |  |
-| vox | 🔶 unverified | 🔶 unverified | copy |  |
 | channel_spacing | ▫ preserved | ▫ preserved | copy | 12.5/25 kHz not located yet |
 
 **contacts** (record 0x2C0). Operations: list ✅ verified, set 🧪 implemented, add 🧪 implemented, remove 🧪 implemented
@@ -89,7 +123,8 @@ Operations: ✅ verified on hardware · 🧪 implemented (synthetic tests only) 
 | Field | HP785 | HM785 | Profile | Note |
 |---|---|---|---|---|
 | name | ✅ write | 👁 read | copy |  |
-| call_type | ✅ write | 👁 read | copy | private, group, all-call |
+| call_type | ✅ write | 👁 read | copy | private, group, all-call; CAUTION (oracle batch 6): the CPS also changes +37 on a call-type change (meaning unknown, H), the SDK does not yet |
+| list_links | ▫ preserved | ▫ preserved | copy | V: +0/+2 = previous/next slot (circular, entry order); maintained automatically: rebuilt by the SDK after add/remove; evidence E2 14/14 + oracle batch 6 |
 | dmr_id | ✅ write | 👁 read | copy |  |
 
 **zones** (record 0x024 + 0x023). Operations: list ✅ verified, set 🧪 implemented, add 🧪 implemented, remove 🧪 implemented
@@ -99,19 +134,25 @@ Operations: ✅ verified on hardware · 🧪 implemented (synthetic tests only) 
 | name | ✅ write | 👁 read | copy |  |
 | members | ✅ write | 👁 read | copy | channels, in order |
 
-**scan_lists** (record 0x06D + 0x04D). Operations: list ✅ verified
+**scan_lists** (record 0x06D + 0x04D). Operations: list ✅ verified, set 🧪 implemented, add 🧪 implemented, remove 🧪 implemented
 
 | Field | HP785 | HM785 | Profile | Note |
 |---|---|---|---|---|
-| name | 👁 read | 👁 read | copy |  |
-| members | 👁 read | 👁 read | copy |  |
+| name | ✅ write | 👁 read | copy | scan lists have no count-companion (V, template vs E2) |
+| members | ✅ write | 👁 read | copy | channels, in order; same codec as zones, cap 32 |
 
-**rx_groups** (record 0x06C + 0x02B). Operations: list ✅ verified, set 🧪 implemented, add ⬜ planned, remove ⬜ planned
+**rx_groups** (record 0x06C + 0x02B). Operations: list ✅ verified, set 🧪 implemented, add 🧪 implemented, remove 🧪 implemented
 
 | Field | HP785 | HM785 | Profile | Note |
 |---|---|---|---|---|
 | name | 👁 read | 👁 read | copy |  |
 | members | ✅ write | 👁 read | copy | contacts |
+
+**quick_texts** (record 0x02C). Operations: list ✅ verified, set 🧪 implemented, add ⬜ planned, remove ⬜ planned
+
+| Field | HP785 | HM785 | Profile | Note |
+|---|---|---|---|---|
+| text | ✅ write | 👁 read | copy | UTF-16, up to 256 characters, max 25 texts; add/remove wait for a structural oracle test; evidence E2 + CPS templates; CPS help |
 
 **other** (record many). Operations: —
 
@@ -145,3 +186,12 @@ Operations: ✅ verified on hardware · 🧪 implemented (synthetic tests only) 
 | serial_number | 🔒 hidden | 🔒 hidden | per-device |  |
 | band_limits | 👁 read | 👁 read | per-device | from the variant; used for validation |
 | last_cps_programming | 📻 radio-owned | 📻 radio-owned | per-device | timestamp and counters the CPS lists as radio-owned |
+
+## Repeater sources (vendor-neutral)
+
+Used by `find_repeaters` / `import_repeaters` (see `docs/repeaters.md`). Status: 🧪 implemented.
+
+| Source | Modes | Coverage | Credit |
+|---|---|---|---|
+| brandmeister | DMR | worldwide (masters known for MCC 206) | Brandmeister network (api.brandmeister.network): colour code, last seen, static talkgroups |
+| on0 | FM | Belgium | ON0 register (on0.be, by ON6URE, hosted by RF.Guru): public data, approximate locations |

@@ -252,6 +252,11 @@ class Service:
         st = self.staged[token]
         base = self.codeplug(st.device_id)
         issues = [asdict(i) for i in st.codeplug.validate()]
+        if not hasattr(st, "raw_packed"):          # edits (not a verbatim restore): mode-2 check
+            bad = st.codeplug.untouchable_changes(base)
+            if bad:
+                issues.append({"severity": "error", "where": "image",
+                               "message": f"edit changed data the SDK does not write: {bad}"})
         return {"token": token, "device": st.device_id, "base_sha256": st.base_sha256, "staged_sha256": st.codeplug.sha256(),
                 "diff": diff(base, st.codeplug), "issues": issues,
                 "writable": not any(i["severity"] == "error" for i in issues)}
@@ -495,15 +500,36 @@ def apply_change(cp: Codeplug, ch: dict) -> None:
         fields["rx_group"] = [g["name"] for g in cp.rx_groups()].index(fields["rx_group"]) + 1
     if sec == "digital_channels" and fields.get("rx_group", 0) is None:
         fields["rx_group"] = 0
+    if sec in ("digital_channels", "analog_channels") and isinstance(fields.get("scan_list"), str):
+        fields["scan_list"] = [s.name for s, _ in cp.scan_lists()].index(fields["scan_list"])
     if sec == "general":
         if "radio_name" in fields:
             cp.set_radio_name(fields["radio_name"])
         if "radio_id" in fields:
             cp.set_radio_id(int(fields["radio_id"]))
         return
+    if sec == "settings":                 # catalogue fields from the CPS page sweeps (hytera_sdk.settings)
+        from . import settings as S
+        if op != "set":
+            raise ValueError("settings: only 'set'")
+        f = S.find(ch["key"], S.model_of(cp))
+        S.write(cp, f, ch["value"], ch.get("entry"))
+        return
+    if sec == "quick_texts":
+        if op != "set":
+            raise ValueError("quick texts: only 'set' of an existing entry (add/remove not verified yet)")
+        cp.set_quick_text(int(ch["index"]), fields["text"])
+        return
     if sec == "rx_groups":
-        i = [g["name"] for g in cp.rx_groups()].index(ch["name"])
         names = [c.name for c in cp.contacts()]
+        if op == "add":
+            cp.add_rx_group(fields["name"], [names.index(m) for m in fields.get("members", [])],
+                            ch.get("template_index", 0))
+            return
+        i = [g["name"] for g in cp.rx_groups()].index(ch["name"])
+        if op == "remove":
+            cp.remove_rx_group(i)
+            return
         cp.set_rx_group_members(i, [names.index(m) for m in fields["members"]])
         return
     if sec in SECTIONS:
@@ -525,6 +551,14 @@ def apply_change(cp: Codeplug, ch: dict) -> None:
                                   force_from_lists=bool(ch.get("also_from_zones")))
         else:
             raise ValueError(f"unknown op {op}")
+    elif sec == "scan_lists" and op == "add":
+        cp.add_scan_list(fields["name"], [_resolve_member(cp, m) for m in fields.get("members", [])], ch.get("template_index", 0))
+    elif sec == "scan_lists" and op == "remove":
+        cp.remove_scan_list(_find(cp, "scan_lists", ch.get("name"), ch.get("index")))
+    elif sec == "scan_lists" and op == "set":
+        i = _find(cp, "scan_lists", ch.get("name"), ch.get("index"))
+        members = [_resolve_member(cp, m) for m in fields["members"]] if "members" in fields else None
+        cp.set_scan_list(i, fields.get("name"), members)
     elif sec == "zones" and op == "add":
         cp.add_zone(fields["name"], [_resolve_member(cp, m) for m in fields.get("members", [])], ch.get("template_index", 0))
     elif sec == "zones" and op == "remove":
@@ -549,7 +583,7 @@ def _check_unreferenced(cp: Codeplug, sec: str, i: int):
 
 def validate_profile_shape(p: dict):
     allowed = {"contacts", "digital_channels", "analog_channels", "zones", "model", "scan_lists", "network",
-               "rx_groups", "general"}  # general/network/model are per device: never applied from a profile
+               "rx_groups", "general", "quick_texts"}  # general/network/model are per device: never applied from a profile
     bad = set(p) - allowed
     if bad:
         raise ValueError(f"unknown profile sections {bad}")
@@ -588,4 +622,27 @@ def profile_to_changes(profile: dict, cp: Codeplug) -> list[dict]:
             out.append({"op": "add", "section": "zones", "fields": {"name": z["name"], "members": z["members"]}})
         elif zones[z["name"]]["members"] != z["members"]:
             out.append({"op": "set", "section": "zones", "name": z["name"], "fields": {"members": z["members"]}})
+    slists = {s["name"]: s for s in cur.get("scan_lists", [])}
+    for s in profile.get("scan_lists", []):
+        if s["name"] not in slists:
+            out.append({"op": "add", "section": "scan_lists", "fields": {"name": s["name"], "members": s["members"]}})
+        elif slists[s["name"]]["members"] != s["members"]:
+            out.append({"op": "set", "section": "scan_lists", "name": s["name"], "fields": {"members": s["members"]}})
+    # quick texts are positional: set the existing ones that differ; more than the radio holds -> 'add',
+    # which apply_change refuses until adding is verified
+    have_qt = cur.get("quick_texts", [])
+    for i, text in enumerate(profile.get("quick_texts", [])):
+        if i < len(have_qt):
+            if have_qt[i] != text:
+                out.append({"op": "set", "section": "quick_texts", "index": i, "fields": {"text": text}})
+        else:
+            out.append({"op": "add", "section": "quick_texts", "fields": {"text": text}})
+    # each channel's own scan list, set AFTER the lists exist; by name (resolved in apply_change)
+    final_lists = {s["name"] for s in cur.get("scan_lists", [])} | {s["name"] for s in profile.get("scan_lists", [])}
+    cur_sl = {sec: {e["name"]: e.get("scan_list") for e in cur[sec]} for sec in ("digital_channels", "analog_channels")}
+    for sec in ("digital_channels", "analog_channels"):
+        for e in profile.get(sec, []):
+            want = e.get("scan_list")
+            if isinstance(want, str) and want in final_lists and cur_sl[sec].get(e["name"]) != want:
+                out.append({"op": "set", "section": sec, "name": e["name"], "fields": {"scan_list": want}})
     return out
