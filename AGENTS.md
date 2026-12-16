@@ -6,7 +6,7 @@ You are helping someone use or extend **mcp-dmr**: an MCP server and SDK that re
 
 Decide this first and tell the user which mode you are working in.
 
-- **Program mode**: the user wants to configure their radio(s). Use only the MCP tools (or `Service`). Do not edit the SDK code to "make a change work". Change only fields the support matrix marks `write` for that model (`get_support_matrix`); everything else is read-only. Every write goes through the approval chain below.
+- **Program mode**: the user wants to configure their radio(s). Use only the MCP tools (or `Service`). Do not edit the SDK code to "make a change work". Change only fields the support matrix marks `write` for that model (`get_support_matrix`); everything else is read-only. CPS settings (`list_settings`) are writable only when their status is clean: a check box with an exact bit, or a dropdown with a value table the CPS itself wrote. Fields with side effects, text fields of unconfirmed format and masked fields (encryption, passwords) stay read-only. Every write goes through the approval chain below.
 - **Contribute mode**: the user wants to add a field, a model or a vendor, or fix a bug. Work in the code, read-only against hardware, following `docs/adding-a-radio.md`. Label evidence V/H. Test writes only as in recipe step 6, each approved by the radio's owner.
 - If it is unclear, ask. Never switch from program mode into changing code without telling the user and getting their agreement.
 
@@ -46,7 +46,8 @@ Before promising anything, check `get_support_matrix` (or `docs/support-matrix.m
 | `src/hytera_sdk/image.py` | packed (LZMA) ↔ plain image |
 | `src/hytera_sdk/records.py` | typed records (22-byte header, payload, slot mapping), record directory |
 | `src/hytera_sdk/entities.py` | field layouts per entity; `unverified` provisional fields |
-| `src/hytera_sdk/codeplug.py` | semantic model, lossless edits, validation, diff |
+| `src/hytera_sdk/codeplug.py` | semantic model, lossless edits, `validate()`, byte diff and `logical_diff` (compares through the slot maps: the CPS re-places elements on every save) |
+| `src/hytera_sdk/settings.py`, `fields_conventional.tsv` | every CPS setting mapped by sweeping the CPS screens: place, encoding, value table, status; read all, write the clean ones (MCP `list_settings`, `stage_changes` section `settings`) |
 | `src/hytera_sdk/service.py` | devices, backups, staging, approval, commit (backup → check → rebase → write → read back), profiles |
 | `src/hytera_sdk/fingerprint.py` | privacy-safe structure fingerprint |
 | `src/hytera_mcp/server.py` | MCP tools · `dashboard.py` read-only dashboard · `cli.py` `mcp-dmr` command |
@@ -57,8 +58,10 @@ Run tests with `.venv/bin/pytest`. Tests use synthetic images (`tests/fixtures/s
 
 ## 4. Evidence discipline
 
-- Label every claim **V** (verified, with an experiment or test) or **H** (hypothesis).
-- A field becomes **editable only when it is verified**: one controlled change in the vendor CPS, read before and after, and the diff touches only the expected bytes. Until then it stays read-only under `unverified`.
+- Label every claim **V** (verified, with an experiment or test), **R** (reported), **H** (hypothesis) or **D** (decision).
+- Every field has a status per model and operation, **computed from evidence, never typed in** (see `CONTRIBUTING.md`, "Field status and evidence"): 0 unknown, 1 located, 2 decoded, 3 CPS-validated, 4 radio-verified. Only 3 and 4 are written; 2 is shown as "not validated".
+- A field becomes **editable only with evidence**: one controlled change in the vendor CPS, read before and after, and the diff touches only the expected bytes. Until then it stays read-only under `unverified`.
+- Compare codeplugs that the CPS saved with `logical_diff`, not byte by byte: the CPS stores elements in other physical slots on every save, and references follow those slots.
 - Never change bytes you do not understand. The SDK edits by patching known fields into the original element bytes; keep it that way. A no-op re-encode must stay byte-identical (`test_noop_reencode_is_byte_identical`).
 - Keep companion records in step (e.g. 0x0AD per channel, 0x0AC/0x09E per zone on the H-series) and keep `validate()` strict.
 
@@ -74,7 +77,7 @@ Run tests with `.venv/bin/pytest`. Tests use synthetic images (`tests/fixtures/s
 
 **After any support change** (field becomes editable, model level changes): update the driver's `support.yaml`, regenerate `mcp-dmr support --format md > docs/support-matrix.md`, run the tests (they check the matrix against the code).
 
-**Add repeaters** (program mode): `find_repeaters` near the user's locator to show what is around; `import_repeaters(device, "~/my-radios/profiles/repeaters-<area>.yaml")` builds a profile (existing channels are reused on frequency); then `stage_from_file`, show the diff, get approval, commit. Explain that the range is an estimate. Scan lists are reported but not applied yet.
+**Add repeaters** (program mode): `find_repeaters` near the user's locator to show what is around; `import_repeaters(device, "~/my-radios/profiles/repeaters-<area>.yaml")` builds a profile (existing channels are reused on frequency); then `stage_from_file`, show the diff, get approval, commit. Explain that the range is an estimate. The import also creates one scan list per province and sets each channel's own scan list to its home province (`docs/repeaters.md`).
 
 **Help a user keep their own configuration** (program mode): `mcp-dmr init-config ~/my-radios` (outside this checkout), `export_codeplug <device> ~/my-radios/profiles/<name>.yaml yaml`, edit, `stage_from_file`, show the diff, get approval, commit.
 

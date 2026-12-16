@@ -37,9 +37,9 @@ Order in a zone: own province first, then neighbours from near to far. A channel
 
 Per device: set `radio: mobile` for a car radio, so the HM785 gets wider zones than the HP785.
 
-## Scan lists (planned, not applied yet)
+## Scan lists
 
-A channel can be a member of several scan lists, but has exactly **one own scan list** (the one scanned when you start scanning on that channel). The plan: one scan list per zone (at most 32 members on the HP785), and each channel's own scan list = its home province. The SDK cannot edit scan lists yet (support matrix: read / unverified), so the import reports this plan under `scan_lists_not_applied` and does not apply it.
+A channel can be a member of several scan lists, but has exactly **one own scan list** (the one scanned when you start scanning on that channel). The import creates **one scan list per province**, with the same order as its zone (own province first, then reachable neighbours), at most 31 channels (entry 0 of a scan list is always "Selected"). Each imported channel's **own scan list** is set to its home province's list, resolved by name when the change is applied. Channels whose home province got no list keep their current own scan list. When the radio has no free scan lists left, the lists that did not fit are reported under `scan_lists.not_applied_capacity`.
 
 ## Use
 
