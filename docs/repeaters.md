@@ -50,4 +50,6 @@ mcp-dmr repeaters import --backup ~/.local/share/mcp-dmr/backups/<radio>/<file>.
     --out ~/my-radios/profiles/repeaters-be.yaml [--rule border --border-km 25] [--radio mobile]
 ```
 
-Then, in your MCP client: `stage_from_file <device> ~/my-radios/profiles/repeaters-be.yaml`, review the diff, approve, commit. The profile file starts with the sources and settings used; it refuses to be written inside an mcp-dmr checkout. Re-run the import to refresh; repeaters that disappeared are not deleted automatically.
+Add `--to-config ~/my-radios` to also split the result into your channel database (`channels/repeaters-be.yaml`, `contacts/talkgroups.yaml`) and a template with the zones and scan lists (`templates/repeaters-be.yaml`); your own changes to imported channels (marked `edited`) survive the next import. Then build a radio with `mcp-dmr build <radio> --config ~/my-radios` or the dashboard (decision 0006).
+
+Or, in your MCP client: `stage_from_file <device> ~/my-radios/profiles/repeaters-be.yaml`, review the diff, approve, commit. The profile file starts with the sources and settings used; it refuses to be written inside an mcp-dmr checkout. Re-run the import to refresh; repeaters that disappeared are not deleted automatically.

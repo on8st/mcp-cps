@@ -458,6 +458,38 @@ class Service:
         res["not_applied"] = [c for c in changes if c["op"] == "unsupported"]
         return res
 
+    def build_changes(self, device_id: str, plan: dict) -> list[dict]:
+        """The changes a build plan (mcp_dmr.build) makes on this radio: the profile part upserted by name, then
+        the device's own values (radio name, DMR ID), then the validated settings. Model must match the radio."""
+        cp = self.codeplug(device_id)
+        short = lambda m: next((x for x in ("HP785", "HM785") if str(m).upper().startswith(x)), str(m))
+        if plan.get("model") and cp.model and short(plan["model"]) != short(cp.model):
+            raise ValueError(f"plan is for a {plan['model']}, {device_id} is a {cp.model}")
+        prof = {k: plan[k] for k in ("contacts", "digital_channels", "analog_channels", "zones", "scan_lists")
+                if plan.get(k)}
+        changes = profile_to_changes(prof, cp)
+        cur = cp.to_dict().get("general", {})
+        gen = {k: v for k, v in (plan.get("general") or {}).items() if str(cur.get(k)) != str(v)}
+        if gen:
+            changes.append({"op": "set", "section": "general", "fields": gen})
+        from . import settings as S
+        for s in plan.get("settings") or []:
+            f = S.find(s["key"], S.model_of(cp))
+            if not f.writable:
+                continue                         # the build already left it out; a hand-edited plan cannot add it
+            if S.read(cp, f) != s["value"]:
+                changes.append({"op": "set", "section": "settings", "key": s["key"], "value": s["value"]})
+        return changes
+
+    def stage_build(self, device_id: str, path: str) -> dict:
+        """Stage a build plan file (build/<radio>.plan.yaml) against one radio: diff, then approve and commit."""
+        import yaml
+        plan = yaml.safe_load(Path(path).expanduser().read_text(encoding="utf-8")) or {}
+        changes = self.build_changes(device_id, plan)
+        res = self.stage_changes(device_id, [c for c in changes if c["op"] != "unsupported"])
+        res["not_applied"] = [c for c in changes if c["op"] == "unsupported"]
+        return res
+
     def compliance(self, device_id: str, profile_name: str) -> dict:
         changes = profile_to_changes(self.get_profile(profile_name), self.codeplug(device_id))
         return {"device": device_id, "profile": profile_name, "compliant": not changes, "missing_or_different": changes}

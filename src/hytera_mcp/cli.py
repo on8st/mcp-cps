@@ -12,6 +12,9 @@
     mcp-dmr fingerprint FILE              structural fingerprint of a .packed backup or plain image
     mcp-dmr fingerprint --usb             read the connected radio (read-only session) and fingerprint it
     mcp-dmr backup [--out DIR]            read-only backup of the connected radio
+    mcp-dmr template --backup FILE --config DIR --name N --device D   a template that reproduces that radio
+    mcp-dmr build DEVICE --config DIR [--backup FILE]   merge templates + device into build/DEVICE.plan.yaml
+                                          (checked against the backup's band and capacities; writes no radio)
 
 The fingerprint is safe to paste into a GitHub issue: structure only, no names, frequencies or IDs.
 """
@@ -72,6 +75,17 @@ def main(argv=None) -> int:
     ri.add_argument("--modes", default="DMR,FM")
     ri.add_argument("--max-age", type=float, default=30)
     ri.add_argument("--force", action="store_true", help="overwrite --out")
+    ri.add_argument("--to-config", metavar="DIR", help="also split the result into your configuration folder "
+                    "(channels/<name>.yaml, contacts/talkgroups.yaml, templates/<name>.yaml; decision 0005)")
+    tp = sub.add_parser("template")
+    tp.add_argument("--backup", required=True, help="a radio backup (.packed) or plain image")
+    tp.add_argument("--config", required=True, help="your configuration folder (e.g. ~/my-radios)")
+    tp.add_argument("--name", required=True, help="template name, e.g. hp785-original")
+    tp.add_argument("--device", required=True, help="radio file to create or update, e.g. hp785")
+    bp = sub.add_parser("build")
+    bp.add_argument("device", help="a devices/<name>.yaml in your configuration folder")
+    bp.add_argument("--config", required=True, help="your configuration folder (e.g. ~/my-radios)")
+    bp.add_argument("--backup", help="the radio's backup: its band and capacities are checked")
     fp = sub.add_parser("fingerprint")
     fp.add_argument("file", nargs="?")
     fp.add_argument("--usb", action="store_true")
@@ -119,9 +133,29 @@ def main(argv=None) -> int:
                           border_km=a.border_km, skipped=skipped, **kw)
         out = api.write_profile(plan, a.out, overwrite=a.force)
         rep = plan["report"]
+        if a.to_config:
+            from mcp_dmr.configstore import ConfigStore
+            r = ConfigStore(a.to_config).import_profile(plan["profile"], Path(a.out).stem,
+                                                        header=f"repeater import {plan['meta']['generated']}")
+            print(json.dumps({"config": r}, ensure_ascii=False), file=sys.stderr)
         print(json.dumps({"profile": str(out), "counts": rep["counts"], "zones": rep["zones"],
                           "errors": rep.get("errors", [])}, indent=1, ensure_ascii=False))
         print("Next: stage_from_file <device> " + str(out) + "  (diff -> approve -> commit)", file=sys.stderr)
+        return 0
+    if a.cmd == "template":
+        from mcp_dmr import build as B
+        from mcp_dmr.configstore import ConfigStore
+        cp = _load(Path(a.backup))[1]
+        print(json.dumps(B.template_from_codeplug(ConfigStore(a.config), cp, a.name, a.device, Path(a.backup).name), indent=1))
+        return 0
+    if a.cmd == "build":
+        from mcp_dmr import build as B
+        from mcp_dmr.configstore import ConfigStore
+        caps = _load(Path(a.backup))[1].capabilities() if a.backup else None
+        store = ConfigStore(a.config)
+        plan, rep = B.build(store, a.device, caps)
+        p, r = B.write(store, a.device, plan, rep)
+        print(json.dumps({"plan": str(p), "report": str(r), "counts": rep["counts"]}, indent=1))
         return 0
     if a.cmd == "fingerprint":
         if a.usb:

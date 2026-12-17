@@ -34,7 +34,8 @@ Columns: which source gives it (✓ = main source, · = confirms), then the stat
 | Labels and screen layout | | | ✓ | n/a | screen export in progress | screen export in progress |
 | Lists: channels, contacts, zones, scan and RX group lists | ✓ | ✓ | ✓ | ✓ | read V; editing a channel V on a radio (E7); adding V by the CPS (111/111 channels, all zone, scan-list and RX-group members) | read V |
 | References between records (physical slots, companion records) | · | ✓ | ✓ | ✓ | V by the CPS: it renumbers slots on save and rewrites every reference | as HP785 (H) |
-| Side effects and dependent controls | | | ✓ | planned | 134 fields: validator rules, not writable | sweep running |
+| Side effects and dependent controls | | | ✓ | planned | 134 fields: validator rules, not writable | 121 fields, idem |
+| Every visible CPS control with a status (`docs/cps-controls.md`) | | | ✓ | | V 1031 value controls: 584 mapped, 251 no bytes, 196 unreachable (disabled, duplicate id, no choice) | V 1073: 635 mapped, 231 no bytes, 207 unreachable |
 | Save noise (slot placement, nonce `0x0A6`, header time) | | | ✓ | ✓ | V | H (same family) |
 | Records the radio maintains itself (`0x05B`, `0x05D`) | ✓ | | | n/a | V | H |
 | Empty storage `0x323` (1.1 MB), `0x2BF` (612 kB) | ✓ | ✓ | · | n/a | V empty everywhere; meaning H (filled by the radio) | V empty |
@@ -45,6 +46,8 @@ Columns: which source gives it (✓ = main source, · = confirms), then the stat
 
 Most knowledge of the settings rests on one source: the CPS screens. The lists passed the second, independent check:
 the **CPS as validator** accepted a staged Belgian repeater import (2026-12-15) and showed every channel and list
-member as intended. The ~800 settings have not been through it yet, and the radio has confirmed only the lists and
-editing a channel. Until a setting passes one of those two checks it stays at status 2 (decoded): readable, not writable
-(`src/hytera_sdk/fields_validated.tsv` lists the validated ones; empty until the CPS validation runs).
+member as intended. The settings went through it on 2026-12-17: **534 HP785 and 503 HM785 settings pass** (status 3,
+writable; `src/hytera_sdk/fields_validated.tsv`, evidence under `research/evidence/`). The rest stay at status 2
+(decoded, readable, not written): the CPS showed another value, did not keep the change on save (mostly the Menu and
+UI records, whose bits depend on other settings), or the check was skipped. The radio itself has confirmed only the
+lists and editing a channel (status 4).

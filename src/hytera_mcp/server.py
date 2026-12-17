@@ -215,6 +215,14 @@ def stage_from_file(device_id: str, path: str) -> dict:
 
 
 @mcp.tool()
+def stage_build(device_id: str, path: str) -> dict:
+    """Stage a build plan (build/<radio>.plan.yaml from `mcp-dmr build` or the dashboard) against one radio:
+    channels, zones, scan lists by name, the radio's name and DMR ID, and only CPS-validated settings.
+    Returns a token and the diff; nothing is written until approve_changes and commit_changes."""
+    return svc().stage_build(device_id, path)
+
+
+@mcp.tool()
 def validate_changes(token: str) -> list[dict]:
     """Validation issues of a staged change."""
     return svc().preview(token)["issues"]
@@ -303,9 +311,11 @@ def verify_configuration(device_id: str, expected_sha256: str) -> dict:
 
 # ---------------------------------------------------------------- dashboard
 @mcp.tool()
-def dashboard_start(port: int = 8785) -> dict:
-    """Start the read-only web dashboard on 127.0.0.1. Returns its URL."""
-    return dashboard.start(svc(), port)
+def dashboard_start(port: int = 8785, config_dir: str | None = None) -> dict:
+    """Start the web dashboard on 127.0.0.1. Returns its URL. Without config_dir it is read-only; with the path of
+    the user's private configuration folder (my-radios) it also edits the channel database there and binds radios to
+    their devices/ files. It never writes to a radio: staging, approval and commit stay with the MCP tools."""
+    return dashboard.start(svc(), port, config_dir=config_dir)
 
 
 @mcp.tool()
