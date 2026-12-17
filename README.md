@@ -3,7 +3,7 @@
 An [MCP](https://modelcontextprotocol.io/) server, Python SDK and read-only web dashboard to read, compare and safely program **radios of any mode** (DMR, FM and more) from macOS or Linux, without Windows and without the vendor CPS: an open, AI-driven CPS. The first supported family is the **Hytera H-series** (verified on the **HP785**; HM785 prepared). More radios are welcome: see *Contributing*.
 
 
-> **Status: experimental.** Reading and writing work on a real HP785 (one verbatim restore and one channel rename, both verified by read-back). Many fields are decoded; others are kept byte-for-byte but not yet editable. Use at your own risk and **always keep the backup the tool makes before every write.**
+> **Status: experimental.** Reading and writing work on a real HP785: restores, channel and zone builds and CPS settings, each verified by read-back. Settings are written only when the vendor CPS confirmed them (status 3) or a radio check did (status 4); everything else is kept byte-for-byte. Use at your own risk and **always keep the backup the tool makes before every write.**
 
 > **Not affiliated with Hytera or any other vendor.** Vendor and model names identify compatible equipment only. This repository contains **no vendor software, firmware, CPS files or codeplugs**. The formats were worked out for interoperability: from the radio's own replies, public research (see `NOTICE`) and the files of a legally installed CPS, which are never redistributed.
 
@@ -26,7 +26,7 @@ Each vendor family is a **driver** (`src/mcp_cps/drivers.py`); `mcp-cps drivers`
 
 **What exactly works** is in the [support matrix](docs/support-matrix.md), in four layers: platform (protocol and format), radio type, shared configuration (channels, contacts, zones…) and device-specific values (radio name, radio ID…). Per field it says *write*, *read*, *unverified*, *preserved*, *hidden* or *radio-owned*. It is generated from a machine-readable source: `mcp-cps support` (JSON) or the MCP tool `get_support_matrix`.
 
-In short, for the HP785: channels (name, frequencies, power, colour code, timeslot incl. pseudo-trunk, TX contact, CTCSS), contacts, zones, RX group members, radio name and DMR ID are editable; TOT, admit, VOX, squelch and similar are shown as *unverified*; DCS, channel spacing, buttons and messages are not decoded yet (bytes preserved).
+In short, for the HP785: channels (name, frequencies, power, colour code, timeslot incl. pseudo-trunk, TX contact, CTCSS, TOT, admit, scan list), radio name and DMR ID are editable; contacts, zones and scan lists can be added and changed (implemented, tested on synthetic data); plus the CPS settings with status 3 or 4 (534 on the HP785, 503 on the HM785; MCP `list_settings`). The support matrix is the authority per field: where this summary and the matrix differ, the matrix is right.
 
 ## Safety model
 
@@ -41,6 +41,7 @@ Radio-owned regions (as listed by the CPS itself) are never overwritten. A write
 ## Install
 
 ```sh
+git clone https://github.com/on8st/mcp-cps.git && cd mcp-cps
 python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 .venv/bin/pytest            # synthetic tests; no radio needed
 ```
@@ -49,7 +50,7 @@ macOS needs libusb (`brew install libusb`). No kernel driver is needed: the radi
 
 ## Use with an MCP client
 
-`.mcp.json` registers the server `mcp-cps` (stdio, command `mcp-cps-server`). Tools include `list_drivers`, `get_support_matrix`, `find_repeaters`, `import_repeaters`, `list_devices`, `read_configuration`, `list_channels`, `list_zones`, `list_contacts`, `list_rx_groups`, `compare_devices`, `stage_changes`, `preview_diff`, `approve_changes`, `commit_changes`, `stage_restore`, `create_profile`, `stage_profile_application`, `describe_radio` (fingerprint) and `dashboard_start`. CLI: `mcp-cps serve | drivers | support | repeaters | fingerprint | backup | init-config`. See `docs/architecture/mcp-tools.md`.
+`.mcp.json` registers the server `mcp-cps` (stdio, command `mcp-cps-server`). Tools include `list_drivers`, `get_support_matrix`, `find_repeaters`, `import_repeaters`, `list_devices`, `read_configuration`, `list_channels`, `list_zones`, `list_contacts`, `list_rx_groups`, `compare_devices`, `stage_changes`, `preview_diff`, `approve_changes`, `commit_changes`, `stage_restore`, `create_profile`, `stage_profile_application`, `describe_radio` (fingerprint) and `dashboard_start`. CLI: `mcp-cps serve | drivers | support | repeaters | fingerprint | backup | init-config | template | build`. See `docs/architecture/mcp-tools.md`.
 
 ## Repeaters near you
 

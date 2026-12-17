@@ -40,7 +40,7 @@ my-radios/                  private, yours
 
 Shared fields marked *per-device* in the matrix (such as power, scan list, RX group on a channel) are not copied from a profile; device-specific values (layer 4) never are. Change those per radio with `stage_changes` (section `general`).
 
-## Coming: channel database, templates and one build per radio
+## Channel database, templates and one build per radio
 
 The next step splits a profile into a vendor-neutral channel database (`channels/`, `contacts/`), templates that pick
 channels and settings, and `devices/`; `mcp-cps build` merges them per radio, keeps only what that model can write
