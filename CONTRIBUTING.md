@@ -48,7 +48,7 @@ Evidence is machine-checkable, reproducible and free of private data (hashes and
 
 Level 3 can be reproduced by anyone with the CPS: a reviewer runs the same check on their own installation and must get the same logical difference. Level 4 needs a radio, by its owner's decision.
 
-> Status: levels 0-2 and 4 exist (the field catalogue `src/hytera_sdk/fields_conventional.tsv`; hardware experiments in `research/experiments`). The evidence files, the status computation and level 3 (the CPS as validator) are being built.
+> Status: levels 0-4 exist. Level 3 ran for the lists (a staged repeater import, accepted and shown as intended by the CPS); for the ~800 settings it is next. The field catalogue is `src/hytera_sdk/fields_conventional.tsv`, hardware experiments are in `research/experiments`. The evidence files and the status computation are being built.
 
 ## Track A: mapping a codeplug
 
@@ -81,7 +81,7 @@ The sweep tools change each control on each CPS screen, let the CPS save, and re
 
 ### Level 4: CPS validation
 
-Let the CPS open and re-save a file our SDK produced. Equal content moves a field from "decoded" to "CPS-validated". *Being built.*
+Let the CPS open and re-save a file our SDK produced, and read back what it shows. Equal content moves a field from "decoded" to "CPS-validated". *Done for the lists; for the settings next.*
 
 ### Level 5: radio check (field evidence)
 

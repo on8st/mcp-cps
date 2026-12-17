@@ -15,7 +15,7 @@ State: 2026-12-16. Labels: V verified, H hypothesis.
 | **Tools** (how a source is consulted) | read and write a radio | USB, HRNP/RCP, LZMA (the `hytera-h` driver) |
 | | read CPS templates | `RadioData` (from your own CPS installation, never redistributed) |
 | | drive the CPS and capture what it saves | page sweeps and screen scans (private tools, not yet published) |
-| **Checks** (how a claim becomes verified) | the CPS as validator | the CPS opens and re-saves our file; `logical_diff` (being built) |
+| **Checks** (how a claim becomes verified) | the CPS as validator | the CPS opens a file our SDK staged, shows it, re-saves it; compared by meaning (done for lists 2026-12-15; settings next) |
 | | the radio | backup, write, read back, `verify_readback` (experiments E6, E7) |
 
 ## Knowledge per kind of information
@@ -32,8 +32,8 @@ Columns: which source gives it (✓ = main source, · = confirms), then the stat
 | Place and format of each setting | · (E7) | | ✓ | planned | ~800 clean settings, 38 text and number fields (decoded) | sweep running |
 | Value tables of dropdowns | | | ✓ | planned | ~270 (decoded, with the starting value) | sweep running (other key lists) |
 | Labels and screen layout | | | ✓ | n/a | screen export in progress | screen export in progress |
-| Lists: channels, contacts, zones, scan and RX group lists | ✓ | ✓ | ✓ | planned | read V; editing a channel V on a radio (E7); adding: decoded | read V |
-| References between records (physical slots, companion records) | · | ✓ | ✓ | planned | decoded (H for adding) | as HP785 (H) |
+| Lists: channels, contacts, zones, scan and RX group lists | ✓ | ✓ | ✓ | ✓ | read V; editing a channel V on a radio (E7); adding V by the CPS (111/111 channels, all zone, scan-list and RX-group members) | read V |
+| References between records (physical slots, companion records) | · | ✓ | ✓ | ✓ | V by the CPS: it renumbers slots on save and rewrites every reference | as HP785 (H) |
 | Side effects and dependent controls | | | ✓ | planned | 134 fields: validator rules, not writable | sweep running |
 | Save noise (slot placement, nonce `0x0A6`, header time) | | | ✓ | ✓ | V | H (same family) |
 | Records the radio maintains itself (`0x05B`, `0x05D`) | ✓ | | | n/a | V | H |
@@ -43,7 +43,8 @@ Columns: which source gives it (✓ = main source, · = confirms), then the stat
 
 ## The weakest layer
 
-Most knowledge rests on one source: the CPS screens. The second, independent check is missing for almost all of it:
-the **CPS as validator** has not run yet, and the radio has confirmed only the lists and editing a channel. Until a
-setting passes one of those two checks it stays at status 2 (decoded): readable, and writable only when the support
-matrix allows it.
+Most knowledge of the settings rests on one source: the CPS screens. The lists passed the second, independent check:
+the **CPS as validator** accepted a staged Belgian repeater import (2026-12-15) and showed every channel and list
+member as intended. The ~800 settings have not been through it yet, and the radio has confirmed only the lists and
+editing a channel. Until a setting passes one of those two checks it stays at status 2 (decoded): readable, not writable
+(`src/hytera_sdk/fields_validated.tsv` lists the validated ones; empty until the CPS validation runs).

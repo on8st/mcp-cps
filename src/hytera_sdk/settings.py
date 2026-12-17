@@ -37,14 +37,28 @@ class Field:
     status: str
     table: dict = field(default_factory=dict, hash=False, compare=False)   # enum: label -> byte
     mask: int = 0                                                          # bit / bits
+    inverted: bool = False                                                 # bit: checked when the bit is CLEAR
 
     @property
     def key(self) -> str:
         return "%s#%d" % (self.page, self.control)
 
     @property
-    def writable(self) -> bool:
+    def decoded(self) -> bool:
+        """Status 2: place and encoding known from the CPS sweeps (a clean bit, or an enum with the CPS's values)."""
         return self.status == "clean" and (self.encoding == "bit" or (self.encoding == "enum" and bool(self.table)))
+
+    @property
+    def level(self) -> int:
+        """Field status (CONTRIBUTING.md): 2 decoded; 3 CPS-validated, 4 radio-verified when evidence lists it."""
+        if not self.decoded:
+            return 1
+        return max(2, validated().get((self.model, self.key), 0))
+
+    @property
+    def writable(self) -> bool:
+        """Only validated fields are written (status 3 or 4); decoded ones are shown, marked 'not validated'."""
+        return self.level >= 3
 
     def default_entry(self) -> int:
         return next((e for p, e in PROFILE_ENTRY.items() if self.page.endswith(p)), 0)
@@ -53,7 +67,7 @@ class Field:
 def _parse(row: dict) -> Field | None:
     if not row.get("record") or not str(row.get("slot", "")).isdigit() or not row.get("offset", "").isdigit():
         return None                       # header / slot-map places and controls without bytes are not fields
-    table, mask = {}, 0
+    table, mask, inverted = {}, 0, False
     if row["encoding"] == "enum":
         for pair in row["values"].split():
             if "=" in pair:
@@ -62,8 +76,25 @@ def _parse(row: dict) -> Field | None:
                     table[lab.replace("_", " ")] = int(val, 16)
     elif row["encoding"] in ("bit", "bits") and row["values"].startswith("mask="):
         mask = int(row["values"].split()[0][5:], 16)
+        inverted = "checked=clear" in row["values"].split()     # the CPS shows it checked when the bit is clear
     return Field(row.get("model") or "HP785", row["page"], int(row["control"]), row.get("label", ""), row["kind"], int(row["record"], 16),
-                 int(row["offset"]), int(row["len"] or 1), row["encoding"], row["status"], table, mask)
+                 int(row["offset"]), int(row["len"] or 1), row["encoding"], row["status"], table, mask, inverted)
+
+
+VALIDATED = "fields_validated.tsv"    # model, key, level, evidence: generated from research/evidence (work item 7)
+
+
+@lru_cache(maxsize=1)
+def validated() -> dict:
+    """{(model, key): level} from the evidence the CPS validation and radio checks produced."""
+    try:
+        text = resources.files("hytera_sdk").joinpath(VALIDATED).read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return {}
+    out = {}
+    for r in csv.DictReader([l for l in text.splitlines() if not l.startswith("#")], delimiter="\t"):
+        out[(r["model"], r["key"])] = int(r["level"])
+    return out
 
 
 @lru_cache(maxsize=1)
@@ -112,7 +143,7 @@ def read(cp: Codeplug, f: Field, entry: int | None = None):
         inv = {v: k for k, v in f.table.items()}
         return inv.get(raw[0], "0x%02X" % raw[0])
     if f.encoding in ("bit", "bits") and f.mask:
-        return bool(raw[0] & f.mask) if f.encoding == "bit" else "0x%02X & 0x%02X" % (raw[0], f.mask)
+        return (bool(raw[0] & f.mask) != f.inverted) if f.encoding == "bit" else "0x%02X & 0x%02X" % (raw[0], f.mask)
     return raw.hex()
 
 
@@ -127,7 +158,7 @@ def settings(cp: Codeplug, page: str | None = None) -> list[dict]:
         except (KeyError, IndexError):
             continue                      # the record or element is absent in this codeplug
         out.append({"key": f.key, "page": f.page, "label": f.label, "value": value, "record": "0x%03X" % f.record,
-                    "offset": f.offset, "encoding": f.encoding, "writable": f.writable,
+                    "offset": f.offset, "encoding": f.encoding, "level": f.level, "writable": f.writable,
                     "choices": sorted(f.table) if f.encoding == "enum" else None})
     return out
 
@@ -135,7 +166,9 @@ def settings(cp: Codeplug, page: str | None = None) -> list[dict]:
 def write(cp: Codeplug, f: Field, value, entry: int | None = None) -> None:
     """Set one field; only clean fields with a CPS-written value (enum label) or a single bit."""
     if not f.writable:
-        raise ValueError("%s (%s, %s) is read-only: only clean enum/bit fields are written" % (f.key, f.encoding, f.status))
+        why = "not validated yet (status 2: decoded from the CPS sweeps; needs CPS validation)" if f.decoded \
+            else "only clean enum/bit fields are written (%s, %s)" % (f.encoding, f.status)
+        raise ValueError("%s is read-only: %s" % (f.key, why))
     rec, i, data = _element(cp, f, entry)
     b = bytearray(data)
     if f.encoding == "enum":
@@ -145,6 +178,7 @@ def write(cp: Codeplug, f: Field, value, entry: int | None = None) -> None:
     else:
         if not isinstance(value, bool):
             raise ValueError("%s: a check box takes true or false" % f.key)
-        b[f.offset] = (b[f.offset] | f.mask) if value else (b[f.offset] & ~f.mask & 0xFF)
+        on = bool(value) != f.inverted                     # the bit's own state for the wanted check state
+        b[f.offset] = (b[f.offset] | f.mask) if on else (b[f.offset] & ~f.mask & 0xFF)
     if bytes(b) != data:
         rec.write_entry(i, bytes(b))

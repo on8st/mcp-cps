@@ -8,6 +8,23 @@ from hytera_sdk.codeplug import Codeplug
 from tests.fixtures import synth
 
 
+
+@pytest.fixture(autouse=True)
+def all_decoded_fields_validated(request, monkeypatch):
+    """Most tests exercise the write path: treat every decoded field as CPS-validated (level 3)."""
+    if 'no_evidence' in request.keywords:
+        return
+    monkeypatch.setattr(S, 'validated', lambda: {(f.model, f.key): 3 for f in S._all() if f.decoded})
+
+
+@pytest.mark.no_evidence
+def test_without_evidence_decoded_fields_are_read_only():
+    cp = Codeplug(synth.build())
+    vox = next(f for f in S.fields() if f.label == "VOX" and f.encoding == "bit")
+    assert vox.decoded and vox.level == 2 and not vox.writable
+    with pytest.raises(ValueError, match="not validated"):
+        S.write(cp, vox, True)
+
 def test_catalogue_loads_and_marks_writable_fields():
     fs = S.fields()
     assert len(fs) > 500
@@ -37,8 +54,8 @@ def test_read_only_fields_refuse_writes_and_settings_lists_by_page():
     ro = next(f for f in S.fields() if not f.writable)
     with pytest.raises(ValueError, match="read-only"):
         S.write(cp, ro, True)
-    rows = S.settings(cp, "Channel/Digital Channel")
-    assert rows and all(r["page"].endswith("Channel/Digital Channel") for r in rows)
+    rows = S.settings(cp, "Channel/Digital Channel/*")
+    assert rows and all(r["page"].endswith("Channel/Digital Channel/*") for r in rows)
     assert any(r["label"] == "VOX" and isinstance(r["value"], bool) for r in rows)
 
 
@@ -115,3 +132,16 @@ def test_model_selection_hp785_and_hm785_templates():
     assert S.model_of(hm) == "HM785" and S.model_of(Codeplug(_template())) == "HP785"
     rows = S.settings(hm)                    # HM785 falls back on the HP785 catalogue until its own sweep is in
     assert len(rows) > 400
+
+
+def test_inverted_check_boxes_read_and_write_the_cps_state():
+    inv = [f for f in S.fields() if f.encoding == "bit" and f.inverted and f.writable and f.record in Codeplug(synth.build()).img.records]
+    if not inv:
+        pytest.skip("no inverted bit field in the synth image's records")
+    f, cp = inv[0], Codeplug(synth.build())
+    S.write(cp, f, True)                           # checked in the CPS = bit clear
+    rec, i, data = S._element(cp, f, None)
+    assert not data[f.offset] & f.mask and S.read(cp, f) is True
+    S.write(cp, f, False)
+    rec, i, data = S._element(cp, f, None)
+    assert data[f.offset] & f.mask and S.read(cp, f) is False
