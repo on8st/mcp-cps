@@ -23,7 +23,7 @@ The existing dashboard gets an edit mode for the user's private folder. It edits
   conversation) and the repository's no-radio-writes rule still apply to agents.
 - **Safe writes.** Every change is validated (frequency range, colour code, timeslot, contact exists, name length),
   written atomically (temporary file, then rename), and the previous version kept under `.history/` (undo).
-  The folder is refused when it lies inside an mcp-dmr checkout; file names are letters, digits, `-` and `_`.
+  The folder is refused when it lies inside an mcp-cps checkout; file names are letters, digits, `-` and `_`.
 - **Forms only, with a token.** Every POST carries a per-run token from the page, must be a form post, and must be
   addressed to the dashboard's own host, so another web page on the same machine cannot post to it.
 - **Several radios at once.** A radio is known by its fingerprint (`radio_id` of the service: a hash of its
@@ -42,7 +42,7 @@ The existing dashboard gets an edit mode for the user's private folder. It edits
 2. Templates (YAML editor with validation, live preview of the inherited result, settings catalogue search) and
    radios (model, name, DMR ID, templates, own setting overrides). **Done.** Zones and scan lists are edited in
    the template text; no drag-and-drop.
-3. `mcp-dmr build DEVICE --config DIR [--backup FILE]` and the build page: merged plan, what was left out and why,
+3. `mcp-cps build DEVICE --config DIR [--backup FILE]` and the build page: merged plan, what was left out and why,
    the diff against the bound radio, "ready for approval" writes `build/<radio>.plan.yaml`; the MCP tool
    `stage_build` stages it (diff, approve, commit). **Done.**
 4. Evidence badges per setting and model (level 1-4) in templates, the catalogue search and the build. **Done.**

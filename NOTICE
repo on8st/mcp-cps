@@ -1,4 +1,4 @@
-mcp-dmr (developed in hytera-configuration-mcp)
+mcp-cps (developed in hytera-configuration-mcp)
 Copyright (C) 2026 on8st
 
 This program is free software: you can redistribute it and/or modify it under the terms of the
@@ -17,7 +17,7 @@ trademarks of their owners and are used only to identify compatible equipment. T
 contains no Hytera software, firmware, CPS files or codeplugs.
 
 Data sources used at run time or bundled:
-- Belgian province borders (src/mcp_dmr/repeaters/data/be_provinces.json): derived from Statbel
+- Belgian province borders (src/mcp_cps/repeaters/data/be_provinces.json): derived from Statbel
   (Directorate-General Statistics - Statistics Belgium), statistical sectors 2026, licensed CC BY 4.0
   (https://statbel.fgov.be/en/open-data). Modified: dissolved into provinces, simplified, converted to WGS84.
 - Repeater data is fetched at run time and never bundled: the Brandmeister network API

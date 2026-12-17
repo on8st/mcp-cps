@@ -4,7 +4,7 @@
 import json
 
 from hytera_sdk.codeplug import Codeplug
-from mcp_dmr import drivers
+from mcp_cps import drivers
 from tests.fixtures import synth
 
 
@@ -39,7 +39,7 @@ def test_for_image_plain_packed_and_unknown():
 def test_fingerprint_names_its_driver():
     d = drivers.get("hytera-h")
     fp = d.fingerprint(d.load_image(synth.build()))
-    assert fp["schema"] == "mcp-dmr/fingerprint/2"
+    assert fp["schema"] == "mcp-cps/fingerprint/2"
     assert (fp["driver"], fp["vendor"], fp["family"]) == ("hytera-h", "Hytera", "H-series")
 
 
@@ -57,7 +57,7 @@ def test_register_rejects_non_driver_and_accepts_a_second_vendor():
         def load_image(self, raw): return raw
         def read_usb(self, dev): raise NotImplementedError
         def fingerprint(self, cp, full_model=None, usb=None): return {"driver": "example-x"}
-        def support(self): return {"schema": "mcp-dmr/support/1", "platform": {"operations": {}}, "models": {}}
+        def support(self): return {"schema": "mcp-cps/support/1", "platform": {"operations": {}}, "models": {}}
 
     try:
         drivers.register(Fake())

@@ -1,19 +1,19 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 on8st
-"""mcp-dmr command line.
+"""mcp-cps command line.
 
-    mcp-dmr serve                         run the MCP server (stdio)
-    mcp-dmr drivers                       list supported vendors, families and models
-    mcp-dmr support [--format json|md] [--model M]   what works: operations and fields, 4 layers
-    mcp-dmr init-config DIR               create a private "my-radios" folder for your own configuration
-    mcp-dmr repeaters find --near JO20xx [--radius 30] [--modes DMR,FM]   live: repeaters around a place
-    mcp-dmr repeaters import --out FILE [--backup FILE] [--rule coverage|border] [--radio portable|mobile]
+    mcp-cps serve                         run the MCP server (stdio)
+    mcp-cps drivers                       list supported vendors, families and models
+    mcp-cps support [--format json|md] [--model M]   what works: operations and fields, 4 layers
+    mcp-cps init-config DIR               create a private "my-radios" folder for your own configuration
+    mcp-cps repeaters find --near JO20xx [--radius 30] [--modes DMR,FM]   live: repeaters around a place
+    mcp-cps repeaters import --out FILE [--backup FILE] [--rule coverage|border] [--radio portable|mobile]
                                           build a profile: channels + one zone per province (writes no radio)
-    mcp-dmr fingerprint FILE              structural fingerprint of a .packed backup or plain image
-    mcp-dmr fingerprint --usb             read the connected radio (read-only session) and fingerprint it
-    mcp-dmr backup [--out DIR]            read-only backup of the connected radio
-    mcp-dmr template --backup FILE --config DIR --name N --device D   a template that reproduces that radio
-    mcp-dmr build DEVICE --config DIR [--backup FILE]   merge templates + device into build/DEVICE.plan.yaml
+    mcp-cps fingerprint FILE              structural fingerprint of a .packed backup or plain image
+    mcp-cps fingerprint --usb             read the connected radio (read-only session) and fingerprint it
+    mcp-cps backup [--out DIR]            read-only backup of the connected radio
+    mcp-cps template --backup FILE --config DIR --name N --device D   a template that reproduces that radio
+    mcp-cps build DEVICE --config DIR [--backup FILE]   merge templates + device into build/DEVICE.plan.yaml
                                           (checked against the backup's band and capacities; writes no radio)
 
 The fingerprint is safe to paste into a GitHub issue: structure only, no names, frequencies or IDs.
@@ -27,7 +27,7 @@ from pathlib import Path
 
 
 def _load(path: Path):
-    from mcp_dmr import drivers
+    from mcp_cps import drivers
     raw = path.read_bytes()
     d = drivers.for_image(raw)
     if d is None:
@@ -36,10 +36,10 @@ def _load(path: Path):
 
 
 def _read_usb():
-    from mcp_dmr import drivers
+    from mcp_cps import drivers
     devs = drivers.list_usb()
     if not devs:
-        sys.exit("no supported radio found on USB (see: mcp-dmr drivers)")
+        sys.exit("no supported radio found on USB (see: mcp-cps drivers)")
     dev = devs[0]
     d = drivers.get(dev["driver"])
     model, blob, cp = d.read_usb(dev)
@@ -47,7 +47,7 @@ def _read_usb():
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(prog="mcp-dmr", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(prog="mcp-cps", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd")
     sub.add_parser("serve")
     sub.add_parser("drivers")
@@ -97,23 +97,23 @@ def main(argv=None) -> int:
         serve()
         return 0
     if a.cmd == "drivers":
-        from mcp_dmr import drivers
+        from mcp_cps import drivers
         print(json.dumps(drivers.catalogue(), indent=1))
         return 0
     if a.cmd == "support":
-        from mcp_dmr import support
+        from mcp_cps import support
         mx = support.matrix(a.model)
         print(support.to_markdown(mx) if a.format == "md" else json.dumps(mx, indent=1, ensure_ascii=False), end="")
         return 0
     if a.cmd == "init-config":
-        from mcp_dmr.userconfig import init_config
+        from mcp_cps.userconfig import init_config
         for p in init_config(Path(a.dir)):
             print(f"created {p}")
-        print("Private by design: keep this folder out of the mcp-dmr checkout and never make it public.")
+        print("Private by design: keep this folder out of the mcp-cps checkout and never make it public.")
         return 0
     if a.cmd == "repeaters":
-        from mcp_dmr.repeaters import api
-        from mcp_dmr.repeaters.plan import build_plan
+        from mcp_cps.repeaters import api
+        from mcp_cps.repeaters.plan import build_plan
         modes = tuple(m.strip().upper() for m in a.modes.split(","))
         if a.rcmd == "find":
             print(json.dumps(api.find(a.near, a.radius, modes, max_age_days=a.max_age, radio=a.radio), indent=1, ensure_ascii=False))
@@ -134,7 +134,7 @@ def main(argv=None) -> int:
         out = api.write_profile(plan, a.out, overwrite=a.force)
         rep = plan["report"]
         if a.to_config:
-            from mcp_dmr.configstore import ConfigStore
+            from mcp_cps.configstore import ConfigStore
             r = ConfigStore(a.to_config).import_profile(plan["profile"], Path(a.out).stem,
                                                         header=f"repeater import {plan['meta']['generated']}")
             print(json.dumps({"config": r}, ensure_ascii=False), file=sys.stderr)
@@ -143,14 +143,14 @@ def main(argv=None) -> int:
         print("Next: stage_from_file <device> " + str(out) + "  (diff -> approve -> commit)", file=sys.stderr)
         return 0
     if a.cmd == "template":
-        from mcp_dmr import build as B
-        from mcp_dmr.configstore import ConfigStore
+        from mcp_cps import build as B
+        from mcp_cps.configstore import ConfigStore
         cp = _load(Path(a.backup))[1]
         print(json.dumps(B.template_from_codeplug(ConfigStore(a.config), cp, a.name, a.device, Path(a.backup).name), indent=1))
         return 0
     if a.cmd == "build":
-        from mcp_dmr import build as B
-        from mcp_dmr.configstore import ConfigStore
+        from mcp_cps import build as B
+        from mcp_cps.configstore import ConfigStore
         caps = _load(Path(a.backup))[1].capabilities() if a.backup else None
         store = ConfigStore(a.config)
         plan, rep = B.build(store, a.device, caps)

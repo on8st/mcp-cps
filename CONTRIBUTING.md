@@ -1,6 +1,6 @@
-# Contributing to mcp-dmr
+# Contributing to mcp-cps
 
-This document is about **contribute mode**: extending what mcp-dmr can do. If you only want to configure your own radios, that is *program mode*: see the README and [Your radios, your data](docs/your-data.md).
+This document is about **contribute mode**: extending what mcp-cps can do. If you only want to configure your own radios, that is *program mode*: see the README and [Your radios, your data](docs/your-data.md).
 
 ## The goal
 
@@ -20,7 +20,7 @@ Where things stand today, per kind of information and per model: [What we know a
 ## Rule one: protect your data
 
 Your codeplug backup contains your **serial number, radio ID and encryption keys**. Never attach a `.packed` file, a plain image or a CPS file to an issue or pull request. Share only:
-- the output of `mcp-dmr fingerprint` (or the MCP tool `describe_radio`): structure only, it refuses to output anything that came from your channels or contacts;
+- the output of `mcp-cps fingerprint` (or the MCP tool `describe_radio`): structure only, it refuses to output anything that came from your channels or contacts;
 - field evidence: record type, offset, size, old and new value of the one setting you changed;
 - hashes of files, never the files.
 
@@ -64,16 +64,16 @@ You can add a radio model, a Hytera one or another brand's, without touching any
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
-.venv/bin/mcp-dmr fingerprint --usb        # reads the radio (read-only) and prints the fingerprint
+.venv/bin/mcp-cps fingerprint --usb        # reads the radio (read-only) and prints the fingerprint
 # or, from a backup you already have:
-.venv/bin/mcp-dmr fingerprint my-radio.packed
+.venv/bin/mcp-cps fingerprint my-radio.packed
 ```
 
 Open a **"New radio / fingerprint"** issue and paste the output, plus: model, firmware version (radio menu), CPS version, cable used, and whether reading worked. It tells us whether your model shares a layout with a known one.
 
 ### Level 2: compare templates
 
-Read the templates from your own CPS installation (never redistributed) and list the records your model has that a known model lacks, and the reverse. *Not ready yet: this is a script, not an `mcp-dmr` command.*
+Read the templates from your own CPS installation (never redistributed) and list the records your model has that a known model lacks, and the reverse. *Not ready yet: this is a script, not an `mcp-cps` command.*
 
 ### Level 3: page sweep (CPS, no radio)
 
@@ -85,9 +85,9 @@ Let the CPS open and re-save a file our SDK produced, and read back what it show
 
 ### Level 5: radio check (field evidence)
 
-1. `mcp-dmr backup --out before/` (read-only).
+1. `mcp-cps backup --out before/` (read-only).
 2. In the vendor CPS, change **one** setting on **one** spare channel and write it to the radio.
-3. `mcp-dmr backup --out after/`.
+3. `mcp-cps backup --out after/`.
 4. Compare: `python -c "from hytera_sdk.codeplug import Codeplug, byte_diff; ..."` (see `docs/adding-a-radio.md` §4), or ask your AI agent to do it under `AGENTS.md`.
 5. Open a **"Field evidence"** issue: setting name, old and new value in the CPS, record type, offset, bytes before and after. Do not paste whole records.
 
@@ -104,8 +104,8 @@ Every write goes through the same chain, whatever the tool: **stage -> diff -> a
 | Kind | Examples | Starting point |
 |---|---|---|
 | **A tool** | compare two radios, copy settings to a fleet, explain a setting | `docs/architecture/mcp-tools.md`, `src/hytera_mcp/server.py` |
-| **A profile** | a reusable, vendor-neutral set of settings (a club's channels, a fleet's defaults) | `mcp-dmr init-config` |
-| **A data source** | repeater directories of another country or network | `docs/repeaters.md`, `src/mcp_dmr/repeaters/sources.py` |
+| **A profile** | a reusable, vendor-neutral set of settings (a club's channels, a fleet's defaults) | `mcp-cps init-config` |
+| **A data source** | repeater directories of another country or network | `docs/repeaters.md`, `src/mcp_cps/repeaters/sources.py` |
 | **A validator rule** | a check that blocks a change the radio or the CPS would reject | `Codeplug.validate` |
 | **A setting made writable** | a field track A mapped and validated | `src/hytera_sdk/settings.py`, the field catalogue |
 
@@ -118,7 +118,7 @@ Every write goes through the same chain, whatever the tool: **stage -> diff -> a
 - Profiles are vendor-neutral where they can be: a profile says "VOX on", the driver knows the bytes.
 - Anything that writes to a radio must go through `service.commit` (backup, check, rebase, write, read-back).
 - Personal data (callsigns, IDs, your own frequencies) stays in your own folder, never in the repository.
-- Every change in support goes into the driver's `support.yaml` and the generated [support matrix](docs/support-matrix.md) (`mcp-dmr support --format md > docs/support-matrix.md`).
+- Every change in support goes into the driver's `support.yaml` and the generated [support matrix](docs/support-matrix.md) (`mcp-cps support --format md > docs/support-matrix.md`).
 - Commits: small and descriptive. Licence: GPL-3.0-or-later; by contributing you agree to licence your work under it.
 
 ## Not accepted

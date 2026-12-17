@@ -2,7 +2,7 @@
 # Copyright (C) 2026 on8st
 #
 # Support matrix of the Hytera H-series driver: the single source of truth for what works.
-# Read by mcp_dmr.support (CLI `mcp-dmr support`, MCP tool `get_support_matrix`), rendered to
+# Read by mcp_cps.support (CLI `mcp-cps support`, MCP tool `get_support_matrix`), rendered to
 # docs/support-matrix.md, and checked against the code by tests/test_support.py.
 #
 # Four layers:
@@ -21,7 +21,7 @@
 #   radio-owned maintained by the radio; never overwritten by a write
 # Operation status: verified (on hardware) | implemented (tested on synthetic data only) |
 #                   planned | out-of-scope
-schema: mcp-dmr/support/1
+schema: mcp-cps/support/1
 driver: hytera-h
 
 platform:

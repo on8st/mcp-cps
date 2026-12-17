@@ -20,7 +20,7 @@ from hytera_sdk.service import Service
 from . import dashboard
 
 SCHEMA_VERSION = "0.1"
-mcp = MCPServer("mcp-dmr", version=SCHEMA_VERSION,
+mcp = MCPServer("mcp-cps", version=SCHEMA_VERSION,
                 instructions="Program DMR radios (today the Hytera HP785/HM785). Read freely. Never call approve_changes "
                              "unless the human explicitly approved the shown diff in this conversation.")
 _svc: Service | None = None
@@ -38,7 +38,7 @@ def svc() -> Service:
 def list_drivers() -> list[dict]:
     """Supported vendors and radio families (drivers), with USB IDs and per-model support level
     (planned < fingerprint < read < write). Opens nothing."""
-    from mcp_dmr.drivers import catalogue
+    from mcp_cps.drivers import catalogue
     return catalogue()
 
 
@@ -47,7 +47,7 @@ def get_support_matrix(model: str | None = None) -> dict:
     """What works, per vendor family and radio model, in four layers: platform operations, radio types,
     shared configuration fields and device-specific fields. Field status: write, read, unverified,
     preserved, hidden, radio-owned. Check this before promising the user a change. Opens nothing."""
-    from mcp_dmr.support import matrix
+    from mcp_cps.support import matrix
     return matrix(model)
 
 
@@ -58,7 +58,7 @@ def find_repeaters(near: str, radius_km: float = 30, modes: str = "DMR,FM", max_
     DMR from Brandmeister (colour code, last seen, static talkgroups; silent repeaters dropped after
     max_age_days), FM from the ON0 register (Belgium). Includes distance and an estimated range.
     Stores nothing and touches no radio."""
-    from mcp_dmr.repeaters import api
+    from mcp_cps.repeaters import api
     return api.find(near, radius_km, tuple(m.strip().upper() for m in modes.split(",")), max_age_days=max_age_days,
                     radio=radio)
 
@@ -71,9 +71,9 @@ def import_repeaters(device_id: str, out_path: str, rule: str = "coverage", radi
     its band, free capacity and existing channels (matched on frequency, never duplicated) are taken into
     account. rule 'coverage': a repeater also joins neighbouring provinces its estimated range reaches;
     rule 'border': every repeater within border_km of the province. out_path must be in the user's own
-    folder (not the mcp-dmr checkout). Writes no radio: next step is stage_from_file(device_id, out_path)."""
-    from mcp_dmr.repeaters import api
-    from mcp_dmr.repeaters.plan import build_plan
+    folder (not the mcp-cps checkout). Writes no radio: next step is stage_from_file(device_id, out_path)."""
+    from mcp_cps.repeaters import api
+    from mcp_cps.repeaters.plan import build_plan
     cp = svc().codeplug(device_id)
     b = cp.band_limits()
     reps, skipped = api.collect(tuple(m.strip().upper() for m in modes.split(",")), max_age_days=max_age_days)
@@ -216,7 +216,7 @@ def stage_from_file(device_id: str, path: str) -> dict:
 
 @mcp.tool()
 def stage_build(device_id: str, path: str) -> dict:
-    """Stage a build plan (build/<radio>.plan.yaml from `mcp-dmr build` or the dashboard) against one radio:
+    """Stage a build plan (build/<radio>.plan.yaml from `mcp-cps build` or the dashboard) against one radio:
     channels, zones, scan lists by name, the radio's name and DMR ID, and only CPS-validated settings.
     Returns a token and the diff; nothing is written until approve_changes and commit_changes."""
     return svc().stage_build(device_id, path)

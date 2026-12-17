@@ -5,7 +5,7 @@ handful of settings: noise suppression, squelch, AGC and, on cheap handhelds, ba
 radio, what each one does and a sensible starting point. These are starting points from practice, not vendor
 recommendations; change one thing at a time and listen.
 
-Where a setting can be written through mcp-dmr, its status (see `CONTRIBUTING.md`, "Field status and evidence") is
+Where a setting can be written through mcp-cps, its status (see `CONTRIBUTING.md`, "Field status and evidence") is
 given. Only status 3 and 4 are written; the rest you set in the radio's menu or the vendor CPS.
 
 ## Hytera HP785 / HM785
@@ -24,7 +24,7 @@ rate (BER), not the radio. Check the hotspot's BER (below 1 %) and its RX offset
 
 ## WaveX DM-32 (open firmware for the Baofeng DM-32)
 
-Set in the radio's Settings menu. mcp-dmr does not write these.
+Set in the radio's Settings menu. mcp-cps does not write these.
 
 | Menu item | What it does | Starting point |
 |---|---|---|

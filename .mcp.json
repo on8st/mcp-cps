@@ -1,7 +1,7 @@
 {
   "mcpServers": {
-    "mcp-dmr": {
-      "command": ".venv/bin/mcp-dmr-server",
+    "mcp-cps": {
+      "command": ".venv/bin/mcp-cps-server",
       "args": []
     }
   }

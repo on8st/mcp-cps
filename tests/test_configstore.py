@@ -7,7 +7,7 @@ import urllib.request
 
 import pytest
 
-from mcp_dmr.configstore import ConfigError, ConfigStore, check_channel
+from mcp_cps.configstore import ConfigError, ConfigStore, check_channel
 from tests.test_service_mcp import env  # noqa: F401  the fake-radio service fixture
 
 
@@ -69,8 +69,8 @@ def test_bind_by_fingerprint(tmp_path):
 
 
 def test_refuses_inside_checkout(tmp_path):
-    (tmp_path / "src" / "mcp_dmr").mkdir(parents=True)
-    with pytest.raises(ConfigError, match="inside the mcp-dmr checkout"):
+    (tmp_path / "src" / "mcp_cps").mkdir(parents=True)
+    with pytest.raises(ConfigError, match="inside the mcp-cps checkout"):
         ConfigStore(tmp_path)
 
 
@@ -154,7 +154,7 @@ def _setup_build(tmp_path, model="HP785"):
 
 
 def test_build_merges_filters_and_reports(tmp_path):
-    from mcp_dmr import build as B
+    from mcp_cps import build as B
     s = _setup_build(tmp_path)
     caps = {"model": "HP785", "band_mhz": [400.0, 470.0], "digital_channels": {"capacity": 10},
             "analog_channels": {"capacity": 10}, "zones": {"capacity": 5}, "scan_lists": {"capacity": 5}}
@@ -171,7 +171,7 @@ def test_build_merges_filters_and_reports(tmp_path):
 
 
 def test_build_refuses_loops_and_missing(tmp_path):
-    from mcp_dmr import build as B
+    from mcp_cps import build as B
     s = _store(tmp_path)
     s.save("templates", "a", {"extends": "b"})
     s.save("templates", "b", {"extends": "a"})
@@ -183,7 +183,7 @@ def test_build_refuses_loops_and_missing(tmp_path):
 
 
 def test_stage_build_on_the_fake_radio(env, tmp_path):  # noqa: F811
-    from mcp_dmr import build as B
+    from mcp_cps import build as B
     svc, _ = env
     svc.read_device("usb:1-1")
     cp = svc.codeplug("usb:1-1")
@@ -247,7 +247,7 @@ def test_dashboard_templates_radios_build(env, tmp_path):  # noqa: F811
 
 
 def test_template_from_codeplug_reproduces_the_radio(env, tmp_path):  # noqa: F811
-    from mcp_dmr import build as B
+    from mcp_cps import build as B
     svc, _ = env
     svc.read_device("usb:1-1")
     cp = svc.codeplug("usb:1-1")
@@ -260,7 +260,7 @@ def test_template_from_codeplug_reproduces_the_radio(env, tmp_path):  # noqa: F8
 
 def test_cps_names_resolve_and_values_convert():
     from hytera_sdk import settings as S
-    from mcp_dmr import build as B
+    from mcp_cps import build as B
     f = next(f for f in S.fields("HP785") if f.writable and f.encoding == "bit" and f.label)
     name = B.cps_name(f)
     assert "#" not in name.split("/")[-1] or name.endswith("#%d" % f.control)

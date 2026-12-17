@@ -15,12 +15,12 @@ Whatever you add, record it in the driver's `support.yaml` (4 layers: platform, 
 
 ## 1. Can we talk to it?
 
-- USB: `mcp-dmr fingerprint --usb`, or list USB devices (Hytera VID 0x238B). Note the PID and the interface/endpoints (`hytera_sdk.transport.list_usb()`).
+- USB: `mcp-cps fingerprint --usb`, or list USB devices (Hytera VID 0x238B). Note the PID and the interface/endpoints (`hytera_sdk.transport.list_usb()`).
 - The H-series uses HRNP + RCP: connect → 0x0205 → 0x0203 → 0x01C5(mode 0) → 0x0201 → 0x01D3 → 0x01C7 blocks → 0x01C6. Other vendors need their own `protocol`, `transport` and `session` modules. Keep the guarded-write design.
 
 ## 2. Fingerprint and compare
 
-`mcp-dmr fingerprint` lists every record with type, capacity, element size and count, and checks the known entity layouts (`known_entities`). If they all say `match`, the model probably works for reading already. A different size means the layout changed: decode it before enabling it.
+`mcp-cps fingerprint` lists every record with type, capacity, element size and count, and checks the known entity layouts (`known_entities`). If they all say `match`, the model probably works for reading already. A different size means the layout changed: decode it before enabling it.
 
 ## 3. Use the vendor's default data (if you own the CPS)
 
@@ -62,7 +62,7 @@ A PR with code, synthetic tests, docs, the updated `support.yaml` and `docs/supp
 
 ## 8. A new vendor (or family): write a driver
 
-mcp-dmr is vendor-neutral at the top (`src/mcp_dmr/`) and vendor-specific below. A family is one package plus one `Driver` object:
+mcp-cps is vendor-neutral at the top (`src/mcp_cps/`) and vendor-specific below. A family is one package plus one `Driver` object:
 
 ```
 src/<vendor>_sdk/
@@ -71,7 +71,7 @@ src/<vendor>_sdk/
   driver.py     support.yaml                   # the Driver object and the support matrix
 ```
 
-The `Driver` protocol (`mcp_dmr.drivers.Driver`):
+The `Driver` protocol (`mcp_cps.drivers.Driver`):
 
 | Member | Does |
 |---|---|
@@ -80,13 +80,13 @@ The `Driver` protocol (`mcp_dmr.drivers.Driver`):
 | `claims_image(raw)` | is this file this family's codeplug format? cheap and safe |
 | `load_image(raw)` | parse a backup for read-only use |
 | `read_usb(dev)` | read-only session: (model, raw backup, codeplug) |
-| `fingerprint(cp, …)` | privacy-safe structure, schema `mcp-dmr/fingerprint/2`, with a leak self-check |
-| `support()` | the support matrix (`support.yaml`, schema `mcp-dmr/support/1`) |
+| `fingerprint(cp, …)` | privacy-safe structure, schema `mcp-cps/fingerprint/2`, with a leak self-check |
+| `support()` | the support matrix (`support.yaml`, schema `mcp-cps/support/1`) |
 
-Register it in `mcp_dmr.drivers.BUILTIN` (`"<vendor>_sdk.driver:DRIVER"`), or ship it as a separate package with an entry point:
+Register it in `mcp_cps.drivers.BUILTIN` (`"<vendor>_sdk.driver:DRIVER"`), or ship it as a separate package with an entry point:
 
 ```toml
-[project.entry-points."mcp_dmr.drivers"]
+[project.entry-points."mcp_cps.drivers"]
 myvendor = "myvendor_sdk.driver:DRIVER"
 ```
 

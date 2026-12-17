@@ -1,16 +1,17 @@
-# mcp-dmr
+# mcp-cps
 
-An [MCP](https://modelcontextprotocol.io/) server, Python SDK and read-only web dashboard to read, compare and safely program **DMR radios** from macOS or Linux, without Windows and without the vendor CPS. The first supported family is the **Hytera H-series** (verified on the **HP785**; HM785 prepared). More radios are welcome: see *Contributing*.
+An [MCP](https://modelcontextprotocol.io/) server, Python SDK and read-only web dashboard to read, compare and safely program **radios of any mode** (DMR, FM and more) from macOS or Linux, without Windows and without the vendor CPS: an open, AI-driven CPS. The first supported family is the **Hytera H-series** (verified on the **HP785**; HM785 prepared). More radios are welcome: see *Contributing*.
+
 
 > **Status: experimental.** Reading and writing work on a real HP785 (one verbatim restore and one channel rename, both verified by read-back). Many fields are decoded; others are kept byte-for-byte but not yet editable. Use at your own risk and **always keep the backup the tool makes before every write.**
 
 > **Not affiliated with Hytera or any other vendor.** Vendor and model names identify compatible equipment only. This repository contains **no vendor software, firmware, CPS files or codeplugs**. The formats were worked out for interoperability: from the radio's own replies, public research (see `NOTICE`) and the files of a legally installed CPS, which are never redistributed.
 
-## Two ways to use mcp-dmr
+## Two ways to use mcp-cps
 
 **1. Program mode: configure your radios.** For operators. Read, compare, back up and change radios that are already supported. You only change fields the [support matrix](docs/support-matrix.md) marks *write*; everything else is preserved byte-for-byte. Every write needs your approval of the exact diff. Your own configuration lives outside this repository: see [Your radios, your data](docs/your-data.md).
 
-**2. Contribute mode: extend what mcp-dmr can do.** For contributors and their AI agents. Fingerprint an unsupported radio, map a new field with one controlled CPS change, add a model to a family, or add a whole new vendor. You work read-only, with evidence; the only writes are the test writes in the recipe, each approved by the radio's owner. See *Contributing*.
+**2. Contribute mode: extend what mcp-cps can do.** For contributors and their AI agents. Fingerprint an unsupported radio, map a new field with one controlled CPS change, add a model to a family, or add a whole new vendor. You work read-only, with evidence; the only writes are the test writes in the recipe, each approved by the radio's owner. See *Contributing*.
 
 AI agents: [`AGENTS.md`](AGENTS.md) tells you which mode you are in and what each mode allows.
 
@@ -21,9 +22,9 @@ AI agents: [`AGENTS.md`](AGENTS.md) tells you which mode you are in and what eac
 | Hytera | H-series (`hytera-h`) | HP785 | ✅ read + write (verified on hardware) |
 | | | HM785 | 👁 read (offline, from CPS default data); hardware not yet tested |
 
-Each vendor family is a **driver** (`src/mcp_dmr/drivers.py`); `mcp-dmr drivers` or the MCP tool `list_drivers` lists them. Other vendors (for example Motorola, AnyTone, Kenwood or Radioddity) are not supported yet, but the architecture is built for them: see [Adding a radio or vendor](docs/adding-a-radio.md).
+Each vendor family is a **driver** (`src/mcp_cps/drivers.py`); `mcp-cps drivers` or the MCP tool `list_drivers` lists them. Other vendors (for example Motorola, AnyTone, Kenwood or Radioddity) are not supported yet, but the architecture is built for them: see [Adding a radio or vendor](docs/adding-a-radio.md).
 
-**What exactly works** is in the [support matrix](docs/support-matrix.md), in four layers: platform (protocol and format), radio type, shared configuration (channels, contacts, zones…) and device-specific values (radio name, radio ID…). Per field it says *write*, *read*, *unverified*, *preserved*, *hidden* or *radio-owned*. It is generated from a machine-readable source: `mcp-dmr support` (JSON) or the MCP tool `get_support_matrix`.
+**What exactly works** is in the [support matrix](docs/support-matrix.md), in four layers: platform (protocol and format), radio type, shared configuration (channels, contacts, zones…) and device-specific values (radio name, radio ID…). Per field it says *write*, *read*, *unverified*, *preserved*, *hidden* or *radio-owned*. It is generated from a machine-readable source: `mcp-cps support` (JSON) or the MCP tool `get_support_matrix`.
 
 In short, for the HP785: channels (name, frequencies, power, colour code, timeslot incl. pseudo-trunk, TX contact, CTCSS), contacts, zones, RX group members, radio name and DMR ID are editable; TOT, admit, VOX, squelch and similar are shown as *unverified*; DCS, channel spacing, buttons and messages are not decoded yet (bytes preserved).
 
@@ -35,7 +36,7 @@ Nothing is written to a radio without all of these:
 3. an exact confirm phrase (`commit_changes`);
 4. a **fresh backup**, a check that the radio did not change meanwhile, a rebase of the approved changes onto that backup, the write, then **read-back verification**.
 
-Radio-owned regions (as listed by the CPS itself) are never overwritten. A write that was cut off is reported, never silently retried. Backups are kept in `~/.local/share/mcp-dmr` (mode 0700) and are never overwritten.
+Radio-owned regions (as listed by the CPS itself) are never overwritten. A write that was cut off is reported, never silently retried. Backups are kept in `~/.local/share/mcp-cps` (mode 0700) and are never overwritten.
 
 ## Install
 
@@ -48,15 +49,15 @@ macOS needs libusb (`brew install libusb`). No kernel driver is needed: the radi
 
 ## Use with an MCP client
 
-`.mcp.json` registers the server `mcp-dmr` (stdio, command `mcp-dmr-server`). Tools include `list_drivers`, `get_support_matrix`, `find_repeaters`, `import_repeaters`, `list_devices`, `read_configuration`, `list_channels`, `list_zones`, `list_contacts`, `list_rx_groups`, `compare_devices`, `stage_changes`, `preview_diff`, `approve_changes`, `commit_changes`, `stage_restore`, `create_profile`, `stage_profile_application`, `describe_radio` (fingerprint) and `dashboard_start`. CLI: `mcp-dmr serve | drivers | support | repeaters | fingerprint | backup | init-config`. See `docs/architecture/mcp-tools.md`.
+`.mcp.json` registers the server `mcp-cps` (stdio, command `mcp-cps-server`). Tools include `list_drivers`, `get_support_matrix`, `find_repeaters`, `import_repeaters`, `list_devices`, `read_configuration`, `list_channels`, `list_zones`, `list_contacts`, `list_rx_groups`, `compare_devices`, `stage_changes`, `preview_diff`, `approve_changes`, `commit_changes`, `stage_restore`, `create_profile`, `stage_profile_application`, `describe_radio` (fingerprint) and `dashboard_start`. CLI: `mcp-cps serve | drivers | support | repeaters | fingerprint | backup | init-config`. See `docs/architecture/mcp-tools.md`.
 
 ## Repeaters near you
 
-`find_repeaters` (or `mcp-dmr repeaters find --near JO20ex`) looks up repeaters live: DMR from **Brandmeister** (colour code, static talkgroups, silent repeaters left out) and FM from the Belgian **ON0** register. `import_repeaters` turns them into channels and **one zone per province**, where a repeater also joins neighbouring provinces its estimated range reaches. Your existing channels are matched on frequency, never duplicated, and nothing is written without the usual diff and approval. See [docs/repeaters.md](docs/repeaters.md).
+`find_repeaters` (or `mcp-cps repeaters find --near JO20ex`) looks up repeaters live: DMR from **Brandmeister** (colour code, static talkgroups, silent repeaters left out) and FM from the Belgian **ON0** register. `import_repeaters` turns them into channels and **one zone per province**, where a repeater also joins neighbouring provinces its estimated range reaches. Your existing channels are matched on frequency, never duplicated, and nothing is written without the usual diff and approval. See [docs/repeaters.md](docs/repeaters.md).
 
 ## Your radios, your data
 
-This repository holds code and format knowledge only, never anyone's radio configuration. Backups, channel lists, contacts, radio IDs and serial numbers stay on your machine (`~/.local/share/mcp-dmr`, private) or in **your own private repository**. `mcp-dmr init-config ~/my-radios` creates one: profiles (shared configuration) and one file per radio, with backups git-ignored. Details: [docs/your-data.md](docs/your-data.md).
+This repository holds code and format knowledge only, never anyone's radio configuration. Backups, channel lists, contacts, radio IDs and serial numbers stay on your machine (`~/.local/share/mcp-cps`, private) or in **your own private repository**. `mcp-cps init-config ~/my-radios` creates one: profiles (shared configuration) and one file per radio, with backups git-ignored. Details: [docs/your-data.md](docs/your-data.md).
 
 ## Documentation
 
@@ -69,7 +70,7 @@ This repository holds code and format knowledge only, never anyone's radio confi
 
 ## Contributing
 
-Support for more models, fields and vendors is very welcome (this is *contribute mode*). Start with **`mcp-dmr fingerprint --usb`**: it prints a privacy-safe structural fingerprint of your radio (no names, frequencies, IDs or keys) to paste into a *New radio* issue. Then see:
+Support for more models, fields and vendors is very welcome (this is *contribute mode*). Start with **`mcp-cps fingerprint --usb`**: it prints a privacy-safe structural fingerprint of your radio (no names, frequencies, IDs or keys) to paste into a *New radio* issue. Then see:
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): how to contribute fingerprints, field evidence and code;
 - [`docs/adding-a-radio.md`](docs/adding-a-radio.md): adding a field, a model or a whole vendor (the recipe used for the HP785);
 - [`AGENTS.md`](AGENTS.md): rules for AI coding agents (also worth a read for humans: the safety rules live there).

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 on8st
-"""Build src/mcp_dmr/repeaters/data/be_provinces.json from Statbel's statistical sectors (CC BY 4.0).
+"""Build src/mcp_cps/repeaters/data/be_provinces.json from Statbel's statistical sectors (CC BY 4.0).
 
 Dev-only tool (needs shapely + pyproj; the runtime does not). Input: the GeoJSON of
 "Statistical sectors 2026" (EPSG 3812) from https://statbel.fgov.be/en/open-data/statistical-sectors-2026.

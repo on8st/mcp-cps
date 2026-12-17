@@ -6,8 +6,8 @@ body:
     attributes:
       value: |
         **Never attach a backup (.packed), plain image or CPS file**: it contains your serial number, radio ID and keys.
-        Paste only the output of `mcp-dmr fingerprint` (structure only).
-        For a vendor mcp-dmr does not know yet there is no fingerprint: give the USB vendor and product ID instead.
+        Paste only the output of `mcp-cps fingerprint` (structure only).
+        For a vendor mcp-cps does not know yet there is no fingerprint: give the USB vendor and product ID instead.
   - type: input
     id: vendor
     attributes: {label: Vendor, placeholder: "e.g. Hytera, Motorola, AnyTone, Kenwood"}

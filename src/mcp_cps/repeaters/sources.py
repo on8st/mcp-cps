@@ -15,7 +15,7 @@ import urllib.request
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-UA = "mcp-dmr (+https://github.com/on8st/mcp-dmr)"
+UA = "mcp-cps (+https://github.com/on8st/mcp-cps)"
 BM_API = "https://api.brandmeister.network/v2"
 ON0_API = "https://on0.be/api/public/repeaters"
 SOURCES = {

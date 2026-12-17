@@ -17,7 +17,7 @@ from . import entities as E
 from .codeplug import Codeplug
 from .image import MODEL_OFFSET
 
-SCHEMA = "mcp-dmr/fingerprint/2"  # /2 adds driver, vendor, family
+SCHEMA = "mcp-cps/fingerprint/2"  # /2 adds driver, vendor, family
 
 # Element sizes the SDK's entity codecs expect (H-series; verified on HP785 and all CPS templates)
 KNOWN = {

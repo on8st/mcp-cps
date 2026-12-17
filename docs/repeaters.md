@@ -1,6 +1,6 @@
 # Repeaters: from public directories to channels and zones
 
-`find_repeaters` and `import_repeaters` (MCP), or `mcp-dmr repeaters find|import` (CLI), turn public repeater directories into channels, contacts and zones. Vendor-neutral: they produce a normal profile, applied through the usual chain (stage → diff → approve → commit). Nothing here touches a radio.
+`find_repeaters` and `import_repeaters` (MCP), or `mcp-cps repeaters find|import` (CLI), turn public repeater directories into channels, contacts and zones. Vendor-neutral: they produce a normal profile, applied through the usual chain (stage → diff → approve → commit). Nothing here touches a radio.
 
 ## Sources
 
@@ -44,12 +44,12 @@ A channel can be a member of several scan lists, but has exactly **one own scan 
 ## Use
 
 ```sh
-mcp-dmr repeaters find --near JO20ex --radius 30            # live, stores nothing
-mcp-dmr init-config ~/my-radios                             # once: your private folder
-mcp-dmr repeaters import --backup ~/.local/share/mcp-dmr/backups/<radio>/<file>.packed \
+mcp-cps repeaters find --near JO20ex --radius 30            # live, stores nothing
+mcp-cps init-config ~/my-radios                             # once: your private folder
+mcp-cps repeaters import --backup ~/.local/share/mcp-cps/backups/<radio>/<file>.packed \
     --out ~/my-radios/profiles/repeaters-be.yaml [--rule border --border-km 25] [--radio mobile]
 ```
 
-Add `--to-config ~/my-radios` to also split the result into your channel database (`channels/repeaters-be.yaml`, `contacts/talkgroups.yaml`) and a template with the zones and scan lists (`templates/repeaters-be.yaml`); your own changes to imported channels (marked `edited`) survive the next import. Then build a radio with `mcp-dmr build <radio> --config ~/my-radios` or the dashboard (decision 0006).
+Add `--to-config ~/my-radios` to also split the result into your channel database (`channels/repeaters-be.yaml`, `contacts/talkgroups.yaml`) and a template with the zones and scan lists (`templates/repeaters-be.yaml`); your own changes to imported channels (marked `edited`) survive the next import. Then build a radio with `mcp-cps build <radio> --config ~/my-radios` or the dashboard (decision 0006).
 
-Or, in your MCP client: `stage_from_file <device> ~/my-radios/profiles/repeaters-be.yaml`, review the diff, approve, commit. The profile file starts with the sources and settings used; it refuses to be written inside an mcp-dmr checkout. Re-run the import to refresh; repeaters that disappeared are not deleted automatically.
+Or, in your MCP client: `stage_from_file <device> ~/my-radios/profiles/repeaters-be.yaml`, review the diff, approve, commit. The profile file starts with the sources and settings used; it refuses to be written inside an mcp-cps checkout. Re-run the import to refresh; repeaters that disappeared are not deleted automatically.

@@ -9,8 +9,8 @@ import pytest
 from hytera_sdk import entities as E
 from hytera_sdk.codeplug import Codeplug
 from hytera_sdk.service import apply_change
-from mcp_dmr import support
-from mcp_dmr.drivers import get
+from mcp_cps import support
+from mcp_cps.drivers import get
 from tests.fixtures import synth
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -179,24 +179,24 @@ def test_quick_texts_set_existing_only():
 def test_generated_doc_is_current():
     doc = ROOT / "docs" / "support-matrix.md"
     assert doc.read_text(encoding="utf-8") == support.to_markdown(), \
-        "regenerate: mcp-dmr support --format md > docs/support-matrix.md"
+        "regenerate: mcp-cps support --format md > docs/support-matrix.md"
 
 
 def test_init_config(tmp_path):
-    from mcp_dmr.userconfig import init_config
+    from mcp_cps.userconfig import init_config
     made = init_config(tmp_path / "my-radios")
     assert {p.name for p in made} == {".gitignore", "README.md", "example.yaml"}
     assert "*.packed" in (tmp_path / "my-radios" / ".gitignore").read_text()
     with pytest.raises(SystemExit, match="overwrite"):
         init_config(tmp_path / "my-radios")
-    with pytest.raises(SystemExit, match="inside the mcp-dmr checkout"):
+    with pytest.raises(SystemExit, match="inside the mcp-cps checkout"):
         init_config(ROOT / "my-radios")
 
 
 def test_example_profile_is_a_valid_spec(tmp_path):
     import yaml
     from hytera_sdk.service import validate_profile_shape
-    from mcp_dmr.userconfig import PROFILE
+    from mcp_cps.userconfig import PROFILE
     validate_profile_shape(yaml.safe_load(PROFILE))
 
 

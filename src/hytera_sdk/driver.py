@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 on8st
-"""mcp-dmr driver for the Hytera H-series (HRNP + RCP over USB/UDP, LZMA-packed RCDB codeplug)."""
+"""mcp-cps driver for the Hytera H-series (HRNP + RCP over USB/UDP, LZMA-packed RCDB codeplug)."""
 from __future__ import annotations
 
-from mcp_dmr.drivers import DriverInfo, ModelSupport
+from mcp_cps.drivers import DriverInfo, ModelSupport
 
 from .image import PLAIN_MAGIC
 from .transport import HYTERA_VID, KNOWN_PIDS

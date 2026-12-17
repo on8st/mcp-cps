@@ -1,6 +1,6 @@
 # 0005 User configuration: channel database, templates, devices, one build per radio
 
-Status: accepted by the owner (2026-12-17), design. Builds on `mcp-dmr init-config` (`profiles/`, `devices/`).
+Status: accepted by the owner (2026-12-17), design. Builds on `mcp-cps init-config` (`profiles/`, `devices/`).
 
 ## Problem
 
@@ -92,7 +92,7 @@ overrides:
 policy: {overflow: report}          # too many channels: leave out and report, never cut silently
 ```
 
-### Build: `mcp-dmr build devices/<radio>.yaml` (or `--all`)
+### Build: `mcp-cps build devices/<radio>.yaml` (or `--all`)
 
 1. Merge the device's templates in order (`extends` first), then the device's overrides.
 2. Resolve the selections against `channels/` and `contacts/`; plan zones and scan lists.
@@ -119,7 +119,7 @@ values (DMR ID, radio name) come only from `devices/`, never from a template.
 | `devices/*.yaml` (model, name, DMR ID, profiles) | `templates/` with tag selection, `extends`, abstract settings |
 | profiles in the `export_codeplug` shape (Hytera) | `channels/` and `contacts/` as a database of their own |
 | `import_repeaters` writes a profile | the same import writes `channels/repeaters-<area>.yaml` |
-| `stage_from_file` per radio | `mcp-dmr build`: merge, check, filter, report, one plan per radio |
+| `stage_from_file` per radio | `mcp-cps build`: merge, check, filter, report, one plan per radio |
 | field catalogue and `fields_validated.tsv` per model | the abstract-setting mapping table per driver |
 
 Existing profiles keep working: a profile is a template whose channels are listed inline.

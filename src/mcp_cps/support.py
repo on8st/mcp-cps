@@ -5,7 +5,7 @@
 Each driver ships a matrix (for the Hytera H-series: hytera_sdk/support.yaml) in four layers:
 platform (the family), models (radio types), shared configuration and device-specific values.
 This module merges them, computes the effective status per model and renders JSON or Markdown.
-docs/support-matrix.md is generated from it (`mcp-dmr support --format md`).
+docs/support-matrix.md is generated from it (`mcp-cps support --format md`).
 """
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ import copy
 
 from . import drivers as _drivers
 
-SCHEMA = "mcp-dmr/support/1"
+SCHEMA = "mcp-cps/support/1"
 FIELD_STATUS = ("hidden", "radio-owned", "preserved", "unverified", "read", "write")
 EDIT_ORDER = ("preserved", "unverified", "read", "write")  # a model's level caps fields along this order
 OP_STATUS = ("out-of-scope", "planned", "implemented", "verified")
@@ -94,8 +94,8 @@ def _esc(s) -> str:
 def to_markdown(mx: dict | None = None) -> str:
     mx = mx or matrix()
     L = ["# Support matrix", "",
-         "Generated from each driver's matrix by `mcp-dmr support --format md`; do not edit by hand. "
-         "Machine-readable: `mcp-dmr support` (JSON) or the MCP tool `get_support_matrix`.", "",
+         "Generated from each driver's matrix by `mcp-cps support --format md`; do not edit by hand. "
+         "Machine-readable: `mcp-cps support` (JSON) or the MCP tool `get_support_matrix`.", "",
          "Four layers: **1 platform** (the vendor family's protocol and format), **2 radio type** (model), "
          "**3 shared configuration** (copied between radios by profiles, unless *per-device*), "
          "**4 device-specific** (unique to one physical radio, never copied).", "",

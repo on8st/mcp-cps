@@ -22,7 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
-from mcp_dmr.configstore import ConfigError, ConfigStore
+from mcp_cps.configstore import ConfigError, ConfigStore
 
 _server: ThreadingHTTPServer | None = None
 _thread: threading.Thread | None = None
@@ -192,7 +192,7 @@ def _badge(level: int) -> str:
 
 
 def _settings_rows(settings: dict, own: set | None = None) -> str:
-    from mcp_dmr import build as B
+    from mcp_cps import build as B
     rows = []
     for key, value in (settings or {}).items():
         lv = B.setting_levels(key)
@@ -217,7 +217,7 @@ def _catalogue_html(sq: str) -> str:
         if f.key in seen or sq.lower() not in (f.label + " " + f.page).lower():
             continue
         seen.add(f.key)
-        from mcp_dmr import build as B
+        from mcp_cps import build as B
         lv = B.setting_levels(f.key)
         vals = ", ".join(f.table) if f.table else ("on/off" if f.encoding == "bit" else f.encoding)
         vals = "on/off" if f.encoding == "bit" else vals
@@ -230,7 +230,7 @@ def _catalogue_html(sq: str) -> str:
 
 
 def _templates_html(q: dict) -> list[str]:
-    from mcp_dmr import build as B
+    from mcp_cps import build as B
     out = ["<h2>Templates</h2><p>What goes on a radio, without naming a radio: channel selection (by tag, file, name or "
            "mode), zones, scan lists, each channel's own scan list, and settings. <code>extends</code> inherits from "
            "another template; <code>base</code> applies to every radio.</p>"]
@@ -314,7 +314,7 @@ def yaml_dump(d) -> str:
 
 
 def _build_html(svc, q: dict) -> list[str]:
-    from mcp_dmr import build as B
+    from mcp_cps import build as B
     dev = q.get("device", [""])[0]
     files = _cfg.files("devices")
     out = ["<h2>Build</h2><p>" + " ".join(f"<a href='/build?device={quote(f)}'>{'<b>' + _e(f) + '</b>' if f == dev else _e(f)}</a>"
@@ -412,9 +412,9 @@ def _page(svc, path: str, q: dict) -> tuple[int, str, str]:
     if path == "/api/devices":
         return 200, "application/json", json.dumps([d.public() for d in svc.devices.values()])
     mode = "read-only" if _cfg is None else f"editing {_cfg.root.name}"
-    out = [f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>mcp-dmr ({mode})</title>"
+    out = [f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>mcp-cps ({mode})</title>"
            f"<style>{CSS}{EDIT_CSS}</style></head><body>",
-           f"<h1>mcp-dmr — {_e(mode)}</h1><nav><a href='/'>devices</a>"
+           f"<h1>mcp-cps — {_e(mode)}</h1><nav><a href='/'>devices</a>"
            + ("<a href='/config'>channel database</a><a href='/templates'>templates</a><a href='/radios'>radios</a>"
               "<a href='/build'>build</a><a href='/program'>program</a>" if _cfg is not None else "") + "</nav>"]
     if q.get("msg"):
@@ -549,7 +549,7 @@ def _act(svc, path: str, f: dict) -> tuple[str, str, str]:
             bad = set(data) - TEMPLATE_KEYS
             if bad:
                 raise ConfigError(f"unknown keys {sorted(bad)}; allowed: {sorted(TEMPLATE_KEYS)}")
-            from mcp_dmr import build as B
+            from mcp_cps import build as B
             _cfg.save("templates", name, data)
             try:
                 B.resolve(_cfg, name)
@@ -585,7 +585,7 @@ def _act(svc, path: str, f: dict) -> tuple[str, str, str]:
             _cfg.save("devices", file, d)
             return "/radios", f"saved devices/{file}.yaml", ""
         if path == "/build/write":
-            from mcp_dmr import build as B
+            from mcp_cps import build as B
             dev = f["device"]
             did, cp = _bound(svc, dev)
             plan, rep = B.build(_cfg, dev, cp.capabilities() if cp is not None else None)
@@ -593,7 +593,7 @@ def _act(svc, path: str, f: dict) -> tuple[str, str, str]:
             nxt = f"stage_build {did} {p}" if did else f"connect and bind the radio, then: stage_build <device_id> {p}"
             return f"/build?device={quote(dev)}", f"plan written: {p}. In your MCP client: {nxt}", ""
         if path == "/program/stage":
-            from mcp_dmr import build as B
+            from mcp_cps import build as B
             dev = f["device"]
             did, cp = _bound(svc, dev)
             if not did or cp is None:

@@ -2,11 +2,11 @@
 # Copyright (C) 2026 on8st
 """Driver registry: one driver per radio *family* (a vendor's programming protocol + codeplug format).
 
-mcp-dmr is meant to support several vendors. Each family lives in its own package (the Hytera
+mcp-cps is meant to support several vendors. Each family lives in its own package (the Hytera
 H-series in `hytera_sdk`) and exposes one object that satisfies `Driver`. The registry finds it:
 
 - built-in drivers are listed in `BUILTIN` ("module:attribute");
-- external packages can add drivers through the entry-point group `mcp_dmr.drivers`.
+- external packages can add drivers through the entry-point group `mcp_cps.drivers`.
 
 The registry only *identifies* (USB IDs, image signature) and loads images for read-only use.
 Writing always goes through the family's own guarded session and the Service approval chain;
@@ -20,7 +20,7 @@ from importlib import metadata
 from typing import Any, Protocol, runtime_checkable
 
 BUILTIN = ["hytera_sdk.driver:DRIVER"]
-ENTRY_POINT_GROUP = "mcp_dmr.drivers"
+ENTRY_POINT_GROUP = "mcp_cps.drivers"
 
 # Support levels, in order. A model moves up only with evidence (see docs/adding-a-radio.md).
 LEVELS = ("planned", "fingerprint", "read", "write")
@@ -66,10 +66,10 @@ class Driver(Protocol):
         """Read-only session: return (full model string, raw backup bytes, codeplug)."""
 
     def fingerprint(self, codeplug: Any, full_model: str | None = None, usb: dict | None = None) -> dict:
-        """Privacy-safe structural fingerprint (schema mcp-dmr/fingerprint/*): no names, IDs or keys."""
+        """Privacy-safe structural fingerprint (schema mcp-cps/fingerprint/*): no names, IDs or keys."""
 
     def support(self) -> dict:
-        """Support matrix (schema mcp-dmr/support/1): platform, models, shared and device-specific layers."""
+        """Support matrix (schema mcp-cps/support/1): platform, models, shared and device-specific layers."""
 
 
 _cache: list[Driver] | None = None
@@ -79,7 +79,7 @@ def _load(spec: str) -> Driver:
     mod, _, attr = spec.partition(":")
     obj = getattr(importlib.import_module(mod), attr)
     if not isinstance(obj, Driver):
-        raise TypeError(f"{spec} is not an mcp-dmr Driver")
+        raise TypeError(f"{spec} is not an mcp-cps Driver")
     return obj
 
 
@@ -102,7 +102,7 @@ def drivers(reload: bool = False) -> list[Driver]:
 def register(driver: Driver) -> None:
     """Add a driver at runtime (tests, experiments)."""
     if not isinstance(driver, Driver):
-        raise TypeError("not an mcp-dmr Driver")
+        raise TypeError("not an mcp-cps Driver")
     lst = drivers()
     lst[:] = [d for d in lst if d.info.id != driver.info.id] + [driver]
 

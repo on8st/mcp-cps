@@ -3,7 +3,7 @@
 """Configuration management service: devices, backups, staging, profiles, controlled writes.
 
 Used by the MCP server and the read-only dashboard. State lives under a data directory
-(default ~/.local/share/mcp-dmr; see default_data_dir): backups/<device>/<time>.packed (+ .json), profiles/*.json.
+(default ~/.local/share/mcp-cps; see default_data_dir): backups/<device>/<time>.packed (+ .json), profiles/*.json.
 Backups contain serial numbers and key tables: the directory is private (0700).
 """
 from __future__ import annotations
@@ -81,13 +81,10 @@ class Staged:
 
 
 def default_data_dir() -> Path:
-    """The data folder: $MCP_DMR_DATA, else $HYTERA_MCP_DATA (older installs), else ~/.local/share/mcp-dmr; an existing
-    ~/.local/share/hytera-mcp (the name before 2026-12-17) keeps being used when the new one does not exist yet."""
-    for var in ("MCP_DMR_DATA", "HYTERA_MCP_DATA"):
-        if os.environ.get(var):
-            return Path(os.environ[var])
-    new, old = Path.home() / ".local/share/mcp-dmr", Path.home() / ".local/share/hytera-mcp"
-    return old if old.is_dir() and not new.exists() else new
+    """The data folder: $MCP_CPS_DATA, else ~/.local/share/mcp-cps."""
+    if os.environ.get("MCP_CPS_DATA"):
+        return Path(os.environ["MCP_CPS_DATA"])
+    return Path.home() / ".local/share/mcp-cps"
 
 
 class Service:
@@ -459,7 +456,7 @@ class Service:
         return res
 
     def build_changes(self, device_id: str, plan: dict) -> list[dict]:
-        """The changes a build plan (mcp_dmr.build) makes on this radio: the profile part upserted by name, then
+        """The changes a build plan (mcp_cps.build) makes on this radio: the profile part upserted by name, then
         the device's own values (radio name, DMR ID), then the validated settings. Model must match the radio."""
         cp = self.codeplug(device_id)
         short = lambda m: next((x for x in ("HP785", "HM785") if str(m).upper().startswith(x)), str(m))

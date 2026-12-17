@@ -1,6 +1,6 @@
 # Your radios, your data
 
-mcp-dmr is a tool. **Your radio configuration is yours** and never belongs in this repository or in a fork of it.
+mcp-cps is a tool. **Your radio configuration is yours** and never belongs in this repository or in a fork of it.
 
 ## What counts as your data
 
@@ -13,11 +13,11 @@ mcp-dmr is a tool. **Your radio configuration is yours** and never belongs in th
 
 ## Where it lives
 
-- **mcp-dmr's data folder**, `~/.local/share/mcp-dmr` (mode 0700, files 0600; override with `MCP_DMR_DATA`; an existing `~/.local/share/hytera-mcp` from before the rename keeps being used): backups made before every write, the device list, staged changes, profiles. Backups are never overwritten.
+- **mcp-cps's data folder**, `~/.local/share/mcp-cps` (mode 0700, files 0600; override with `MCP_CPS_DATA`): backups made before every write, the device list, staged changes, profiles. Backups are never overwritten.
 - **Your own private folder or repository** for the configuration you want to manage and version. Create one with:
 
 ```sh
-mcp-dmr init-config ~/my-radios
+mcp-cps init-config ~/my-radios
 ```
 
 ```
@@ -28,7 +28,7 @@ my-radios/                  private, yours
   README.md
 ```
 
-`init-config` refuses to create this inside an mcp-dmr checkout, and never overwrites files. It does not create a GitHub repository: if you want one, create it yourself and keep it **private**.
+`init-config` refuses to create this inside an mcp-cps checkout, and never overwrites files. It does not create a GitHub repository: if you want one, create it yourself and keep it **private**.
 
 ## Working with it
 
@@ -43,7 +43,7 @@ Shared fields marked *per-device* in the matrix (such as power, scan list, RX gr
 ## Coming: channel database, templates and one build per radio
 
 The next step splits a profile into a vendor-neutral channel database (`channels/`, `contacts/`), templates that pick
-channels and settings, and `devices/`; `mcp-dmr build` merges them per radio, keeps only what that model can write
+channels and settings, and `devices/`; `mcp-cps build` merges them per radio, keeps only what that model can write
 with evidence, and reports the rest. Design: [decision 0005](decisions/0005-user-configuration.md).
 
 ## If you want backups in git
@@ -56,4 +56,4 @@ Everything an MCP tool returns (channel names, frequencies, contacts) is sent to
 
 ## When you contribute
 
-Share only a fingerprint (`mcp-dmr fingerprint`) and field evidence (record type, offset, old and new value of a spare channel). Use fictional values in examples and tests. `tests/test_no_private_data.py` fails if a radio image is ever added to the repository.
+Share only a fingerprint (`mcp-cps fingerprint`) and field evidence (record type, offset, old and new value of a spare channel). Use fictional values in examples and tests. `tests/test_no_private_data.py` fails if a radio image is ever added to the repository.

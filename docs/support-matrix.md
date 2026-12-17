@@ -1,6 +1,6 @@
 # Support matrix
 
-Generated from each driver's matrix by `mcp-dmr support --format md`; do not edit by hand. Machine-readable: `mcp-dmr support` (JSON) or the MCP tool `get_support_matrix`.
+Generated from each driver's matrix by `mcp-cps support --format md`; do not edit by hand. Machine-readable: `mcp-cps support` (JSON) or the MCP tool `get_support_matrix`.
 
 Four layers: **1 platform** (the vendor family's protocol and format), **2 radio type** (model), **3 shared configuration** (copied between radios by profiles, unless *per-device*), **4 device-specific** (unique to one physical radio, never copied).
 

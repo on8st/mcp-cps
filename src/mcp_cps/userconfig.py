@@ -2,8 +2,8 @@
 # Copyright (C) 2026 on8st
 """Scaffold for a user's own, private configuration folder ("my-radios").
 
-mcp-dmr holds code and format knowledge only. A user's radios (channels, contacts, IDs, backups)
-belong in their own private folder or repository, never in an mcp-dmr checkout or fork.
+mcp-cps holds code and format knowledge only. A user's radios (channels, contacts, IDs, backups)
+belong in their own private folder or repository, never in an mcp-cps checkout or fork.
 All example values below are fictional.
 """
 from __future__ import annotations
@@ -23,14 +23,14 @@ backups/
 README = """\
 # my-radios (private)
 
-My own radio configuration, managed with mcp-dmr. **Keep this repository private.**
+My own radio configuration, managed with mcp-cps. **Keep this repository private.**
 
 - `profiles/`: shared configuration (layer 3): channels, contacts, zones, RX groups.
   The same profile can go to several radios. Apply with the MCP tool `stage_from_file`
   (or `stage_profile_application`), check the diff, approve, commit.
 - `devices/`: one file per physical radio (layer 4): radio name, DMR radio ID, which profiles.
   These values are never copied between radios; change them with `stage_changes` (section `general`).
-- Backups (`*.packed`) stay in mcp-dmr's data folder (`~/.local/share/mcp-dmr`) and are git-ignored
+- Backups (`*.packed`) stay in mcp-cps's data folder (`~/.local/share/mcp-cps`) and are git-ignored
   here. If you want them in git, encrypt them first (for example with `age`).
 
 Start from your radio: `export_codeplug <device> profiles/<name>.yaml yaml`, then edit and stage.
@@ -62,18 +62,18 @@ FILES = {".gitignore": GITIGNORE, "README.md": README, "profiles/example.yaml": 
          "devices/example.yaml": DEVICE}
 
 
-def _inside_mcp_dmr(p: Path) -> Path | None:
+def _inside_mcp_cps(p: Path) -> Path | None:
     for d in [p, *p.parents]:
-        if (d / "src" / "mcp_dmr").is_dir() or (d / "src" / "hytera_sdk").is_dir():
+        if (d / "src" / "mcp_cps").is_dir() or (d / "src" / "hytera_sdk").is_dir():
             return d
     return None
 
 
 def init_config(target: Path) -> list[Path]:
     target = target.expanduser().resolve()
-    repo = _inside_mcp_dmr(target)
+    repo = _inside_mcp_cps(target)
     if repo is not None:
-        raise SystemExit(f"refused: {target} is inside the mcp-dmr checkout {repo}; "
+        raise SystemExit(f"refused: {target} is inside the mcp-cps checkout {repo}; "
                          "your configuration must live outside it")
     existing = [target / r for r in FILES if (target / r).exists()]
     if existing:

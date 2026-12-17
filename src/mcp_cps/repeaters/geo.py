@@ -82,7 +82,7 @@ class Province:
 
 @lru_cache(maxsize=1)
 def be_provinces() -> tuple[dict, list[Province]]:
-    doc = json.loads(files("mcp_dmr.repeaters").joinpath("data/be_provinces.json").read_text(encoding="utf-8"))
+    doc = json.loads(files("mcp_cps.repeaters").joinpath("data/be_provinces.json").read_text(encoding="utf-8"))
     return {"source": doc["source"], "license": doc["license"]}, [Province(p["name"], p["rings"]) for p in doc["provinces"]]
 
 

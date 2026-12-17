@@ -4,7 +4,7 @@
 
 Layers: channels/*.yaml and contacts/*.yaml (the channel database), templates/*.yaml, devices/*.yaml.
 Every write is validated, written to a temporary file and renamed into place (atomic), and the previous
-version is kept under .history/ so a change can be undone. The folder must not be inside an mcp-dmr checkout.
+version is kept under .history/ so a change can be undone. The folder must not be inside an mcp-cps checkout.
 Nothing here talks to a radio.
 """
 from __future__ import annotations
@@ -17,7 +17,7 @@ from pathlib import Path
 
 import yaml
 
-from .userconfig import _inside_mcp_dmr
+from .userconfig import _inside_mcp_cps
 
 KINDS = ("channels", "contacts", "templates", "devices")
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
@@ -121,9 +121,9 @@ class ConfigStore:
         r = Path(root).expanduser().resolve()
         if not r.is_dir():
             raise ConfigError(f"{r} is not a folder")
-        repo = _inside_mcp_dmr(r)
+        repo = _inside_mcp_cps(r)
         if repo is not None:
-            raise ConfigError(f"refused: {r} is inside the mcp-dmr checkout {repo}")
+            raise ConfigError(f"refused: {r} is inside the mcp-cps checkout {repo}")
         self.root = r
 
     # ------------------------------------------------------------ files
