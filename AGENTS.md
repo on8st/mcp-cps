@@ -19,6 +19,8 @@ Before promising anything, check `get_support_matrix` (or `docs/support-matrix.m
 3. **No firmware operations, ever.** No bootloader or firmware mode, no flashing, no bypassing signatures, passwords, licences (HASP) or encryption.
 4. **Reading is safe; writing is not.** When unsure, read again instead of writing. If a write is interrupted after blocks were sent, do not retry: read back and report.
 5. **Never retry a write automatically**, and never "fix" a failed write by writing a different image without new approval.
+6. **Undo a test to a backup from before its first write attempt.** A retry takes a new backup that may already hold the test's values; restoring that one keeps them. Note the newest backup path before the first write, restore to it, then compare the radio with the owner's own reference or template, not only with that backup, before reporting "restored". If the owner names a reference configuration, that is the restore target.
+7. **Radio checks (status 4) in small batches.** At most about 20 settings per write, one category at a time, and never settings for hardware, boot, display, vocoder or the radio's own data in a batch. A radio that stops booting after a batch needs its owner and the vendor tool; you cannot fix it.
 
 ## 2. Privacy rules and your user's data
 

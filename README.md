@@ -62,6 +62,7 @@ This repository holds code and format knowledge only, never anyone's radio confi
 
 - [`docs/support-matrix.md`](docs/support-matrix.md): what works, per model and field.
 - [`docs/repeaters.md`](docs/repeaters.md): repeater sources, zone rules per province, scan lists.
+- [`docs/receive-quality.md`](docs/receive-quality.md): the settings that shape receive audio, per radio, with starting points.
 - `docs/protocols/h-series-codeplug.md`: link protocol, image format, record directory, entity layouts (V = verified, H = hypothesis).
 - `research/experiments/`: the evidence (E1–E7), including the first writes to a real radio.
 - `research/findings/`: source audit of HYRPS, CPS file analysis, licences.

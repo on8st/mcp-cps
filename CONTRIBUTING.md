@@ -91,6 +91,8 @@ Let the CPS open and re-save a file our SDK produced, and read back what it show
 4. Compare: `python -c "from hytera_sdk.codeplug import Codeplug, byte_diff; ..."` (see `docs/adding-a-radio.md` §4), or ask your AI agent to do it under `AGENTS.md`.
 5. Open a **"Field evidence"** issue: setting name, old and new value in the CPS, record type, offset, bytes before and after. Do not paste whole records.
 
+Checking many settings at once (an agent writing them for you): keep batches small (about 20 settings, one category), leave hardware, boot, display and vocoder settings out, and undo each batch to the backup taken **before the first write attempt**, not to one a retry took later. Compare the result with your own reference configuration before you call the radio restored. See `AGENTS.md`, safety rules 6 and 7.
+
 ### Level 6: a new brand
 
 A driver behind the same interface (read, write, read-back verification, a `support.yaml`) and a field catalogue in the same format: see `docs/adding-a-radio.md` §8. The page-sweep method carries over to any CPS that saves to a file.
