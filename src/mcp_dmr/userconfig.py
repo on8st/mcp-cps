@@ -30,7 +30,7 @@ My own radio configuration, managed with mcp-dmr. **Keep this repository private
   (or `stage_profile_application`), check the diff, approve, commit.
 - `devices/`: one file per physical radio (layer 4): radio name, DMR radio ID, which profiles.
   These values are never copied between radios; change them with `stage_changes` (section `general`).
-- Backups (`*.packed`) stay in mcp-dmr's data folder (`~/.local/share/hytera-mcp`) and are git-ignored
+- Backups (`*.packed`) stay in mcp-dmr's data folder (`~/.local/share/mcp-dmr`) and are git-ignored
   here. If you want them in git, encrypt them first (for example with `age`).
 
 Start from your radio: `export_codeplug <device> profiles/<name>.yaml yaml`, then edit and stage.

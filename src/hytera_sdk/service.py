@@ -3,7 +3,7 @@
 """Configuration management service: devices, backups, staging, profiles, controlled writes.
 
 Used by the MCP server and the read-only dashboard. State lives under a data directory
-(default ~/.local/share/hytera-mcp): backups/<device>/<time>.packed (+ .json), profiles/*.json.
+(default ~/.local/share/mcp-dmr; see default_data_dir): backups/<device>/<time>.packed (+ .json), profiles/*.json.
 Backups contain serial numbers and key tables: the directory is private (0700).
 """
 from __future__ import annotations
@@ -80,9 +80,19 @@ class Staged:
     approved_by: str | None = None
 
 
+def default_data_dir() -> Path:
+    """The data folder: $MCP_DMR_DATA, else $HYTERA_MCP_DATA (older installs), else ~/.local/share/mcp-dmr; an existing
+    ~/.local/share/hytera-mcp (the name before 2026-12-17) keeps being used when the new one does not exist yet."""
+    for var in ("MCP_DMR_DATA", "HYTERA_MCP_DATA"):
+        if os.environ.get(var):
+            return Path(os.environ[var])
+    new, old = Path.home() / ".local/share/mcp-dmr", Path.home() / ".local/share/hytera-mcp"
+    return old if old.is_dir() and not new.exists() else new
+
+
 class Service:
     def __init__(self, data_dir: str | Path | None = None, transport_factory: Callable | None = None):
-        self.data = Path(data_dir or os.environ.get("HYTERA_MCP_DATA", Path.home() / ".local/share/hytera-mcp"))
+        self.data = Path(data_dir) if data_dir else default_data_dir()
         for sub in ("backups", "profiles", "files"):
             (self.data / sub).mkdir(parents=True, exist_ok=True)
         os.chmod(self.data, 0o700)

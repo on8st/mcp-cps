@@ -274,3 +274,19 @@ def test_write_then_reset_is_success_not_retry(env):
     assert res["ok"], res
     assert calls["n"] == 3  # backup read, ONE write session, read-back; no second write
     assert any(j["event"] == "write-unconfirmed" for j in s.journal)
+
+
+def test_default_data_dir_new_name_with_fallback(tmp_path, monkeypatch):
+    from hytera_sdk.service import default_data_dir
+    monkeypatch.delenv("MCP_DMR_DATA", raising=False)
+    monkeypatch.delenv("HYTERA_MCP_DATA", raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    assert default_data_dir() == tmp_path / ".local/share/mcp-dmr"
+    (tmp_path / ".local/share/hytera-mcp").mkdir(parents=True)
+    assert default_data_dir() == tmp_path / ".local/share/hytera-mcp"      # an older install keeps its folder
+    (tmp_path / ".local/share/mcp-dmr").mkdir(parents=True)
+    assert default_data_dir() == tmp_path / ".local/share/mcp-dmr"
+    monkeypatch.setenv("HYTERA_MCP_DATA", str(tmp_path / "x"))
+    assert default_data_dir() == tmp_path / "x"
+    monkeypatch.setenv("MCP_DMR_DATA", str(tmp_path / "y"))
+    assert default_data_dir() == tmp_path / "y"

@@ -23,7 +23,7 @@ Before promising anything, check `get_support_matrix` (or `docs/support-matrix.m
 ## 2. Privacy rules and your user's data
 
 - A backup (`*.packed`) or plain image contains the radio's **serial number, radio ID and key tables**. Never commit it, paste it, upload it or put it in an issue or prompt.
-- **This repository never holds anyone's radio configuration**, and neither does a fork of it. In program mode, store the user's configuration only in mcp-dmr's data folder (`~/.local/share/hytera-mcp`) or in the user's own private folder or repository (`mcp-dmr init-config <dir>` creates one; it refuses to create it inside this checkout). See `docs/your-data.md`.
+- **This repository never holds anyone's radio configuration**, and neither does a fork of it. In program mode, store the user's configuration only in mcp-dmr's data folder (`~/.local/share/mcp-dmr`) or in the user's own private folder or repository (`mcp-dmr init-config <dir>` creates one; it refuses to create it inside this checkout). See `docs/your-data.md`.
 - Never create a repository, push a configuration, or make a configuration repository public unless the user explicitly asks for exactly that.
 - Contacts contain **other people's** names and DMR IDs: personal data, even if listed publicly elsewhere.
 - To share information about a radio, use **`describe_radio`** (MCP) or **`mcp-dmr fingerprint`** (CLI). It outputs structure only and refuses to run if any text from the codeplug would leak.

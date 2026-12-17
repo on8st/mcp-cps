@@ -35,7 +35,7 @@ Nothing is written to a radio without all of these:
 3. an exact confirm phrase (`commit_changes`);
 4. a **fresh backup**, a check that the radio did not change meanwhile, a rebase of the approved changes onto that backup, the write, then **read-back verification**.
 
-Radio-owned regions (as listed by the CPS itself) are never overwritten. A write that was cut off is reported, never silently retried. Backups are kept in `~/.local/share/hytera-mcp` (mode 0700) and are never overwritten.
+Radio-owned regions (as listed by the CPS itself) are never overwritten. A write that was cut off is reported, never silently retried. Backups are kept in `~/.local/share/mcp-dmr` (mode 0700) and are never overwritten.
 
 ## Install
 
@@ -48,7 +48,7 @@ macOS needs libusb (`brew install libusb`). No kernel driver is needed: the radi
 
 ## Use with an MCP client
 
-`.mcp.json` registers the server `hytera-configuration` (stdio). Tools include `list_drivers`, `get_support_matrix`, `find_repeaters`, `import_repeaters`, `list_devices`, `read_configuration`, `list_channels`, `list_zones`, `list_contacts`, `list_rx_groups`, `compare_devices`, `stage_changes`, `preview_diff`, `approve_changes`, `commit_changes`, `stage_restore`, `create_profile`, `stage_profile_application`, `describe_radio` (fingerprint) and `dashboard_start`. CLI: `mcp-dmr serve | drivers | support | repeaters | fingerprint | backup | init-config`. See `docs/architecture/mcp-tools.md`.
+`.mcp.json` registers the server `mcp-dmr` (stdio, command `mcp-dmr-server`). Tools include `list_drivers`, `get_support_matrix`, `find_repeaters`, `import_repeaters`, `list_devices`, `read_configuration`, `list_channels`, `list_zones`, `list_contacts`, `list_rx_groups`, `compare_devices`, `stage_changes`, `preview_diff`, `approve_changes`, `commit_changes`, `stage_restore`, `create_profile`, `stage_profile_application`, `describe_radio` (fingerprint) and `dashboard_start`. CLI: `mcp-dmr serve | drivers | support | repeaters | fingerprint | backup | init-config`. See `docs/architecture/mcp-tools.md`.
 
 ## Repeaters near you
 
@@ -56,7 +56,7 @@ macOS needs libusb (`brew install libusb`). No kernel driver is needed: the radi
 
 ## Your radios, your data
 
-This repository holds code and format knowledge only, never anyone's radio configuration. Backups, channel lists, contacts, radio IDs and serial numbers stay on your machine (`~/.local/share/hytera-mcp`, private) or in **your own private repository**. `mcp-dmr init-config ~/my-radios` creates one: profiles (shared configuration) and one file per radio, with backups git-ignored. Details: [docs/your-data.md](docs/your-data.md).
+This repository holds code and format knowledge only, never anyone's radio configuration. Backups, channel lists, contacts, radio IDs and serial numbers stay on your machine (`~/.local/share/mcp-dmr`, private) or in **your own private repository**. `mcp-dmr init-config ~/my-radios` creates one: profiles (shared configuration) and one file per radio, with backups git-ignored. Details: [docs/your-data.md](docs/your-data.md).
 
 ## Documentation
 

@@ -20,8 +20,8 @@ from hytera_sdk.service import Service
 from . import dashboard
 
 SCHEMA_VERSION = "0.1"
-mcp = MCPServer("hytera-configuration", version=SCHEMA_VERSION,
-                instructions="Manage Hytera HP785/HM785 configuration. Read freely. Never call approve_changes "
+mcp = MCPServer("mcp-dmr", version=SCHEMA_VERSION,
+                instructions="Program DMR radios (today the Hytera HP785/HM785). Read freely. Never call approve_changes "
                              "unless the human explicitly approved the shown diff in this conversation.")
 _svc: Service | None = None
 
@@ -29,7 +29,7 @@ _svc: Service | None = None
 def svc() -> Service:
     global _svc
     if _svc is None:
-        _svc = Service(os.environ.get("HYTERA_MCP_DATA"))
+        _svc = Service()
     return _svc
 
 

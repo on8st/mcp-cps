@@ -4,3 +4,4 @@ ok-dmrlib	https://github.com/OK-DMR/ok-dmrlib.git	e2d33d9c176c88937bf5c8b14108cb
 dmr-kaitai	https://github.com/OK-DMR/dmr-kaitai.git	7489ff1a8b418e3d37e2a0268acbaf2710543d93	2025-04-10T19:55:17+02:00	2026-12-12	LICENSE
 DMR-Codeplugs	https://github.com/PD0DIB/DMR-Codeplugs.git	4227060baf9475fa796422832e8f7c5f9fa6a78f	2019-02-11T15:09:22+01:00	2026-12-12	NONE
 hytera-arm64-driver	https://github.com/Cao150702/hytera-arm64-driver.git	5fecb4dd700469a07cc27b817677f5ad2a3626ca	2026-09-13T21:33:46+08:00	2026-12-12	LICENSE
+wavex-dm32	https://github.com/uv32-wavex/wavex-dm32.git	c1cf91dd88b48c8ec5a58010d44416325139e10e	2026-12-14T15:15:18Z	2026-12-17	LICENSE

@@ -1,7 +1,7 @@
 {
   "mcpServers": {
-    "hytera-configuration": {
-      "command": ".venv/bin/hytera-mcp",
+    "mcp-dmr": {
+      "command": ".venv/bin/mcp-dmr-server",
       "args": []
     }
   }

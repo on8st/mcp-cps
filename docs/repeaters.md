@@ -46,7 +46,7 @@ A channel can be a member of several scan lists, but has exactly **one own scan 
 ```sh
 mcp-dmr repeaters find --near JO20ex --radius 30            # live, stores nothing
 mcp-dmr init-config ~/my-radios                             # once: your private folder
-mcp-dmr repeaters import --backup ~/.local/share/hytera-mcp/backups/<radio>/<file>.packed \
+mcp-dmr repeaters import --backup ~/.local/share/mcp-dmr/backups/<radio>/<file>.packed \
     --out ~/my-radios/profiles/repeaters-be.yaml [--rule border --border-km 25] [--radio mobile]
 ```
 

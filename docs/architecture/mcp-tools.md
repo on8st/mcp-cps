@@ -1,7 +1,7 @@
 # MCP tools (schema version 0.1)
 
-Server: `hytera-mcp` (stdio). Data directory: `$HYTERA_MCP_DATA` or `~/.local/share/hytera-mcp` (mode 0700; backups 0600).
-Register in Claude Code: `.mcp.json` in this repo (server `hytera-configuration`).
+Server: `mcp-dmr-server` (stdio; `hytera-mcp` still works). Data directory: `$MCP_DMR_DATA` (or the older `$HYTERA_MCP_DATA`), else `~/.local/share/mcp-dmr`; an existing `~/.local/share/hytera-mcp` keeps being used (mode 0700; backups 0600).
+Register in Claude Code: `.mcp.json` in this repo (server `mcp-dmr`).
 
 | Group | Tool | Touches radio |
 |---|---|---|

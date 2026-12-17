@@ -51,7 +51,8 @@ class Repeater:
 
 
 def _cache_dir() -> Path:
-    d = Path(os.environ.get("HYTERA_MCP_DATA", Path.home() / ".local/share/hytera-mcp")) / "cache"
+    from hytera_sdk.service import default_data_dir
+    d = default_data_dir() / "cache"
     d.mkdir(parents=True, exist_ok=True, mode=0o700)
     return d
 

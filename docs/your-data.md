@@ -13,7 +13,7 @@ mcp-dmr is a tool. **Your radio configuration is yours** and never belongs in th
 
 ## Where it lives
 
-- **mcp-dmr's data folder**, `~/.local/share/hytera-mcp` (mode 0700, files 0600; override with `HYTERA_MCP_DATA`): backups made before every write, the device list, staged changes, profiles. Backups are never overwritten.
+- **mcp-dmr's data folder**, `~/.local/share/mcp-dmr` (mode 0700, files 0600; override with `MCP_DMR_DATA`; an existing `~/.local/share/hytera-mcp` from before the rename keeps being used): backups made before every write, the device list, staged changes, profiles. Backups are never overwritten.
 - **Your own private folder or repository** for the configuration you want to manage and version. Create one with:
 
 ```sh

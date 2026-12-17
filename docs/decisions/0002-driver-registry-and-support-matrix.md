@@ -16,4 +16,4 @@ mcp-dmr should serve more than one vendor. The first family (Hytera H-series) li
 
 ## Not done yet (deliberately)
 
-The package names `hytera_sdk`/`hytera_mcp`, the server name `hytera-configuration` and the data folder `~/.local/share/hytera-mcp` stay, to avoid breaking existing installs. When a second vendor arrives, Service and the MCP server move behind the registry and are renamed (with a migration of the data folder).
+The package names `hytera_sdk`/`hytera_mcp` stay. Done 2026-12-17 (owner): the MCP server is called `mcp-dmr` (command `mcp-dmr-server`; `hytera-mcp` kept as an alias) and the data folder defaults to `~/.local/share/mcp-dmr`, while an existing `~/.local/share/hytera-mcp` keeps being used and `HYTERA_MCP_DATA` still works. When a second vendor arrives, Service and the MCP server move behind the registry and are renamed (with a migration of the data folder).
