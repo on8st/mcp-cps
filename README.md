@@ -32,9 +32,9 @@ AI agents: [`AGENTS.md`](AGENTS.md) tells you which mode you are in and what eac
 | Hytera | HP785 (driver `hytera-h`) | FM, DMR | USB | ✅ read + write, verified on hardware |
 | | HM785 (driver `hytera-h`) | FM, DMR | USB, Ethernet | 👁 read (offline, from CPS data); hardware not yet tested |
 | Baofeng | DM-32 with WaveX firmware | FM, DMR, D-STAR, YSF, dPMR (receive) | USB serial | 🚧 programmed and verified with scripts; driver not yet in this repository |
-| Baofeng | UV-5R Mini | FM | USB serial | 🚧 programmed and verified with scripts; driver not yet in this repository |
+| Baofeng | UV-5R Mini with Open-UV5R-Mini firmware | FM | USB serial | 🚧 programmed and verified with scripts; driver not yet in this repository |
 
-Each vendor family is a **driver** (`src/mcp_cps/drivers.py`); `mcp-cps drivers` or the MCP tool `list_drivers` lists them. A radio leaves out the channels in modes it cannot do, and the build report says so. Other vendors (for example Motorola, AnyTone, Kenwood or Radioddity) are welcome: see [Adding a radio or vendor](docs/adding-a-radio.md).
+Each vendor family is a **driver** (`src/mcp_cps/drivers.py`); `mcp-cps drivers` or the MCP tool `list_drivers` lists them. Both Baofengs run open firmware, not the factory software. A radio leaves out the channels in modes it cannot do, and the build report says so. Other vendors (for example Motorola, AnyTone, Kenwood or Radioddity) are welcome: see [Adding a radio or vendor](docs/adding-a-radio.md).
 
 **What exactly works** is in the [support matrix](docs/support-matrix.md), in four layers: platform (protocol and format), radio type, shared configuration (channels, contacts, zones…) and device-specific values (radio name, radio ID…). Per field it says *write*, *read*, *unverified*, *preserved*, *hidden* or *radio-owned*. It is generated from a machine-readable source: `mcp-cps support` (JSON) or the MCP tool `get_support_matrix`.
 

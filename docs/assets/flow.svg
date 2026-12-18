@@ -114,7 +114,7 @@
     <g>
       <path class="dev" d="M752 414 v-12 M747 414 h16 a4 4 0 0 1 4 4 v34 a4 4 0 0 1 -4 4 h-16 a4 4 0 0 1 -4 -4 v-34 a4 4 0 0 1 4 -4z"/>
       <text class="t" x="790" y="426">Baofeng UV-5R Mini</text>
-      <text class="f" x="790" y="442">FM handheld · USB serial</text>
+      <text class="f" x="790" y="442">Open-UV5R-Mini firmware · USB serial</text>
       <circle cx="796" cy="458" r="5.5" fill="hsl(0,90%,62%)"/>
       <text class="f" x="810" y="462">other modes left out, and said so</text>
     </g>
