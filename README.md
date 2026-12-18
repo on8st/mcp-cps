@@ -1,9 +1,19 @@
-# mcp-cps
+<p align="center"><img src="docs/assets/logo-animated.svg" width="120" alt="mcp-cps logo"></p>
 
-An [MCP](https://modelcontextprotocol.io/) server, Python SDK and read-only web dashboard to read, compare and safely program **radios of any mode** (DMR, FM and more) from macOS or Linux, without Windows and without the vendor CPS: an open, AI-driven CPS. The first supported family is the **Hytera H-series** (verified on the **HP785**; HM785 prepared). More radios are welcome: see *Contributing*.
+<h1 align="center">mcp-cps</h1>
 
+<p align="center"><b>One channel list. Every radio.</b><br>An open, AI-driven CPS for radios of any mode, from macOS or Linux.</p>
 
-> **Status: experimental.** Reading and writing work on a real HP785: restores, channel and zone builds and CPS settings, each verified by read-back. Settings are written only when the vendor CPS confirmed them (status 3) or a radio check did (status 4); everything else is kept byte-for-byte. Use at your own risk and **always keep the backup the tool makes before every write.**
+> **Status: experimental.** Written and read back on real radios. Settings are written only when the vendor CPS confirmed them (level 3) or a radio check did (level 4); everything else is kept byte for byte. Use at your own risk and **always keep the backup the tool makes before every write.**
+
+You keep one list of channels, meant for every mode (this release: FM and DMR; D-STAR, YSF and dPMR are on the way). mcp-cps builds what each radio can hold, shows you the exact change, and writes it only after you approve, over USB or Ethernet, without the vendor's Windows software. It is an [MCP](https://modelcontextprotocol.io/) server for your AI assistant, a command line and a Python SDK, with a read-only web dashboard.
+
+<p align="center"><img src="docs/assets/flow.svg" alt="From channel list to programmed radio: a channel list in five modes is merged with templates, built per radio, shown as a diff you approve after a backup, and written over USB or Ethernet; each radio keeps the modes it supports, and any radio can be read back into a template."></p>
+
+- **What it does.** Reads, compares and programs radios: channels, zones, scan lists, contacts and the settings the vendor software confirmed. Repeaters near you come in live, one zone per province.
+- **Why open.** Every byte it writes is in a public, field-by-field map with its evidence: decoded, confirmed by the vendor software, or checked on a radio. Anyone can review it, and add a radio.
+- **Safety first.** Nothing reaches a radio without a diff you approved, a fresh backup, a check that the radio did not change meanwhile, and a read-back afterwards.
+- **Where it stands.** The Hytera HP785 is written and verified; the HM785 is prepared. Ethernet is built and waits for its first radio test.
 
 > **Not affiliated with Hytera or any other vendor.** Vendor and model names identify compatible equipment only. This repository contains **no vendor software, firmware, CPS files or codeplugs**. The formats were worked out for interoperability: from the radio's own replies, public research (see `NOTICE`) and the files of a legally installed CPS, which are never redistributed.
 
@@ -15,18 +25,29 @@ An [MCP](https://modelcontextprotocol.io/) server, Python SDK and read-only web 
 
 AI agents: [`AGENTS.md`](AGENTS.md) tells you which mode you are in and what each mode allows.
 
-## Supported radios and vendors
+## Supported radios
 
-| Vendor | Family (driver) | Models | Level |
-|---|---|---|---|
-| Hytera | H-series (`hytera-h`) | HP785 | ✅ read + write (verified on hardware) |
-| | | HM785 | 👁 read (offline, from CPS default data); hardware not yet tested |
+| Vendor | Radio | Modes | Link | Level |
+|---|---|---|---|---|
+| Hytera | HP785 (driver `hytera-h`) | FM, DMR | USB | ✅ read + write, verified on hardware |
+| | HM785 (driver `hytera-h`) | FM, DMR | USB, Ethernet | 👁 read (offline, from CPS data); hardware not yet tested |
+| Baofeng | DM-32 with WaveX firmware | FM, DMR, D-STAR, YSF, dPMR (receive) | USB serial | 🚧 programmed and verified with scripts; driver not yet in this repository |
+| Baofeng | UV-5R Mini | FM | USB serial | 🚧 programmed and verified with scripts; driver not yet in this repository |
 
-Each vendor family is a **driver** (`src/mcp_cps/drivers.py`); `mcp-cps drivers` or the MCP tool `list_drivers` lists them. Other vendors (for example Motorola, AnyTone, Kenwood or Radioddity) are not supported yet, but the architecture is built for them: see [Adding a radio or vendor](docs/adding-a-radio.md).
+Each vendor family is a **driver** (`src/mcp_cps/drivers.py`); `mcp-cps drivers` or the MCP tool `list_drivers` lists them. A radio leaves out the channels in modes it cannot do, and the build report says so. Other vendors (for example Motorola, AnyTone, Kenwood or Radioddity) are welcome: see [Adding a radio or vendor](docs/adding-a-radio.md).
 
 **What exactly works** is in the [support matrix](docs/support-matrix.md), in four layers: platform (protocol and format), radio type, shared configuration (channels, contacts, zones…) and device-specific values (radio name, radio ID…). Per field it says *write*, *read*, *unverified*, *preserved*, *hidden* or *radio-owned*. It is generated from a machine-readable source: `mcp-cps support` (JSON) or the MCP tool `get_support_matrix`.
 
-In short, for the HP785: channels (name, frequencies, power, colour code, timeslot incl. pseudo-trunk, TX contact, CTCSS, TOT, admit, scan list), radio name and DMR ID are editable; contacts, zones and scan lists can be added and changed (implemented, tested on synthetic data); plus the CPS settings with status 3 or 4 (534 on the HP785, 503 on the HM785; MCP `list_settings`). The support matrix is the authority per field: where this summary and the matrix differ, the matrix is right.
+In short, for the HP785: channels (name, frequencies, power, colour code, timeslot incl. pseudo-trunk, TX contact, CTCSS, TOT, admit, scan list), radio name and DMR ID are editable; contacts, zones and scan lists can be added and changed (implemented, tested on synthetic data); plus the CPS settings with level 3 or 4 (534 on the HP785, 503 on the HM785; MCP `list_settings`). The support matrix is the authority per field: where this summary and the matrix differ, the matrix is right.
+
+### Levels of evidence
+
+| Level | Meaning |
+|---|---|
+| 1 · seen | The control exists in the vendor software; its bytes are not known. |
+| 2 · decoded | Its bytes are known from images and public research. Shown, never written. |
+| 3 · CPS-confirmed | One controlled change in the vendor software changed exactly those bytes. Writable. |
+| 4 · radio-checked | Written to a radio, and the radio did what the setting says. |
 
 ## Safety model
 

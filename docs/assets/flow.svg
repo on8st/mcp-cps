@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" width="1000" height="560" role="img" aria-labelledby="flow-t flow-d">
+    <title id="flow-t">From channel list to programmed radio</title>
+    <desc id="flow-d">A channel list with FM, DMR, D-STAR, YSF and dPMR channels is merged with templates, built per radio, shown as a diff that you approve after a backup, and written over USB or Ethernet to four radios, each of which keeps the modes it supports. Reading a radio turns it back into a template.</desc>
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6c7686"/></marker>
+      <marker id="arc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0cb6e8"/></marker>
+      <style>
+        .t{fill:#e8edf3;font:600 16px -apple-system,"SF Pro Display",Helvetica,Arial,sans-serif}
+        .s{fill:#a3adbb;font:13.5px -apple-system,"SF Pro Text",Helvetica,Arial,sans-serif}
+        .f{fill:#6c7686;font:12px -apple-system,"SF Pro Text",Helvetica,Arial,sans-serif}
+        .m{fill:#e8edf3;font:500 12.5px ui-monospace,"SF Mono",Menlo,monospace}
+        .box{fill:#10131a;stroke:#1c212b;stroke-width:1.5}
+        .ln{stroke:#6c7686;stroke-width:1.6;fill:none}
+        .usb{stroke:#e8edf3;stroke-width:2.2;fill:none}
+        .eth{stroke:#0cb6e8;stroke-width:2.2;fill:none;stroke-dasharray:7 6}
+        .dev{fill:none;stroke:#a3adbb;stroke-width:1.8;stroke-linejoin:round}
+        .fall{animation:fall 3.6s linear infinite}
+        @keyframes fall{0%{transform:translateY(-10px);opacity:0}15%{opacity:1}80%{opacity:1}100%{transform:translateY(62px);opacity:0}}
+        @media (prefers-reduced-motion:reduce){.fall{animation:none}}
+      </style>
+    </defs>
+    <rect width="1000" height="560" rx="18" fill="#07080b"/>
+
+    <!-- 1 channel list -->
+    <text class="t" x="20" y="34">Channel list</text>
+    <text class="f" x="20" y="52">one database, every mode</text>
+    <rect class="box" x="34" y="74" width="196" height="236" rx="12" opacity=".5"/>
+    <rect class="box" x="27" y="67" width="196" height="236" rx="12" opacity=".75"/>
+    <rect class="box" x="20" y="60" width="196" height="236" rx="12"/>
+    <g>
+      <circle cx="44" cy="96" r="7" fill="hsl(0,90%,62%)"/><text class="m" x="60" y="100">FM</text><text class="f" x="112" y="100">2 m · 70 cm</text>
+      <circle cx="44" cy="136" r="7" fill="hsl(40,95%,58%)"/><text class="m" x="60" y="140">DMR</text><text class="f" x="112" y="140">talkgroup · slot</text>
+      <circle cx="44" cy="176" r="7" fill="hsl(120,70%,52%)"/><text class="m" x="60" y="180">D-STAR</text><text class="f" x="128" y="180">DV</text>
+      <circle cx="44" cy="216" r="7" fill="hsl(200,90%,60%)"/><text class="m" x="60" y="220">YSF</text><text class="f" x="112" y="220">C4FM · DG-ID</text>
+      <circle cx="44" cy="256" r="7" fill="none" stroke="hsl(285,80%,68%)" stroke-width="2.5"/><text class="m" x="60" y="260">dPMR</text><text class="f" x="112" y="260">receive</text>
+    </g>
+    <text class="f" x="20" y="330">from Brandmeister, the ON0</text>
+    <text class="f" x="20" y="346">register and your own list</text>
+
+    <!-- 2 templates -->
+    <path class="ln" d="M218 178 H262" marker-end="url(#ar)"/>
+    <text class="t" x="272" y="34">Templates</text>
+    <text class="f" x="272" y="52">what goes on which radio</text>
+    <g>
+      <rect class="box" x="272" y="72" width="150" height="38" rx="9"/><text class="s" x="288" y="96">repeaters</text>
+      <rect class="box" x="272" y="118" width="150" height="38" rx="9"/><text class="s" x="288" y="142">simplex</text>
+      <rect class="box" x="272" y="164" width="150" height="38" rx="9"/><text class="s" x="288" y="188">PMR446</text>
+      <rect class="box" x="272" y="210" width="150" height="38" rx="9"/><text class="s" x="288" y="234">roaming</text>
+      <rect class="box" x="272" y="256" width="150" height="38" rx="9" stroke-dasharray="4 4"/><text class="s" x="288" y="280">settings</text>
+    </g>
+    <text class="f" x="272" y="322">zones and scan lists</text>
+    <text class="f" x="272" y="338">per province, by filter</text>
+
+    <!-- 3 build, diff, backup -->
+    <path class="ln" d="M424 160 H456" marker-end="url(#ar)"/>
+    <text class="t" x="466" y="34">Build</text>
+    <text class="f" x="466" y="52">per radio, checked</text>
+    <path d="M462 70 H608 L560 150 H510 Z" fill="#10131a" stroke="#0cb6e8" stroke-width="1.6"/>
+    <g>
+      <circle class="fall" style="animation-delay:0s" cx="505" cy="84" r="5" fill="hsl(0,90%,62%)"/>
+      <circle class="fall" style="animation-delay:-.7s" cx="522" cy="84" r="5" fill="hsl(40,95%,58%)"/>
+      <circle class="fall" style="animation-delay:-1.4s" cx="539" cy="84" r="5" fill="hsl(120,70%,52%)"/>
+      <circle class="fall" style="animation-delay:-2.1s" cx="556" cy="84" r="5" fill="hsl(200,90%,60%)"/>
+      <circle class="fall" style="animation-delay:-2.8s" cx="573" cy="84" r="5" fill="hsl(285,80%,68%)"/>
+    </g>
+    <text class="f" x="466" y="172">band, capacity and mode</text>
+    <text class="f" x="466" y="188">checked; the rest is reported</text>
+    <path class="ln" d="M535 196 V214" marker-end="url(#ar)"/>
+    <rect class="box" x="462" y="218" width="146" height="58" rx="10"/>
+    <text class="m" x="476" y="240"><tspan fill="hsl(140,60%,60%)">+ ON0XA</tspan></text>
+    <text class="m" x="476" y="258"><tspan fill="hsl(0,90%,62%)">− old zone</tspan></text>
+    <text class="s" x="462" y="298">the diff, then <tspan fill="#e8edf3" font-weight="600">your OK</tspan></text>
+    <path class="ln" d="M535 306 V322" marker-end="url(#ar)"/>
+    <path d="M520 330 l15 -6 l15 6 v14 c0 10 -7 16 -15 20 c-8 -4 -15 -10 -15 -20 z" fill="none" stroke="#0cb6e8" stroke-width="1.8"/>
+    <path d="M528 343 l5 5 l9 -10" fill="none" stroke="#0cb6e8" stroke-width="2"/>
+    <text class="s" x="462" y="388">backup first, then write</text>
+    <text class="f" x="462" y="404">and read back to verify</text>
+
+    <!-- 4 links -->
+    <path class="usb" d="M610 247 C660 247 660 96 736 96"/>
+    <path class="eth" d="M610 247 C672 247 672 208 736 208"/>
+    <path class="usb" d="M610 247 C660 247 660 320 736 320"/>
+    <path class="usb" d="M610 247 C660 247 660 432 736 432"/>
+    <text class="m" x="676" y="150">USB</text>
+    <rect x="664" y="222" width="20" height="14" rx="2" fill="none" stroke="#0cb6e8" stroke-width="1.6"/>
+    <path d="M668 236 v-4 M672 236 v-4 M676 236 v-4 M680 236 v-4" stroke="#0cb6e8" stroke-width="1.2"/>
+    <text class="m" x="688" y="234" fill="#0cb6e8" style="fill:#0cb6e8">IP</text>
+
+    <!-- 5 radios -->
+    <g>
+      <path class="dev" d="M752 78 v-14 M746 78 h18 a4 4 0 0 1 4 4 v40 a4 4 0 0 1 -4 4 h-18 a4 4 0 0 1 -4 -4 v-40 a4 4 0 0 1 4 -4z M751 88 h12 v9 h-12z"/>
+      <text class="t" x="790" y="90">Hytera HP785</text>
+      <text class="f" x="790" y="106">handheld · USB</text>
+      <circle cx="796" cy="122" r="5.5" fill="hsl(0,90%,62%)"/><circle cx="812" cy="122" r="5.5" fill="hsl(40,95%,58%)"/>
+      <text class="f" x="826" y="126" style="fill:hsl(140,60%,60%)">read back ✓</text>
+    </g>
+    <g>
+      <path class="dev" d="M740 196 h44 a4 4 0 0 1 4 4 v20 a4 4 0 0 1 -4 4 h-44 a4 4 0 0 1 -4 -4 v-20 a4 4 0 0 1 4 -4z M744 203 h18 v8 h-18z"/>
+      <circle cx="776" cy="210" r="5" fill="none" stroke="#a3adbb" stroke-width="1.6"/>
+      <text class="t" x="800" y="202">Hytera HM785</text>
+      <text class="f" x="800" y="218">mobile · USB and Ethernet</text>
+      <circle cx="806" cy="234" r="5.5" fill="hsl(0,90%,62%)"/><circle cx="822" cy="234" r="5.5" fill="hsl(40,95%,58%)"/>
+      <text class="f" x="836" y="238">+ roaming</text>
+    </g>
+    <g>
+      <path class="dev" d="M752 302 v-14 M746 302 h18 a4 4 0 0 1 4 4 v40 a4 4 0 0 1 -4 4 h-18 a4 4 0 0 1 -4 -4 v-40 a4 4 0 0 1 4 -4z M751 312 h12 v9 h-12z"/>
+      <text class="t" x="790" y="314">Baofeng DM-32</text>
+      <text class="f" x="790" y="330">WaveX firmware · USB serial</text>
+      <circle cx="796" cy="346" r="5.5" fill="hsl(0,90%,62%)"/><circle cx="812" cy="346" r="5.5" fill="hsl(40,95%,58%)"/>
+      <circle cx="828" cy="346" r="5.5" fill="hsl(120,70%,52%)"/><circle cx="844" cy="346" r="5.5" fill="hsl(200,90%,60%)"/>
+      <circle cx="860" cy="346" r="4.5" fill="none" stroke="hsl(285,80%,68%)" stroke-width="2"/>
+      <text class="f" x="874" y="350" style="fill:hsl(140,60%,60%)">read back ✓</text>
+    </g>
+    <g>
+      <path class="dev" d="M752 414 v-12 M747 414 h16 a4 4 0 0 1 4 4 v34 a4 4 0 0 1 -4 4 h-16 a4 4 0 0 1 -4 -4 v-34 a4 4 0 0 1 4 -4z"/>
+      <text class="t" x="790" y="426">Baofeng UV-5R Mini</text>
+      <text class="f" x="790" y="442">FM handheld · USB serial</text>
+      <circle cx="796" cy="458" r="5.5" fill="hsl(0,90%,62%)"/>
+      <text class="f" x="810" y="462">other modes left out, and said so</text>
+    </g>
+
+    <!-- 6 back -->
+    <path class="ln" d="M860 476 V520 H118 V352" marker-end="url(#ar)" stroke-dasharray="3 5"/>
+    <text class="s" x="300" y="544">read any radio back: it becomes a template that reproduces it</text>
+  </svg>
