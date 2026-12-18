@@ -48,14 +48,18 @@ def _now() -> str:
     return dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
 
 
+# A channel's mode is a fact about the repeater; a radio without that mode leaves the channel out at build time.
+MODES = ("dmr", "fm", "dstar", "ysf", "dpmr")
+
+
 def check_channel(ch: dict, contacts: set[str] | None = None) -> dict:
     """A channel as the channel database keeps it: facts only, nothing about a radio. Returns a clean copy."""
     name = str(ch.get("name", "")).strip()
     if not name or len(name) > MAX_NAME:
         raise ConfigError(f"channel name must be 1-{MAX_NAME} characters")
     mode = str(ch.get("mode", "")).lower()
-    if mode not in ("dmr", "fm"):
-        raise ConfigError(f"{name}: mode must be dmr or fm")
+    if mode not in MODES:
+        raise ConfigError(f"{name}: mode must be one of {', '.join(MODES)}")
     out: dict = {"name": name, "mode": mode}
     for k in ("rx_hz", "tx_hz"):
         try:
@@ -80,7 +84,16 @@ def check_channel(ch: dict, contacts: set[str] | None = None) -> dict:
             if contacts is not None and str(tc) not in contacts:
                 raise ConfigError(f"{name}: tx_contact {tc!r} is not in contacts/")
             out["tx_contact"] = str(tc)
-    else:
+    elif mode == "ysf":
+        dg = ch.get("dg_id", 0)
+        try:
+            dg = int(dg)
+        except (TypeError, ValueError):
+            raise ConfigError(f"{name}: dg_id must be a number 0-99") from None
+        if not 0 <= dg <= 99:
+            raise ConfigError(f"{name}: dg_id must be 0-99")
+        out["dg_id"] = dg
+    elif mode == "fm":
         for k in ("rx_tone", "tx_tone"):
             t = ch.get(k)
             if t not in (None, ""):

@@ -77,9 +77,9 @@ def matrix(model: str | None = None) -> dict:
                     fs.setdefault("profile", "copy" if layer == "shared" else "per-device")
                     fs["per_model"] = {k: effective(fs["status"], v["level"]) for k, v in models.items()}
         out["drivers"].append(m)
-    from .repeaters.sources import BM_MASTERS, SOURCES
-    out["repeater_sources"] = {k: {**v, **({"countries_mcc": sorted(BM_MASTERS)} if k == "brandmeister" else {})}
-                               for k, v in SOURCES.items()}
+    from .repeaters.registry import REGISTRY, all_sources
+    all_sources(None)
+    out["repeater_sources"] = {k: v.describe() for k, v in sorted(REGISTRY.items())}
     return out
 
 
@@ -133,9 +133,10 @@ def to_markdown(mx: dict | None = None) -> str:
     if mx.get("repeater_sources"):
         L += ["## Repeater sources (vendor-neutral)", "",
               "Used by `find_repeaters` / `import_repeaters` (see `docs/repeaters.md`). Status: 🧪 implemented.", "",
-              "| Source | Modes | Coverage | Credit |", "|---|---|---|---|"]
+              "| Source | Modes | Coverage | Priority | Key | Credit | Terms |", "|---|---|---|---|---|---|---|"]
         for k, v in mx["repeater_sources"].items():
-            cov = v["coverage"] + (f" (masters known for MCC {', '.join(v['countries_mcc'])})" if v.get("countries_mcc") else "")
-            L.append(f"| {k} | {', '.join(v['modes'])} | {_esc(cov)} | {_esc(v['credit'])} |")
+            cov = "world-wide" if v["coverage"] == "world" else ", ".join(v["coverage"])
+            L.append(f"| {k} | {', '.join(v['modes'])} | {_esc(cov)} | {v['priority']} | {v.get('key') or '—'} | "
+                     f"{_esc(v['credit'])} | {_esc(v.get('terms'))} |")
         L.append("")
     return "\n".join(L).rstrip() + "\n"

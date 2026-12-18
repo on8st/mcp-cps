@@ -316,10 +316,36 @@ HM785	Conventional/General Setting/Accessories#5689	3	cps-settings-2026-12-17
 HM785	Conventional/General Setting/Accessories#5691	3	cps-settings-2026-12-17
 HM785	Conventional/General Setting/Accessories#5693	3	cps-settings-2026-12-17
 HM785	Conventional/General Setting/Accessories#5789	3	cps-settings-2026-12-17
-HM785	Conventional/General Setting/Buttons#1443	3	cps-settings-2026-12-17
-HM785	Conventional/General Setting/Buttons#1445	3	cps-settings-2026-12-17
-HM785	Conventional/General Setting/Buttons#1447	3	cps-settings-2026-12-17
-HM785	Conventional/General Setting/Buttons#1449	3	cps-settings-2026-12-17
+HM785	Conventional/General Setting/Buttons#1403	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1405	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1407	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1409	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1411	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1413	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1415	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1417	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1419	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1421	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1423	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1425	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1427	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1429	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1431	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1433	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1435	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1437	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1439	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1441	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1443	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1445	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1447	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1449	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1456	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1458	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1460	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1462	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1464	3	cps-settings-2026-12-18k
+HM785	Conventional/General Setting/Buttons#1466	3	cps-settings-2026-12-18k
 HM785	Conventional/General Setting/Buttons#1468	3	cps-settings-2026-12-17
 HM785	Conventional/General Setting/Buttons#1472	3	cps-settings-2026-12-17
 HM785	Conventional/General Setting/Buttons#1474	3	cps-settings-2026-12-17
@@ -587,16 +613,16 @@ HP785	Common/Setting#9293	3	cps-settings-2026-12-17b
 HP785	Common/Setting#9295	3	cps-settings-2026-12-17b
 HP785	Common/Setting#9297	3	cps-settings-2026-12-17b
 HP785	Common/Setting#9299	3	cps-settings-2026-12-17c
-HP785	Common/UI Setting/Conventional#17002	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#17003	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#17005	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#17009	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#17013	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#17017	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#17028	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#17029	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#17030	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#17038	3	cps-settings-2026-12-17b
+HP785	Common/UI Setting/Conventional#17002	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#17003	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#17005	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#17009	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#17013	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#17017	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#17028	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#17029	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#17030	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#17038	4	radio-settings-2026-12-17
 HP785	Common/UI Setting/Conventional#1706	3	cps-settings-2026-12-17c
 HP785	Common/UI Setting/Conventional#1708	3	cps-settings-2026-12-17c
 HP785	Common/UI Setting/Conventional#1755	3	cps-settings-2026-12-17c
@@ -605,143 +631,143 @@ HP785	Common/UI Setting/Conventional#1761	3	cps-settings-2026-12-17c
 HP785	Common/UI Setting/Conventional#1763	3	cps-settings-2026-12-17c
 HP785	Common/UI Setting/Conventional#1765	3	cps-settings-2026-12-17c
 HP785	Common/UI Setting/Conventional#1767	3	cps-settings-2026-12-17c
-HP785	Common/UI Setting/Conventional#1771	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1783	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1787	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1788	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1803	3	cps-settings-2026-12-17c
-HP785	Common/UI Setting/Conventional#1805	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1807	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1811	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1817	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1821	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1823	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1825	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1827	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1829	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1831	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1833	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1835	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1837	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1839	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1843	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1847	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1855	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1857	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1859	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1861	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1867	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1873	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1875	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1878	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1883	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1885	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1887	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1889	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1921	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1923	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1929	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1931	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1941	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#1945	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#2236	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#2238	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#2239	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#2241	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#2242	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#2244	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#24802	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#24804	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#24805	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#24807	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#24813	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#24814	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#24816	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#24822	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#24823	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#24825	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#24830	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#24832	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#24834	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#24835	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#24838	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#24840	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#24841	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#24842	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#24848	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#24850	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#24852	3	cps-settings-2026-12-17b
+HP785	Common/UI Setting/Conventional#1771	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1783	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1787	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1788	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1803	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1805	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1807	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1811	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1817	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1821	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1823	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1825	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1827	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1829	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1831	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1833	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1835	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1837	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1839	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1843	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1847	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1855	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1857	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1859	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1861	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1867	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1873	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1875	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1878	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1883	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1885	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1887	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1889	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1921	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1923	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1929	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1931	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1941	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#1945	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#2236	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#2238	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#2239	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#2241	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#2242	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#2244	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#24802	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#24804	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#24805	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#24807	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#24813	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#24814	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#24816	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#24822	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#24823	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#24825	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#24830	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#24832	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#24834	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#24835	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#24838	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#24840	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#24841	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#24842	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#24848	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#24850	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#24852	4	radio-settings-2026-12-17
 HP785	Common/UI Setting/Conventional#4503	3	cps-settings-2026-12-17c
-HP785	Common/UI Setting/Conventional#4509	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#7470	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#7471	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#7472	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#7473	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#7474	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#7475	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#7476	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#7477	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#7478	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#7479	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#7480	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#7481	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#7482	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#7483	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#7484	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#7485	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/Conventional#7486	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#17302	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#17304	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#17306	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#17450	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#17452	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#17454	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#17456	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#17458	3	cps-settings-2026-12-17c
-HP785	Common/UI Setting/UI Setting#17474	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#17476	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#17478	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#17484	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#17486	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#17488	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#17490	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#17495	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#17497	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#7402	3	cps-settings-2026-12-17c
-HP785	Common/UI Setting/UI Setting#7407	3	cps-settings-2026-12-17c
-HP785	Common/UI Setting/UI Setting#7409	3	cps-settings-2026-12-17c
-HP785	Common/UI Setting/UI Setting#7411	3	cps-settings-2026-12-17c
-HP785	Common/UI Setting/UI Setting#7413	3	cps-settings-2026-12-17c
-HP785	Common/UI Setting/UI Setting#7415	3	cps-settings-2026-12-17c
-HP785	Common/UI Setting/UI Setting#7417	3	cps-settings-2026-12-17c
-HP785	Common/UI Setting/UI Setting#7419	3	cps-settings-2026-12-17c
-HP785	Common/UI Setting/UI Setting#7421	3	cps-settings-2026-12-17c
-HP785	Common/UI Setting/UI Setting#7423	3	cps-settings-2026-12-17c
-HP785	Common/UI Setting/UI Setting#7425	3	cps-settings-2026-12-17c
-HP785	Common/UI Setting/UI Setting#7427	3	cps-settings-2026-12-17c
-HP785	Common/UI Setting/UI Setting#7429	3	cps-settings-2026-12-17c
-HP785	Common/UI Setting/UI Setting#7431	3	cps-settings-2026-12-17c
-HP785	Common/UI Setting/UI Setting#7448	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#7450	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#8042	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#8044	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#8046	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#8050	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#9133	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#9135	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#9137	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#9139	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#9141	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#9143	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#9145	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#9147	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#9149	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#9152	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#9163	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#9167	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#9195	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#9197	3	cps-settings-2026-12-17b
-HP785	Common/UI Setting/UI Setting#9199	3	cps-settings-2026-12-17b
+HP785	Common/UI Setting/Conventional#4509	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#7470	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#7471	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#7472	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#7473	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#7474	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#7475	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#7476	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#7477	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#7478	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#7479	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#7480	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#7481	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#7482	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#7483	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#7484	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#7485	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/Conventional#7486	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#17302	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#17304	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#17306	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#17450	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#17452	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#17454	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#17456	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#17458	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#17474	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#17476	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#17478	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#17484	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#17486	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#17488	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#17490	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#17495	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#17497	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#7402	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#7407	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#7409	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#7411	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#7413	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#7415	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#7417	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#7419	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#7421	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#7423	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#7425	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#7427	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#7429	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#7431	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#7448	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#7450	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#8042	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#8044	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#8046	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#8050	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#9133	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#9135	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#9137	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#9139	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#9141	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#9143	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#9145	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#9147	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#9149	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#9152	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#9163	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#9167	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#9195	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#9197	4	radio-settings-2026-12-17
+HP785	Common/UI Setting/UI Setting#9199	4	radio-settings-2026-12-17
 HP785	Conventional/Digital Common/Basic#16902	3	cps-settings-2026-12-17b
 HP785	Conventional/Digital Common/Basic#16904	3	cps-settings-2026-12-17b
 HP785	Conventional/Digital Common/Basic#16906	3	cps-settings-2026-12-17b
@@ -871,10 +897,36 @@ HP785	Conventional/General Setting/Accessories#5689	3	cps-settings-2026-12-17b
 HP785	Conventional/General Setting/Accessories#5691	3	cps-settings-2026-12-17b
 HP785	Conventional/General Setting/Accessories#5693	3	cps-settings-2026-12-17b
 HP785	Conventional/General Setting/Accessories#5719	3	cps-settings-2026-12-17c
-HP785	Conventional/General Setting/Buttons#1443	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Buttons#1445	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Buttons#1447	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Buttons#1449	3	cps-settings-2026-12-17b
+HP785	Conventional/General Setting/Buttons#1403	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1405	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1407	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1409	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1411	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1413	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1415	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1417	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1419	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1421	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1423	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1425	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1427	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1429	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1431	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1433	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1435	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1437	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1439	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1441	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1443	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1445	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1447	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1449	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1456	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1458	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1460	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1462	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1464	3	cps-settings-2026-12-18k
+HP785	Conventional/General Setting/Buttons#1466	3	cps-settings-2026-12-18k
 HP785	Conventional/General Setting/Buttons#1468	3	cps-settings-2026-12-17b
 HP785	Conventional/General Setting/Buttons#1472	3	cps-settings-2026-12-17b
 HP785	Conventional/General Setting/Buttons#1474	3	cps-settings-2026-12-17b
@@ -895,118 +947,118 @@ HP785	Conventional/General Setting/Buttons#24910	3	cps-settings-2026-12-17b
 HP785	Conventional/General Setting/Buttons#24930	3	cps-settings-2026-12-17b
 HP785	Conventional/General Setting/Buttons#24932	3	cps-settings-2026-12-17b
 HP785	Conventional/General Setting/Buttons#24934	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21000	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21001	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21002	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21003	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21004	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21005	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21006	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21007	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21008	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21010	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21011	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21012	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21013	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21014	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21015	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21016	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21017	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21018	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21021	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21022	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21023	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21024	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21025	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21028	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21029	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21030	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21033	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21034	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21035	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21044	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21045	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21047	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21048	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21049	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21050	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21051	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21053	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21054	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21055	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21056	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21057	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21058	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21059	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21060	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21061	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21062	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21063	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21130	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21134	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21136	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21138	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21140	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21151	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21153	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21157	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21159	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21163	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21165	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21167	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21173	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21181	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21185	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21187	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21189	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21191	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21193	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21197	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21199	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21201	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21203	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21205	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21207	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21215	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21222	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21224	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21226	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21233	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21263	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21265	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21267	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21271	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21300	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21301	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21313	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21315	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21317	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21349	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21365	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21372	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21377	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21387	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21393	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21396	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21398	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21400	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21402	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21404	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21406	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21408	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21410	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21412	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21414	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21416	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21423	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21424	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21426	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21431	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21437	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21441	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21443	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21445	3	cps-settings-2026-12-17b
-HP785	Conventional/General Setting/Menu#21447	3	cps-settings-2026-12-17b
+HP785	Conventional/General Setting/Menu#21000	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21001	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21002	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21003	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21004	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21005	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21006	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21007	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21008	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21010	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21011	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21012	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21013	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21014	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21015	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21016	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21017	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21018	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21021	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21022	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21023	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21024	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21025	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21028	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21029	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21030	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21033	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21034	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21035	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21044	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21045	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21047	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21048	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21049	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21050	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21051	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21053	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21054	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21055	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21056	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21057	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21058	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21059	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21060	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21061	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21062	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21063	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21130	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21134	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21136	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21138	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21140	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21151	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21153	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21157	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21159	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21163	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21165	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21167	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21173	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21181	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21185	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21187	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21189	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21191	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21193	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21197	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21199	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21201	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21203	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21205	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21207	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21215	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21222	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21224	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21226	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21233	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21263	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21265	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21267	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21271	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21300	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21301	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21313	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21315	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21317	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21349	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21365	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21372	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21377	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21387	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21393	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21396	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21398	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21400	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21402	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21404	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21406	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21408	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21410	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21412	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21414	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21416	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21423	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21424	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21426	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21431	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21437	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21441	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21443	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21445	4	radio-settings-2026-12-17
+HP785	Conventional/General Setting/Menu#21447	4	radio-settings-2026-12-17
 HP785	Conventional/General Setting/Network#23083	3	cps-settings-2026-12-17b
 HP785	Conventional/General Setting/Network#6209	3	cps-settings-2026-12-17b
 HP785	Conventional/General Setting/Network#6252	3	cps-settings-2026-12-17b

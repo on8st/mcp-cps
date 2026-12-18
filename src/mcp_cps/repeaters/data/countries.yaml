@@ -1,0 +1,49 @@
+# Countries known to the repeater import. Format knowledge only: no repeater data.
+# Override or add a country in your own folder: <repeaters dir>/countries.yaml, same shape (see docs/repeaters.md).
+#
+#   name         the English name the directories use (RadioID, OpenRepeater, RepeaterBook rest-of-world)
+#   names        other spellings seen in free-text place fields
+#   mcc          DMR country codes (the first digits of a repeater's DMR ID)
+#   national_tg  the talkgroup used for TS1 when a repeater lists none (Brandmeister practice; check locally)
+#   bm_masters   Brandmeister master ids; left out = asked from the Brandmeister API (/v2/master)
+#   bbox         [lat_min, lon_min, lat_max, lon_max], rough: used only to pre-filter world-wide lists
+#   sources      the default sources for this country (sources with a key are added when the key is set)
+#   areas        a region file (polygons) for zones per region; without one, zones go per ring or locator square
+#   repeaterbook north_america for the North American export endpoint
+
+default_sources: [brandmeister, radioid, hearham]
+
+countries:
+  BE: {name: Belgium, names: [Belgie, Belgique, Belgien], mcc: ["206"], national_tg: 206, bm_masters: [2061],
+       bbox: [49.4, 2.5, 51.6, 6.5], sources: [brandmeister, on0], areas: be_provinces.json}
+  NL: {name: Netherlands, names: [Nederland, The Netherlands, Holland], mcc: ["204"], national_tg: 204,
+       bbox: [50.7, 3.3, 53.7, 7.3]}
+  LU: {name: Luxembourg, names: [Luxemburg], mcc: ["270"], national_tg: 270, bbox: [49.4, 5.7, 50.2, 6.6]}
+  DE: {name: Germany, names: [Deutschland], mcc: ["262", "263"], national_tg: 262, bbox: [47.2, 5.8, 55.1, 15.1]}
+  FR: {name: France, mcc: ["208"], national_tg: 208, bbox: [41.3, -5.2, 51.1, 9.6]}
+  GB: {name: United Kingdom, names: [UK, England, Scotland, Wales, Northern Ireland, Great Britain], mcc: ["234", "235"],
+       national_tg: 235, bbox: [49.8, -8.7, 60.9, 1.8], sources: [brandmeister, rsgb]}
+  IE: {name: Ireland, names: [Eire], mcc: ["272"], national_tg: 272, bbox: [51.4, -10.6, 55.4, -5.9]}
+  ES: {name: Spain, names: [Espana], mcc: ["214"], national_tg: 214, bbox: [35.9, -9.4, 43.8, 4.4]}
+  PT: {name: Portugal, mcc: ["268"], national_tg: 268, bbox: [36.9, -9.6, 42.2, -6.1]}
+  IT: {name: Italy, names: [Italia], mcc: ["222"], national_tg: 222, bbox: [36.6, 6.6, 47.1, 18.6]}
+  CH: {name: Switzerland, names: [Schweiz, Suisse, Svizzera], mcc: ["228"], national_tg: 228, bbox: [45.8, 5.9, 47.9, 10.5]}
+  AT: {name: Austria, names: [Osterreich], mcc: ["232"], national_tg: 232, bbox: [46.3, 9.5, 49.1, 17.2]}
+  PL: {name: Poland, names: [Polska], mcc: ["260"], national_tg: 260, bbox: [49.0, 14.1, 54.9, 24.2]}
+  CZ: {name: Czech Republic, names: [Czechia], mcc: ["230"], national_tg: 230, bbox: [48.5, 12.0, 51.1, 18.9]}
+  SK: {name: Slovakia, mcc: ["231"], national_tg: 231, bbox: [47.7, 16.8, 49.6, 22.6]}
+  HU: {name: Hungary, mcc: ["216"], national_tg: 216, bbox: [45.7, 16.1, 48.6, 22.9]}
+  SI: {name: Slovenia, mcc: ["293"], national_tg: 293, bbox: [45.4, 13.4, 46.9, 16.6]}
+  HR: {name: Croatia, mcc: ["219"], national_tg: 219, bbox: [42.4, 13.5, 46.6, 19.5]}
+  GR: {name: Greece, mcc: ["202"], national_tg: 202, bbox: [34.8, 19.4, 41.8, 29.7]}
+  DK: {name: Denmark, mcc: ["238"], national_tg: 238, bbox: [54.5, 8.0, 57.8, 15.2]}
+  SE: {name: Sweden, mcc: ["240"], national_tg: 240, bbox: [55.3, 11.0, 69.1, 24.2]}
+  "NO": {name: Norway, mcc: ["242"], national_tg: 242, bbox: [57.9, 4.6, 71.2, 31.1]}
+  FI: {name: Finland, mcc: ["244"], national_tg: 244, bbox: [59.7, 20.5, 70.1, 31.6]}
+  US: {name: United States, names: [USA], mcc: ["310", "311", "312", "313", "314", "315", "316"], national_tg: 3100,
+       bbox: [24.4, -125.0, 49.4, -66.9], repeaterbook: north_america}
+  CA: {name: Canada, mcc: ["302"], national_tg: 302, bbox: [41.7, -141.0, 83.1, -52.6], repeaterbook: north_america}
+  AU: {name: Australia, mcc: ["505"], national_tg: 505, bbox: [-43.7, 113.1, -10.6, 153.7]}
+  NZ: {name: New Zealand, mcc: ["530"], national_tg: 530, bbox: [-47.3, 166.4, -34.4, 178.6]}
+  BR: {name: Brazil, names: [Brasil], mcc: ["724"], national_tg: 724, bbox: [-33.8, -74.0, 5.3, -34.8]}
+  JP: {name: Japan, mcc: ["440", "441"], national_tg: 440, bbox: [24.0, 122.9, 45.6, 146.0]}

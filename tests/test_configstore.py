@@ -306,3 +306,38 @@ def test_dashboard_program_flow_on_the_fake_radio(env, tmp_path):  # noqa: F811
         assert "Written and verified." in done and "read-back-verify" in done
     finally:
         dashboard.stop()
+
+
+def test_build_roam_lists_group_same_talkgroup(tmp_path):
+    from mcp_cps import build as B
+    s = _store(tmp_path)
+    s.upsert_contact("talkgroups", {"name": "TG 99", "call_type": "group", "dmr_id": 99})
+    for n, ts in (("RPT A", 1), ("RPT B", 1), ("RPT C", 2), ("RPT D", 1)):
+        s.upsert_channel("rpt", {"name": n, "mode": "dmr", "rx_hz": 439000000, "tx_hz": 431400000,
+                                 "tx_contact": "TG 99", "timeslot": ts, "tags": ["rpt"]})
+    s.save("templates", "t", {"channels": {"include": [{"tags": ["rpt"]}]}, "roam_lists": [
+        {"name": "Roam TG99", "members": {"file": "rpt", "tx_contact": "TG 99", "timeslot": 1}, "rssi_threshold_dbm": -105},
+        {"name": "Again", "members": ["RPT A", "RPT B"]},          # already roaming: a channel joins one list only
+        {"name": "Alone", "members": {"timeslot": 2}}]})
+    s.save("devices", "r", {"model": "HP785", "templates": ["t"]})
+    plan, rep = B.build(s, "r")
+    assert plan["roam_lists"] == [{"name": "Roam TG99", "rssi_threshold_dbm": -105,
+                                   "members": ["<selected>", "digital:RPT A", "digital:RPT B", "digital:RPT D"]}]
+    why = {r["name"]: r["why"] for r in rep["left_out"] if r["what"] == "roam list"}
+    assert "nothing to roam to" in why["Again"] and "nothing to roam to" in why["Alone"]
+    assert "Roam TG99" not in why and rep["counts"]["roam_lists"] == 1
+
+
+def test_channel_modes_dstar_ysf_and_hytera_leaves_them_out(tmp_path):
+    from mcp_cps import build as B
+    s = _store(tmp_path)
+    s.upsert_channel("dig", {"name": "RPT DV", "mode": "dstar", "rx_hz": 439500000, "tx_hz": 431900000, "tags": ["x"]})
+    s.upsert_channel("dig", {"name": "RPT YSF", "mode": "ysf", "rx_hz": 439250000, "tx_hz": 431650000, "dg_id": 4, "tags": ["x"]})
+    with pytest.raises(ConfigError, match="dg_id"):
+        s.upsert_channel("dig", {"name": "Bad", "mode": "ysf", "rx_hz": 439250000, "tx_hz": 431650000, "dg_id": 200})
+    assert {c["name"]: c.get("dg_id") for c in s.channels()} == {"RPT DV": None, "RPT YSF": 4}
+    s.save("templates", "t", {"channels": {"include": [{"tags": ["x"]}]}})
+    s.save("devices", "r", {"model": "HP785", "templates": ["t"]})
+    plan, rep = B.build(s, "r")
+    assert plan["digital_channels"] == [] and plan["analog_channels"] == []
+    assert {r["name"] for r in rep["left_out"] if "not on the HP785" in r["why"]} == {"RPT DV", "RPT YSF"}

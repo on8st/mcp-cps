@@ -2,7 +2,8 @@
 
 An overview per kind of information: from which source it comes, how it is checked, and how far it is for each
 model. Per field details: the field catalogue (`src/hytera_sdk/fields_conventional.tsv`) and the
-[support matrix](support-matrix.md). Status levels 0-4 and the evidence behind them: `CONTRIBUTING.md`.
+[support matrix](support-matrix.md). Status levels 0-4 and the evidence behind them: `CONTRIBUTING.md`. How this
+knowledge was obtained, step by step: [methodology-hytera.md](methodology-hytera.md).
 
 State: 2026-12-16. Labels: V verified, H hypothesis.
 

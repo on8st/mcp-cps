@@ -53,32 +53,46 @@ def get_support_matrix(model: str | None = None) -> dict:
 
 @mcp.tool()
 def find_repeaters(near: str, radius_km: float = 30, modes: str = "DMR,FM", max_age_days: float = 30,
-                   radio: str = "portable") -> dict:
+                   radio: str = "portable", country: str = "", sources: str = "") -> dict:
     """Live lookup of repeaters around a place (Maidenhead locator like 'JO20ex', or 'lat,lon').
-    DMR from Brandmeister (colour code, last seen, static talkgroups; silent repeaters dropped after
-    max_age_days), FM from the ON0 register (Belgium). Includes distance and an estimated range.
-    Stores nothing and touches no radio."""
+    country: ISO code(s) like 'BE' or 'BE,NL' (default BE). sources: names, comma-separated (default: the
+    country's list, e.g. Brandmeister + ON0 for Belgium, Brandmeister + RSGB for the UK, Brandmeister + RadioID
+    + HearHam elsewhere; plus OpenRepeater / RepeaterBook when the user set their key; plus the user's own
+    sources). The same repeater from several sources is merged. Includes distance and an estimated range.
+    See list_repeater_sources. Stores nothing and touches no radio."""
     from mcp_cps.repeaters import api
     return api.find(near, radius_km, tuple(m.strip().upper() for m in modes.split(",")), max_age_days=max_age_days,
-                    radio=radio)
+                    radio=radio, country=country or None, sources_spec=sources or None)
+
+
+@mcp.tool()
+def list_repeater_sources(country: str = "") -> dict:
+    """The repeater sources (built-in and the user's own), their coverage, priority, credit and terms, whether
+    a needed key is set, and the known countries. No network."""
+    from mcp_cps.repeaters import api
+    return api.describe(country or None)
 
 
 @mcp.tool()
 def import_repeaters(device_id: str, out_path: str, rule: str = "coverage", radio: str = "portable",
                      margin_km: float = 0.0, border_km: float = 25.0, modes: str = "DMR,FM",
-                     max_age_days: float = 30, overwrite: bool = False) -> dict:
-    """Build a profile YAML with repeater channels and one zone per Belgian province, for this device:
-    its band, free capacity and existing channels (matched on frequency, never duplicated) are taken into
-    account. rule 'coverage': a repeater also joins neighbouring provinces its estimated range reaches;
-    rule 'border': every repeater within border_km of the province. out_path must be in the user's own
-    folder (not the mcp-cps checkout). Writes no radio: next step is stage_from_file(device_id, out_path)."""
+                     max_age_days: float = 30, overwrite: bool = False, country: str = "", sources: str = "",
+                     zones: str = "", near: str = "") -> dict:
+    """Build a profile YAML with repeater channels and one zone per area, for this device: its band, free
+    capacity and existing channels (matched on frequency, never duplicated) are taken into account.
+    country / sources: as find_repeaters. zones: 'regions' (Belgian provinces; a country needs a region file),
+    'rings' (distance rings around near), 'locator' (one zone per Maidenhead square), 'single'; default regions
+    when available, else rings when near is given, else locator. rule 'coverage': a repeater also joins
+    neighbouring areas its estimated range reaches; rule 'border': every repeater within border_km of the area.
+    out_path must be in the user's own folder (not the mcp-cps checkout). Writes no radio: next step is
+    stage_from_file(device_id, out_path)."""
     from mcp_cps.repeaters import api
-    from mcp_cps.repeaters.plan import build_plan
     cp = svc().codeplug(device_id)
     b = cp.band_limits()
-    reps, skipped = api.collect(tuple(m.strip().upper() for m in modes.split(",")), max_age_days=max_age_days)
-    plan = build_plan(reps, cp.to_dict(), (b[0], b[1]) if b else None, rule=rule, radio=radio, margin_km=margin_km,
-                      border_km=border_km, zones_capacity=cp.capabilities()["zones"]["capacity"], skipped=skipped)
+    plan = api.plan(tuple(m.strip().upper() for m in modes.split(",")), country or None, sources or None,
+                    zones or None, near or None, max_age_days, existing=cp.to_dict(),
+                    band_hz=(b[0], b[1]) if b else None, rule=rule, radio=radio, margin_km=margin_km,
+                    border_km=border_km, zones_capacity=cp.capabilities()["zones"]["capacity"])
     out = api.write_profile(plan, out_path, overwrite=overwrite)
     return {"profile": str(out), "report": plan["report"], "meta": plan["meta"],
             "next": f"stage_from_file('{device_id}', '{out}') then show the diff and ask for approval"}
@@ -132,6 +146,13 @@ def list_contacts(device_id: str) -> list[dict]:
 def list_zones(device_id: str) -> list[dict]:
     """Zones with their member channels (and scan lists under 'scan_lists' via export)."""
     return svc().codeplug(device_id).to_dict()["zones"]
+
+
+@mcp.tool()
+def list_roam_lists(device_id: str) -> list[dict]:
+    """Roam lists (conventional roaming): RSSI threshold, offset, interval, flags and member channels. Confirmed by the
+    vendor CPS (2026-12-18); a build writes them (members get IP Site Connect and Auto Start Roam)."""
+    return svc().codeplug(device_id).to_dict()["roam_lists"]
 
 
 @mcp.tool()

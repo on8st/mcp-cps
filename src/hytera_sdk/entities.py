@@ -176,6 +176,7 @@ class DigitalChannel(Channel):
     tx_contact: int | None = None  # contact SLOT (0-based; raw-1) - Codeplug maps slot <-> entry
     rx_group: int = 0  # raw u16 at +52 (index semantics unverified)
     scan_list: int | None = None  # 0-based list position; stored +56 = position+1, active iff +58 bit4 SET (V: 8d scanroam + 12-14 files re-read)
+    roam_list: int | None = None  # 0-based roam list position; +56 = position+1 with +58 bit5 (V: CPS-PC roam check 2026-12-18); read only
     repeater: bool = True
     tot_s: int = 60               # +45 u8 x 5 s, 0 = infinite (V: oracle v4)
     tot_pre_alert_s: int = 0      # +46 u8 seconds (V: oracle v4)
@@ -199,7 +200,7 @@ class DigitalChannel(Channel):
                      "auto_start_scan": (57, 0x01), "vox": (58, 0x40)}
 
     FIELDS = {**Channel.COMMON, "colour_code": "+49 bits0-3", "tx_contact": "+50 u16 (contact slot+1, 0=none; slot, not list position: verified E4)",
-              "rx_group": "+52 u16", "scan_list": "+56 u8 1-based list (0 = none); +58 bit4 set = list active, clear = none (bit5 no effect)",
+              "rx_group": "+52 u16", "scan_list": "+56 u8 1-based list (0 = none); +58 bit4 = scan list, bit5 = roam list (exclusive; V roam check 2026-12-18)",
               "repeater": "+57 bit6 and +59", "timeslot": "+58 bits0-1 (0 TS1, 1 TS2, 2 pseudo-trunk)",
               "tot_s": "+45 u8 x 5 s (0 = infinite)", "tot_pre_alert_s": "+46 u8 s",
               "rssi_threshold_dbm": "+74 u8, -value dBm", "tx_admit": "+44 u8 (0 Always Allow, 1 Channel Free, 2 Color Code Free)", "talk_around": "+57 bit1",
@@ -218,9 +219,10 @@ class DigitalChannel(Channel):
         # V (2026-12-15, live form + re-read of the 12-14 CPS edits): the CPS shows the first list for
         # +56 = 1 with +58 bit4 set, and None for bit4 clear or +56 = 0. The 12-14 note had it inverted.
         slrl = b[56] - 1 if (b[58] & 0x10) and b[56] else None
+        rl = b[56] - 1 if (b[58] & 0x20) and b[56] else None
         return cls(raw=bytes(b), **c, colour_code=b[49] & 0x0F, timeslot=TIMESLOTS.get(b[58] & 0x03, b[58] & 0x03),
                    tx_contact=tc - 1 if tc else None, rx_group=struct.unpack_from("<H", b, 52)[0],
-                   scan_list=slrl, repeater=bool(b[59]), tot_s=tot_decode(b[45]), tot_pre_alert_s=b[46],
+                   scan_list=slrl, roam_list=rl, repeater=bool(b[59]), tot_s=tot_decode(b[45]), tot_pre_alert_s=b[46],
                    rssi_threshold_dbm=-b[74], tx_admit=enum_decode(b[44], ADMIT_D_V, ADMIT_D_H), talk_around=bool(b[57] & 0x02),
                    tot_rekey_s=b[47], tot_reset_s=b[48],
                    **{f: bool(b[o] & m) for f, (o, m) in cls.DIGITAL_FLAGS.items()},
@@ -243,9 +245,14 @@ class DigitalChannel(Channel):
         b[58] = (b[58] & 0xFC) | ts
         # scan list (V): +56 = position + 1 (0 = none), +58 bit4 = active; written only when it changes,
         # as the CPS does (None: +56 = 0, bit4 clear; the 12-14 CPS edit '003' saved exactly that)
+        if self.roam_list != stored.roam_list:
+            raise ValueError("roam lists are read only for now")
         if self.scan_list != stored.scan_list:
+            if self.scan_list is not None and stored.roam_list is not None:
+                raise ValueError("this channel has a roam list; a channel holds a scan list or a roam list, not both")
             if self.scan_list is None:
-                b[56] = 0
+                if stored.roam_list is None:          # +56 also holds a roam list: leave it
+                    b[56] = 0
                 b[58] &= ~0x10 & 0xFF
             else:
                 if not 0 <= self.scan_list <= 0xFE:
@@ -545,6 +552,103 @@ class Zone:
 
 
 ScanList = Zone  # name at +0; other fields unverified
+
+# Roaming (decoded, status 2: read only). Layout as in HYRPS codeplug/roam (mod.rs, list.rs) and seen in an HP785
+# image made by the CPS: record 0x07A holds the lists (40 B), record 0x079 their channels.
+ROAM_LISTS = 0x07A
+ROAM_MEMBERS = 0x079
+
+
+@dataclass
+class RoamList:
+    """0x07A element (40 B): name +0 (16 UTF-16 units) | RSSI threshold +32 (u8, -dBm) | +33..35 zero |
+    flags +36 (bit0 Off Hook Suspends, hidden in the CPS and kept; bit1 Active Site Roam, bit2 Return To Selected CH, bit3 Follow All Master Site Config, bit4 Roaming stay) |
+    RSSI offset +37 (dB) | interval +38 (s) | +39 zero."""
+    raw: bytes = field(repr=False)
+    name: str
+    rssi_threshold_dbm: int
+    rssi_offset_db: int
+    interval_s: int
+    active_site_roam: bool
+    return_to_selected_ch: bool
+    follow_all_master_site_config: bool
+    roaming_stay: bool
+
+    @classmethod
+    def decode(cls, b: bytes) -> "RoamList":
+        f = b[36]
+        return cls(raw=bytes(b), name=get_name(b), rssi_threshold_dbm=-b[32], rssi_offset_db=b[37], interval_s=b[38],
+                   active_site_roam=bool(f & 0x02), return_to_selected_ch=bool(f & 0x04),
+                   follow_all_master_site_config=bool(f & 0x08), roaming_stay=bool(f & 0x10))
+
+    def encode(self) -> bytes:
+        b = bytearray(self.raw)
+        put_name(b, self.name)
+        if not 0 <= -self.rssi_threshold_dbm <= 255:
+            raise ValueError("rssi_threshold_dbm must be between -255 and 0")
+        b[32] = -self.rssi_threshold_dbm
+        f = b[36] & ~0x1E
+        f |= (0x02 * self.active_site_roam) | (0x04 * self.return_to_selected_ch) | \
+             (0x08 * self.follow_all_master_site_config) | (0x10 * self.roaming_stay)
+        b[36], b[37], b[38] = f, self.rssi_offset_db, self.interval_s
+        return bytes(b)
+
+
+@dataclass
+class RoamMembers:
+    """0x079 element: u16 unk | u16 cap | u16 n | u32 data_sz (0x40) | u32 map_off | data: n x u16 | cap x (u16 slot, u32 off).
+    A pointer is a digital channel's position + 1; 0xFFFF is <Selected> (always first). members: None = <Selected>,
+    else the digital channel's 0-based position."""
+    raw: bytes = field(repr=False)
+    members: list
+
+    @classmethod
+    def decode(cls, b: bytes) -> "RoamMembers":
+        _u, cap, n, dsz, _mo = struct.unpack_from("<HHHII", b, 0)
+        out = []
+        for i in range(n):
+            _slot, off = struct.unpack_from("<HI", b, 14 + dsz + 6 * i)
+            v = struct.unpack_from("<H", b, 14 + off)[0]
+            out.append(None if v == 0xFFFF else v - 1)
+        return cls(raw=bytes(b), members=out)
+
+    def encode(self) -> bytes:
+        """As the CPS saves it (V: CPS-PC roam check 2026-12-18): n pointers from +14, map entry i = (i, 2*i),
+        count at +4; unused bytes kept. <Selected> must come first."""
+        b = bytearray(self.raw)
+        _u, cap, _n, dsz, _mo = struct.unpack_from("<HHHII", b, 0)
+        if len(self.members) > cap:
+            raise ValueError(f"a roam list holds at most {cap} entries (<Selected> + {cap - 1})")
+        if not self.members or self.members[0] is not None or None in self.members[1:]:
+            raise ValueError("a roam list starts with <Selected>, once")
+        for i, m in enumerate(self.members):
+            if m is not None and not 0 <= m < 0xFFFE:
+                raise ValueError("roam member out of range")
+            struct.pack_into("<H", b, 14 + 2 * i, 0xFFFF if m is None else m + 1)
+            struct.pack_into("<HI", b, 14 + dsz + 6 * i, i, 2 * i)
+        struct.pack_into("<H", b, 4, len(self.members))
+        return bytes(b)
+
+
+ROAM_FLAGS = {"ip_site_connect": (57, 0x20), "auto_start_roam": (58, 0x04)}   # V: CPS-PC roam check 2026-12-18
+
+
+def set_channel_roam(raw: bytes, roam_list: int | None, auto_start: bool = True) -> bytes:
+    """A digital channel's roam list (0-based position, None = none) as the CPS writes it: +56 = position + 1,
+    +58 bit5 set and bit4 (scan) clear, +58 bit2 = Auto Start Roam, and +57 bit5 IP Site Connect on (the CPS offers a
+    channel to a roam list only with it on). None clears +56 and bits 5 and 2 of +58; IP Site Connect is left as is."""
+    b = bytearray(raw)
+    if roam_list is None:
+        if b[58] & 0x20:
+            b[56] = 0
+            b[58] &= ~0x24 & 0xFF
+        return bytes(b)
+    if not 0 <= roam_list <= 0xFE:
+        raise ValueError("roam list index out of range")
+    b[56] = roam_list + 1
+    b[58] = (b[58] & ~0x34 & 0xFF) | 0x20 | (0x04 if auto_start else 0)
+    b[57] |= 0x20
+    return bytes(b)
 
 
 def with_changes(obj, **kw):

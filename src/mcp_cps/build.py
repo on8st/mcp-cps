@@ -30,7 +30,7 @@ def _merge(base: dict, top: dict) -> dict:
         a = (base.get("channels") or {}).get(k) or []
         b = (top.get("channels") or {}).get(k) or []
         out.setdefault("channels", {})[k] = a + b
-    for k in ("zones", "scan_lists"):
+    for k in ("zones", "scan_lists", "roam_lists"):
         named = {z["name"]: z for z in base.get(k) or []}
         for z in top.get(k) or []:
             named[z["name"]] = z
@@ -58,15 +58,20 @@ def resolve(store: ConfigStore, name: str, _seen: tuple = ()) -> dict:
 
 
 def _match(ch: dict, rule: dict) -> bool:
+    """Every key the rule gives must hold (e.g. name + file: that channel from that file only)."""
+    tests = []
     if "name" in rule:
-        return ch["name"] == rule["name"]
+        tests.append(ch["name"] == rule["name"])
     if "file" in rule:
-        return ch.get("file") == rule["file"]
+        tests.append(ch.get("file") == rule["file"])
     if "tags" in rule:
-        return bool(set(rule["tags"]) & set(ch.get("tags") or []))
+        tests.append(bool(set(rule["tags"]) & set(ch.get("tags") or [])))
     if "mode" in rule:
-        return ch.get("mode") == rule["mode"]
-    return False
+        tests.append(ch.get("mode") == rule["mode"])
+    for k in ("tx_contact", "timeslot"):          # e.g. roam lists: the same talkgroup on the same slot
+        if k in rule:
+            tests.append(ch.get(k) == rule[k])
+    return bool(tests) and all(tests)
 
 
 def select_channels(store: ConfigStore, tpl: dict) -> list[dict]:
@@ -208,6 +213,9 @@ def build(store: ConfigStore, device: str, caps: dict | None = None) -> tuple[di
         chans = keep
     dig = [c for c in chans if c["mode"] == "dmr"]
     ana = [c for c in chans if c["mode"] == "fm"]
+    for c in chans:
+        if c["mode"] not in ("dmr", "fm"):
+            report["left_out"].append({"what": "channel", "name": c["name"], "why": f"mode {c['mode']} not on the {model}"})
     for kind, lst in (("digital_channels", dig), ("analog_channels", ana)):
         cap = ((caps or {}).get(kind) or {}).get("capacity")
         if cap is not None and len(lst) > cap:
@@ -247,9 +255,38 @@ def build(store: ConfigStore, device: str, caps: dict | None = None) -> tuple[di
             report["left_out"].append({"what": "scan list", "name": s["name"], "why": f"scan lists full ({scap})"})
         scans = scans[:scap]
     own = {k: v for k, v in (tpl.get("own_scan_list") or {}).items() if v in {s["name"] for s in scans}}
+    # roam lists: digital channels only, <Selected> first, at most 31 more (record 0x079 holds 32 pointers). A channel
+    # carries one scan/roam list, so it joins only the first roam list that selects it, and its roam list replaces its
+    # own scan list. Members get IP Site Connect on (the CPS offers a channel to a roam list only with it on) and,
+    # unless auto_start_roam is false, Auto Start Roam (V: CPS-PC roam check 2026-12-18).
+    roams, in_roam = [], set()
+    ROAM_KEYS = ("rssi_threshold_dbm", "rssi_offset_db", "interval_s", "active_site_roam", "return_to_selected_ch",
+                 "follow_all_master_site_config", "roaming_stay", "auto_start_roam")
+    for r in tpl.get("roam_lists") or []:
+        spec = r.get("members")
+        if isinstance(spec, dict) and spec.get("file"):
+            # match in the member file itself: a channel of the same name from another template (for example
+            # ON0XA-1 with a differently named contact) is the same repeater and stays a member
+            want = {c["name"] for c in store.channels() if _match(c, spec)}
+            spec = [c["name"] for c in dig if c["name"] in want]
+        first = [n for n in r.get("first") or [] if f"digital:{n}" in ref.values()]
+        if first:                                  # named channels go first, in the order given
+            spec = first + [n for n in (spec if isinstance(spec, list) else [c["name"] for c in dig if _match(c, spec)])
+                            if n not in first]
+        m = [x for x in members(spec) if x.startswith("digital:") and x not in in_roam]
+        if len(m) > 31:
+            for x in m[31:]:
+                report["left_out"].append({"what": "roam list member", "name": f"{r['name']}: {x.split(':', 1)[1]}",
+                                           "why": "a roam list holds <Selected> plus 31 channels"})
+            m = m[:31]
+        if len(m) < 2:
+            report["left_out"].append({"what": "roam list", "name": r["name"], "why": "fewer than two channels: nothing to roam to"})
+            continue
+        in_roam.update(m)
+        roams.append({"name": r["name"], **{k: r[k] for k in ROAM_KEYS if k in r}, "members": ["<selected>", *m]})
 
     def chan(c):
-        e = {k: v for k, v in c.items() if k not in ("file", "mode", "tags", "edited")}
+        e = {k: v for k, v in c.items() if k not in ("file", "mode", "tags", "edited", "comment")}   # comment: the owner's note, not a radio field
         if c["name"] in own:
             e["scan_list"] = own[c["name"]]
         return e
@@ -277,9 +314,9 @@ def build(store: ConfigStore, device: str, caps: dict | None = None) -> tuple[di
     general = {k: dev[k] for k in ("radio_name", "radio_id") if dev.get(k) not in (None, "")}
     plan = {"model": model, "general": general, "contacts": contacts,
             "digital_channels": [chan(c) for c in dig], "analog_channels": [chan(c) for c in ana],
-            "zones": zones, "scan_lists": scans, "settings": settings}
+            "zones": zones, "scan_lists": scans, "roam_lists": roams, "settings": settings}
     report["counts"] = {"contacts": len(contacts), "digital_channels": len(dig), "analog_channels": len(ana),
-                        "zones": len(zones), "scan_lists": len(scans), "settings": len(settings),
+                        "zones": len(zones), "scan_lists": len(scans), "roam_lists": len(roams), "settings": len(settings),
                         "left_out": len(report["left_out"])}
     return plan, report
 
@@ -290,7 +327,7 @@ def report_md(report: dict) -> str:
              f"Generated {report['generated']} from templates: {', '.join(report['templates']) or '(none)'}.",
              "" if report["checked"] else "Band and capacities NOT checked: read the radio first (no capabilities known).",
              "", f"- digital channels: {c['digital_channels']}, analog: {c['analog_channels']}, contacts: {c['contacts']}",
-             f"- zones: {c['zones']}, scan lists: {c['scan_lists']}, settings: {c['settings']}", ""]
+             f"- zones: {c['zones']}, scan lists: {c['scan_lists']}, roam lists: {c.get('roam_lists', 0)}, settings: {c['settings']}", ""]
     if report["left_out"]:
         lines += [f"## Left out ({len(report['left_out'])})", ""]
         lines += [f"- {r['what']} {r['name']}: {r['why']}" for r in report["left_out"]]

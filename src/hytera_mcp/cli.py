@@ -6,9 +6,12 @@
     mcp-cps drivers                       list supported vendors, families and models
     mcp-cps support [--format json|md] [--model M]   what works: operations and fields, 4 layers
     mcp-cps init-config DIR               create a private "my-radios" folder for your own configuration
-    mcp-cps repeaters find --near JO20xx [--radius 30] [--modes DMR,FM]   live: repeaters around a place
-    mcp-cps repeaters import --out FILE [--backup FILE] [--rule coverage|border] [--radio portable|mobile]
-                                          build a profile: channels + one zone per province (writes no radio)
+    mcp-cps repeaters find --near JO20xx [--radius 30] [--modes DMR,FM] [--country BE] [--sources a,b]
+                                          live: repeaters around a place
+    mcp-cps repeaters import --out FILE [--backup FILE] [--country BE] [--zones regions|rings|locator|single]
+                         [--near PLACE] [--rule coverage|border] [--radio portable|mobile]
+                                          build a profile: channels + one zone per area (writes no radio)
+    mcp-cps repeaters sources [--country C]   the sources and countries known, with their terms
     mcp-cps fingerprint FILE              structural fingerprint of a .packed backup or plain image
     mcp-cps fingerprint --usb             read the connected radio (read-only session) and fingerprint it
     mcp-cps backup [--out DIR]            read-only backup of the connected radio
@@ -61,11 +64,23 @@ def main(argv=None) -> int:
     rf = rsub.add_parser("find")
     rf.add_argument("--near", required=True, help="Maidenhead locator or lat,lon")
     rf.add_argument("--radius", type=float, default=30)
+    rs = rsub.add_parser("sources")
+    ri = rsub.add_parser("import")
+    for x in (rf, ri, rs):
+        x.add_argument("--country", help="ISO code(s) like BE or BE,NL, or a DMR country code (default BE)")
+        x.add_argument("--repeaters-dir", help="your own sources, countries and region files "
+                       "(default $MCP_CPS_REPEATERS or <data folder>/repeaters)")
+    for x in (rf, ri):
+        x.add_argument("--sources", help="source names, comma-separated (default: the country's list, "
+                       "plus sources whose key you set, plus your own)")
     for x in (rf,):
         x.add_argument("--modes", default="DMR,FM")
         x.add_argument("--max-age", type=float, default=30, help="drop DMR repeaters not seen for this many days")
         x.add_argument("--radio", choices=["portable", "mobile"], default="portable")
-    ri = rsub.add_parser("import")
+    ri.add_argument("--zones", choices=["regions", "rings", "locator", "single"],
+                    help="one zone per region, distance ring, locator square, or one zone "
+                         "(default: regions when the country has a region file, else rings with --near, else locator)")
+    ri.add_argument("--near", help="your place (locator or lat,lon), for --zones rings")
     ri.add_argument("--out", required=True, help="profile YAML in your own folder (e.g. ~/my-radios/profiles/repeaters-be.yaml)")
     ri.add_argument("--backup", help="your radio's backup: band limits and existing channels are taken into account")
     ri.add_argument("--rule", choices=["coverage", "border"], default="coverage")
@@ -113,10 +128,13 @@ def main(argv=None) -> int:
         return 0
     if a.cmd == "repeaters":
         from mcp_cps.repeaters import api
-        from mcp_cps.repeaters.plan import build_plan
+        if a.rcmd == "sources":
+            print(json.dumps(api.describe(a.country, a.repeaters_dir), indent=1, ensure_ascii=False))
+            return 0
         modes = tuple(m.strip().upper() for m in a.modes.split(","))
         if a.rcmd == "find":
-            print(json.dumps(api.find(a.near, a.radius, modes, max_age_days=a.max_age, radio=a.radio), indent=1, ensure_ascii=False))
+            print(json.dumps(api.find(a.near, a.radius, modes, max_age_days=a.max_age, radio=a.radio, country=a.country,
+                                      sources_spec=a.sources, user_dir=a.repeaters_dir), indent=1, ensure_ascii=False))
             return 0
         existing, band, kw = None, None, {}
         if a.backup:
@@ -128,9 +146,9 @@ def main(argv=None) -> int:
             kw["zones_capacity"] = caps["zones"]["capacity"]
             if "scan_lists" in caps:
                 kw["scan_lists_capacity"] = caps["scan_lists"]["capacity"]
-        reps, skipped = api.collect(modes, max_age_days=a.max_age)
-        plan = build_plan(reps, existing, band, rule=a.rule, radio=a.radio, margin_km=a.margin,
-                          border_km=a.border_km, skipped=skipped, **kw)
+        plan = api.plan(modes, a.country, a.sources, a.zones, a.near, a.max_age, user_dir=a.repeaters_dir,
+                        existing=existing, band_hz=band, rule=a.rule, radio=a.radio, margin_km=a.margin,
+                        border_km=a.border_km, **kw)
         out = api.write_profile(plan, a.out, overwrite=a.force)
         rep = plan["report"]
         if a.to_config:

@@ -38,6 +38,7 @@ class Field:
     table: dict = field(default_factory=dict, hash=False, compare=False)   # enum: label -> byte
     mask: int = 0                                                          # bit / bits
     inverted: bool = False                                                 # bit: checked when the bit is CLEAR
+    emask: int = 0         # enum sharing its byte with other fields: the bits it owns (0 = the whole byte)
 
     @property
     def key(self) -> str:
@@ -101,8 +102,44 @@ def validated() -> dict:
 def _all() -> tuple[Field, ...]:
     text = resources.files("hytera_sdk").joinpath(CATALOGUE).read_text(encoding="utf-8")
     lines = [l for l in text.splitlines() if not l.startswith("#")]
-    out = [_parse(r) for r in csv.DictReader(lines, delimiter="\t")]
-    return tuple(f for f in out if f)
+    out = [f for f in (_parse(r) for r in csv.DictReader(lines, delimiter="\t")) if f]
+    return tuple(_enum_masks(out))
+
+
+def _varying(f: Field) -> int:
+    """The bits in which an enum's values differ."""
+    vals, m = list(f.table.values()), 0
+    for v in vals[1:]:
+        m |= v ^ vals[0]
+    return m
+
+
+def _enum_masks(fs: list) -> list:
+    """An enum that shares its byte with other fields owns only the bits its values differ in, minus the bits the
+    other fields own (2026-12-17: writing the whole byte cleared neighbours, e.g. Backlight / On PTT Services)."""
+    from dataclasses import replace
+    by: dict = {}
+    for f in fs:
+        if f.length == 1:
+            by.setdefault((f.model, f.record, f.offset), []).append(f)
+    out = []
+    for f in fs:
+        if f.encoding == "enum" and f.length == 1 and len(f.table) > 1:
+            def alias(g):      # the same field under another control id: its values are a subset of ours, or ours of its
+                if g.encoding != "enum":
+                    return False
+                a, b = set(g.table.items()), set(f.table.items())
+                return a <= b or b <= a
+            others = [g for g in by.get((f.model, f.record, f.offset), []) if g is not f and not alias(g)]
+            if others:
+                taken = 0
+                for g in others:
+                    taken |= g.mask if g.encoding in ("bit", "bits") else (_varying(g) if g.encoding == "enum" else 0)
+                m = _varying(f) & ~taken & 0xFF
+                if m:
+                    f = replace(f, emask=m)
+        out.append(f)
+    return out
 
 
 def model_of(cp: Codeplug | None) -> str:
@@ -140,6 +177,9 @@ def read(cp: Codeplug, f: Field, entry: int | None = None):
     _rec, _i, data = _element(cp, f, entry)
     raw = data[f.offset:f.offset + f.length]
     if f.encoding == "enum" and f.length == 1:
+        if f.emask:
+            inv = {v & f.emask: k for k, v in f.table.items()}
+            return inv.get(raw[0] & f.emask, "0x%02X" % raw[0])
         inv = {v: k for k, v in f.table.items()}
         return inv.get(raw[0], "0x%02X" % raw[0])
     if f.encoding in ("bit", "bits") and f.mask:
@@ -174,7 +214,8 @@ def write(cp: Codeplug, f: Field, value, entry: int | None = None) -> None:
     if f.encoding == "enum":
         if value not in f.table:
             raise ValueError("%s: %r is not a value the CPS wrote; allowed: %s" % (f.key, value, sorted(f.table)))
-        b[f.offset] = f.table[value]
+        v = f.table[value]
+        b[f.offset] = (b[f.offset] & ~f.emask & 0xFF) | (v & f.emask) if f.emask else v
     else:
         if not isinstance(value, bool):
             raise ValueError("%s: a check box takes true or false" % f.key)

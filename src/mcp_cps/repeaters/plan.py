@@ -1,17 +1,18 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 on8st
-"""Turn repeaters into a profile: channels, contacts and one zone per province.
+"""Turn repeaters into a profile: channels, contacts and one zone per area (see areas.py: Belgian provinces by
+default; regions, distance rings, locator squares or one zone for other countries).
 
-Zone rule "coverage" (default): a repeater joins the zone of its own province and of every
-province its estimated range reaches (radio horizon from its antenna height to a portable or
-mobile radio, plus an optional margin). Rule "border": every repeater within `km` of the
-province border. Existing channels are matched on frequency (and timeslot), never duplicated.
-Scan lists are planned but not applied: the SDK cannot edit them yet.
+Zone rule "coverage" (default): a repeater joins the zone of its own area and of every area its estimated range
+reaches (radio horizon from its antenna height to a portable or mobile radio, plus an optional margin). Rule
+"border": every repeater within `km` of the area's border. Existing channels are matched on frequency (and
+timeslot), never duplicated. One scan list per zone.
 """
 from __future__ import annotations
 
 import datetime as dt
 
+from . import areas as A
 from . import geo
 from .sources import SOURCES, Repeater
 
@@ -27,6 +28,11 @@ def estimated_range_km(r: Repeater, radio: str = "portable") -> float:
     h_user, factor = RANGE[radio]
     agl = r.antenna_agl_m if r.antenna_agl_m and r.antenna_agl_m > 0 else DEFAULT_AGL_M
     return min(MAX_RANGE_KM, geo.radio_horizon_km(agl, h_user) * factor)
+
+
+def _belgium():
+    from .registry import load_countries
+    return load_countries()[0]["BE"]
 
 
 def home_province(r: Repeater) -> str | None:
@@ -47,11 +53,11 @@ def _unique(name: str, taken: set[str]) -> str:
 def build_plan(repeaters: list[Repeater], existing: dict | None = None, band_hz: tuple[int, int] | None = None,
                rule: str = "coverage", radio: str = "portable", margin_km: float = 0.0, border_km: float = 25.0,
                zone_capacity: int = 256, scan_capacity: int = 31, zones_capacity: int = 64,
-               scan_lists_capacity: int = 64, skipped: list[dict] | None = None) -> dict:
+               scan_lists_capacity: int = 64, skipped: list[dict] | None = None, areas: A.AreaSet | None = None,
+               sources_used: dict | None = None) -> dict:
     existing = existing or {}
     skipped = list(skipped or [])
-    _meta, provinces = geo.be_provinces()
-    by_name = {p.name: p for p in provinces}
+    aset = areas or A.regions([_belgium()])
 
     # 1. band and province
     cands = []
@@ -59,9 +65,9 @@ def build_plan(repeaters: list[Repeater], existing: dict | None = None, band_hz:
         if band_hz and not all(band_hz[0] <= f <= band_hz[1] for f in (r.output_hz, r.input_hz)):
             skipped.append({"callsign": r.callsign, "source": r.source, "reason": "outside the radio's band"})
             continue
-        home = home_province(r)
+        home = aset.home(r)
         if home is None:
-            skipped.append({"callsign": r.callsign, "source": r.source, "reason": "not in Belgium"})
+            skipped.append({"callsign": r.callsign, "source": r.source, "reason": aset.outside})
             continue
         cands.append((r, home))
 
@@ -101,7 +107,7 @@ def build_plan(repeaters: list[Repeater], existing: dict | None = None, band_hz:
             report["added"].append({"channel": n, "repeater": r.callsign, "mode": "FM"})
             members.append((r, home, f"analog:{n}"))
         else:
-            national = int(r.country_mcc) if r.country_mcc else None
+            national = r.national_tg or (int(r.country_mcc) if r.country_mcc else None)
             for slot in (1, 2):
                 tgs = r.talkgroups.get(slot) or ([national] if slot == 1 and national else [LOCAL_TG])
                 tg = tgs[0]
@@ -114,7 +120,8 @@ def build_plan(repeaters: list[Repeater], existing: dict | None = None, band_hz:
                         report["updated"].append({"channel": hit["name"], "colour_code": [hit.get("colour_code"), r.colour_code]})
                     members.append((r, home, f"digital:{hit['name']}"))
                     continue
-                n = _unique(f"{r.callsign} TS{slot}", taken)
+                base = r.callsign[:-2] + r.callsign[-1] if r.callsign[-2:-1] == "-" else r.callsign   # ON0XA-1 -> ON0XA1
+                n = _unique(f"{base}-{slot}", taken)                                                   # owner 2026-12-17: X-1 / X-2
                 taken.add(n)
                 profile["digital_channels"].append({"name": n, "rx_hz": r.output_hz, "tx_hz": r.input_hz,
                                                     "colour_code": r.colour_code, "timeslot": slot,
@@ -123,11 +130,11 @@ def build_plan(repeaters: list[Repeater], existing: dict | None = None, band_hz:
                                         "static_talkgroups": r.talkgroups.get(slot, [])})
                 members.append((r, home, f"digital:{n}"))
 
-    # 3. zones per province
+    # 3. zones per area
     zone_names = {z["name"] for z in existing.get("zones", [])}
     zones_report, scan_plan = [], []
-    for pname in PROVINCE_ORDER:
-        prov = by_name[pname]
+    for prov in aset.areas:
+        pname = prov.name
         home_m, near_m = [], []
         for r, home, ref in members:
             if home == pname:
@@ -143,7 +150,8 @@ def build_plan(repeaters: list[Repeater], existing: dict | None = None, band_hz:
             continue
         dropped = refs[zone_capacity:]
         refs = refs[:zone_capacity]
-        zname = pname if pname not in zone_names else _unique(f"{pname} RPT", zone_names)
+        zname = aset.zone_name(pname)[:NAME_LEN]
+        zname = zname if zname not in zone_names else _unique(f"{zname} RPT", zone_names)
         profile["zones"].append({"name": zname, "members": refs})
         zones_report.append({"zone": zname, "own": len(home_m), "neighbours": len(near_m), "dropped": dropped})
         scan_plan.append({"province": pname, "scan_list": zname, "members": refs[:scan_capacity],
@@ -178,13 +186,14 @@ def build_plan(repeaters: list[Repeater], existing: dict | None = None, band_hz:
     report["scan_lists"] = {
         "applied": [{"scan_list": s["scan_list"], "members": len(s["members"]), "dropped": len(s["dropped"])} for s in scan_fit],
         "not_applied_capacity": [s["scan_list"] for s in scan_overflow],
-        "rule": "one scan list per province (own province first, then reachable neighbours; 31 channels: entry 0 of a scan list is always 'Selected')",
-        "channel_own_scan_list": "each channel's OWN scan list is set to its home-province list "
-                                 "(resolved by name at apply time); channels whose home province "
+        "rule": "one scan list per zone (own area first, then reachable neighbours; 31 channels: entry 0 of a scan list is always 'Selected')",
+        "channel_own_scan_list": "each channel's OWN scan list is set to its home area's list "
+                                 "(resolved by name at apply time); channels whose home area "
                                  "has no list keep their current own scan list"}
-    report["settings"] = {"rule": rule, "radio": radio, "margin_km": margin_km, "border_km": border_km}
+    report["settings"] = {"rule": rule, "radio": radio, "margin_km": margin_km, "border_km": border_km,
+                          "zones": aset.mode}
     report["counts"] = {k: len(v) for k, v in report.items() if k in ("added", "updated", "reused", "skipped")}
     meta = {"generated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
-            "sources": {k: v["credit"] for k, v in SOURCES.items()},
-            "provinces": _meta}
+            "sources": sources_used or {k: v["credit"] for k, v in SOURCES.items()},
+            "areas": aset.meta, "provinces": aset.meta}
     return {"profile": {k: v for k, v in profile.items() if v}, "report": report, "meta": meta}

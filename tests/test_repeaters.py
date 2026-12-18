@@ -93,7 +93,7 @@ def test_plan_channels_contacts_and_band():
     p = _plan(band_hz=(350_000_000, 470_000_000))
     prof = p["profile"]
     names = [c["name"] for c in prof["digital_channels"]]
-    assert names == ["ON0XA TS1", "ON0XA TS2", "ON0XB TS1", "ON0XB TS2"]
+    assert names == ["ON0XA-1", "ON0XA-2", "ON0XB-1", "ON0XB-2"]
     xa1 = prof["digital_channels"][0]
     assert (xa1["colour_code"], xa1["timeslot"], xa1["tx_contact"]) == (1, 1, "TG 206")
     assert prof["digital_channels"][1]["tx_contact"] == "TG 2061"
@@ -107,11 +107,11 @@ def test_zones_coverage_vs_border():
     p = _plan()
     zones = {z["name"]: z["members"] for z in p["profile"]["zones"]}
     # ON0XA: 80 m mast in Antwerpen reaches Vlaams-Brabant; ON0XB: 5 m in Maasmechelen does not
-    assert "digital:ON0XA TS1" in zones["Vlaams-Brabant"]
-    assert "digital:ON0XB TS1" not in zones["Vlaams-Brabant"]
-    assert zones["Limburg"][:2] == ["digital:ON0XB TS1", "digital:ON0XB TS2"]   # own province first
+    assert "digital:ON0XA-1" in zones["Vlaams-Brabant"]
+    assert "digital:ON0XB-1" not in zones["Vlaams-Brabant"]
+    assert zones["Limburg"][:2] == ["digital:ON0XB-1", "digital:ON0XB-2"]   # own province first
     tight = {z["name"]: z["members"] for z in _plan(rule="border", border_km=1)["profile"]["zones"]}
-    assert "digital:ON0XA TS1" not in tight.get("Vlaams-Brabant", [])
+    assert "digital:ON0XA-1" not in tight.get("Vlaams-Brabant", [])
     sl = p["report"]["scan_lists"]
     assert sl["applied"] and all(e["members"] > 0 for e in sl["applied"])
 
@@ -127,7 +127,7 @@ def test_reuse_existing_by_frequency_and_zone_name_collision():
     xa1 = next(c for c in prof["digital_channels"] if c["name"] == "My XA 1")
     assert xa1["colour_code"] == 1                                                 # CC corrected, not duplicated
     assert xa1["scan_list"] == "Antwerpen RPT"                                     # own scan list = home province
-    assert "ON0XA TS1" not in [c["name"] for c in prof["digital_channels"]]
+    assert "ON0XA-1" not in [c["name"] for c in prof["digital_channels"]]
     assert prof["analog_channels"][0]["name"] == "ON0XF~2"                         # name taken by another freq
     assert all(c["dmr_id"] != 206 for c in prof.get("contacts", []))              # existing TG contact reused
     assert prof["digital_channels"][-1]["tx_contact"] != "TG 206"
@@ -150,8 +150,8 @@ def test_profile_applies_to_a_codeplug():
         assert ch["op"] != "unsupported"
         apply_change(cp, ch)
     d = cp.to_dict()
-    assert "ON0XA TS1" in [c["name"] for c in d["digital_channels"]]
-    xa = next(c for c in d["digital_channels"] if c["name"] == "ON0XA TS1")
+    assert "ON0XA-1" in [c["name"] for c in d["digital_channels"]]
+    xa = next(c for c in d["digital_channels"] if c["name"] == "ON0XA-1")
     assert (xa["rx_hz"], xa["colour_code"], xa["tx_contact"]) == (438_200_000, 1, "TG 206")
     assert "Limburg" in [z["name"] for z in d["zones"]]
     assert cp._companion_counts() == []

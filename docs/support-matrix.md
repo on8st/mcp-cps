@@ -68,8 +68,9 @@ Operations: ✅ verified on hardware · 🧪 implemented (synthetic tests only) 
 | tot_rekey_s | ✅ write | 👁 read | copy | V: +47 u8 s; 0..60 (CPS help); evidence oracle batch 2 |
 | tot_reset_s | ✅ write | 👁 read | copy | V: +48 u8 s; 0..255 (CPS help); evidence oracle batch 2 |
 | priority_interrupt | 🔶 unverified | 🔶 unverified | copy |  |
-| auto_start_roam | 🔶 unverified | 🔶 unverified | copy |  |
-| ip_multi_site_connect | 🔶 unverified | 🔶 unverified | copy |  |
+| auto_start_roam | ▫ preserved | ▫ preserved | copy | V (CPS-PC roam check 2026-12-18): +58 bit2; set only through a roam list (roam_list) |
+| ip_multi_site_connect | ▫ preserved | ▫ preserved | copy | V (CPS-PC roam check 2026-12-18): +57 bit5; set on roam list members (the CPS requires it), never cleared |
+| roam_list | ✅ write | 👁 read | copy | V: +56 position+1 with +58 bit5 (bit4 = scan list; one or the other); evidence CPS-PC roam check 2026-12-18 |
 | option_board | 🔶 unverified | 🔶 unverified | copy |  |
 | privacy_and_roaming | ▫ preserved | ▫ preserved | copy | encryption key reference, roaming list |
 
@@ -141,6 +142,20 @@ Operations: ✅ verified on hardware · 🧪 implemented (synthetic tests only) 
 | name | ✅ write | 👁 read | copy | scan lists have no count-companion (V, template vs E2) |
 | members | ✅ write | 👁 read | copy | channels, in order; same codec as zones, cap 32 |
 
+**roam_lists** (record 0x07A + 0x079). Operations: list 🧪 implemented, set 🧪 implemented, add 🧪 implemented, remove ⬜ planned
+
+| Field | HP785 | HM785 | Profile | Note |
+|---|---|---|---|---|
+| name | ✅ write | 👁 read | copy | +0, 16 UTF-16 units (V: CPS roam check 2026-12-18, HP785 + HM785); evidence CPS-PC roam check 2026-12-18 |
+| rssi_threshold_dbm | ✅ write | 👁 read | copy | +32 u8 = -dBm, CPS default 108 (V: spin -108 -> -107 = 6c -> 6b); evidence CPS-PC roam check 2026-12-18 |
+| rssi_offset_db | ✅ write | 👁 read | copy | +37 u8, default 5 (V); evidence CPS-PC roam check 2026-12-18 |
+| interval_s | ✅ write | 👁 read | copy | +38 u8, default 15 (V); evidence CPS-PC roam check 2026-12-18 |
+| active_site_roam | ✅ write | 👁 read | copy | +36 bit1 (V); bit0 = Off Hook Suspends (hidden in the CPS), kept; evidence CPS-PC roam check 2026-12-18 |
+| return_to_selected_ch | ✅ write | 👁 read | copy | +36 bit2 (V); evidence CPS-PC roam check 2026-12-18 |
+| follow_all_master_site_config | ✅ write | 👁 read | copy | +36 bit3 (V); evidence CPS-PC roam check 2026-12-18 |
+| roaming_stay | ✅ write | 👁 read | copy | +36 bit4 (V); off disables offset and interval in the CPS; evidence CPS-PC roam check 2026-12-18 |
+| members | ✅ write | 👁 read | copy | 0x079: <Selected> (FFFF) first, then digital channel position + 1 (V: HM785, 3 channels). Add: H that no record besides 0x07A/0x079 counts lists (only in_use changed in the check); builds reuse the default Roam List 1. The CPS offers a channel only when its IP Site Connect (+57 bit5) is on; evidence CPS-PC roam check 2026-12-18 |
+
 **rx_groups** (record 0x06C + 0x02B). Operations: list ✅ verified, set 🧪 implemented, add 🧪 implemented, remove 🧪 implemented
 
 | Field | HP785 | HM785 | Profile | Note |
@@ -191,7 +206,12 @@ Operations: ✅ verified on hardware · 🧪 implemented (synthetic tests only) 
 
 Used by `find_repeaters` / `import_repeaters` (see `docs/repeaters.md`). Status: 🧪 implemented.
 
-| Source | Modes | Coverage | Credit |
-|---|---|---|---|
-| brandmeister | DMR | worldwide (masters known for MCC 206) | Brandmeister network (api.brandmeister.network): colour code, last seen, static talkgroups |
-| on0 | FM | Belgium | ON0 register (on0.be, by ON6URE, hosted by RF.Guru): public data, approximate locations |
+| Source | Modes | Coverage | Priority | Key | Credit | Terms |
+|---|---|---|---|---|---|---|
+| brandmeister | DMR | world-wide | 70 | — | Brandmeister network (api.brandmeister.network): colour code, last seen, static talkgroups | public API without a key; no published terms found |
+| hearham | FM, DMR | world-wide | 30 | — | HearHam live repeater listing (hearham.com): community-maintained, world-wide | public JSON API; free to use in applications (hearham.com/repeaters) |
+| on0 | FM | BE | 80 | — | ON0 register (on0.be, by ON6URE, hosted by RF.Guru): public data, approximate locations | public API without a key |
+| openrepeater | FM, DMR | world-wide | 50 | openrepeater | Open Repeater (openrepeater.org): own data CC0 | your own free API key, 30 requests a day; partner data (IRTS) is not in the API |
+| radioid | DMR | world-wide | 40 | — | RadioID.net repeater list (radioid.net): DMR repeaters of every network, talkgroups per timeslot | public file without a key; no coordinates (joined with another source) |
+| repeaterbook | FM, DMR | world-wide | 60 | repeaterbook | Data courtesy of RepeaterBook.com | only with a token RepeaterBook issued to you, for the use it approved; personal use; not cached |
+| rsgb | FM, DMR | GB | 80 | — | RSGB ETCC repeater list (ukrepeater.net, api-beta.rsgb.online): the UK coordinator's data | public beta API without a key |

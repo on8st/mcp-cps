@@ -462,7 +462,7 @@ class Service:
         short = lambda m: next((x for x in ("HP785", "HM785") if str(m).upper().startswith(x)), str(m))
         if plan.get("model") and cp.model and short(plan["model"]) != short(cp.model):
             raise ValueError(f"plan is for a {plan['model']}, {device_id} is a {cp.model}")
-        prof = {k: plan[k] for k in ("contacts", "digital_channels", "analog_channels", "zones", "scan_lists")
+        prof = {k: plan[k] for k in ("contacts", "digital_channels", "analog_channels", "zones", "scan_lists", "roam_lists")
                 if plan.get(k)}
         changes = profile_to_changes(prof, cp)
         cur = cp.to_dict().get("general", {})
@@ -598,6 +598,25 @@ def apply_change(cp: Codeplug, ch: dict) -> None:
         i = _find(cp, "scan_lists", ch.get("name"), ch.get("index"))
         members = [_resolve_member(cp, m) for m in fields["members"]] if "members" in fields else None
         cp.set_scan_list(i, fields.get("name"), members)
+    elif sec == "roam_lists" and op in ("add", "set"):
+        names = [c.name for c in cp.digital_channels()]
+        members = None
+        if "members" in fields:
+            members = [None if m == "<selected>" else names.index(m.partition(":")[2]) for m in fields["members"]]
+        keys = {k: fields[k] for k in ROAM_KEYS if k in fields}
+        if op == "add":
+            base = cp.roam_lists()[ch.get("template_index", 0)][0]
+            cp.add_roam_list(E.with_changes(base, name=fields["name"], **keys), members, ch.get("template_index", 0))
+        else:
+            i = _find(cp, "roam_lists", ch.get("name"), ch.get("index"))
+            r = cp.roam_lists()[i][0]
+            new_r = E.with_changes(r, **({"name": fields["name"]} if "name" in fields else {}), **keys)
+            cp.set_roam_list(i, new_r if new_r != r else None, members)
+    elif sec == "channel_roam" and op == "set":
+        i = [c.name for c in cp.digital_channels()].index(ch["name"])
+        rl = fields.get("roam_list")
+        idx = None if rl is None else [r.name for r, _ in cp.roam_lists()].index(rl)
+        cp.set_channel_roam(i, idx, bool(fields.get("auto_start_roam", True)))
     elif sec == "zones" and op == "add":
         cp.add_zone(fields["name"], [_resolve_member(cp, m) for m in fields.get("members", [])], ch.get("template_index", 0))
     elif sec == "zones" and op == "remove":
@@ -618,17 +637,24 @@ def _check_unreferenced(cp: Codeplug, sec: str, i: int):
             raise ValueError(f"channel is used in {z.name!r}; remove it there first")
         if any(m.kind == kind and m.index is not None and m.index > i for m in cl.members):
             raise ValueError("removing a channel before others still referenced by index is not supported yet")
+    if kind == "digital":                     # roam lists point at digital channels by position: never leave them dangling
+        for r, m in cp.roam_lists():
+            if any(x is not None and x >= i for x in m.members):
+                raise ValueError(f"digital channel {i} (or a later one) is in roam list {r.name!r}; "
+                                 "take it out of the roam list first")
 
 
 def validate_profile_shape(p: dict):
     allowed = {"contacts", "digital_channels", "analog_channels", "zones", "model", "scan_lists", "network",
-               "rx_groups", "general", "quick_texts"}  # general/network/model are per device: never applied from a profile
+               "rx_groups", "general", "quick_texts", "roam_lists"}  # general/network/model are per device: never applied from a profile
     bad = set(p) - allowed
     if bad:
         raise ValueError(f"unknown profile sections {bad}")
 
 
-DEVICE_SPECIFIC = {"power", "scan_list", "rx_group"}  # index-valued or per-device  # kept per device unless the profile says otherwise explicitly
+ROAM_KEYS = ("rssi_threshold_dbm", "rssi_offset_db", "interval_s", "active_site_roam", "return_to_selected_ch",
+             "follow_all_master_site_config", "roaming_stay")
+DEVICE_SPECIFIC = {"power", "scan_list", "rx_group", "roam_list"}  # index-valued or per-device  # kept per device unless the profile says otherwise explicitly
 
 
 def profile_to_changes(profile: dict, cp: Codeplug) -> list[dict]:
@@ -667,6 +693,34 @@ def profile_to_changes(profile: dict, cp: Codeplug) -> list[dict]:
             out.append({"op": "add", "section": "scan_lists", "fields": {"name": s["name"], "members": s["members"]}})
         elif slists[s["name"]]["members"] != s["members"]:
             out.append({"op": "set", "section": "scan_lists", "name": s["name"], "fields": {"members": s["members"]}})
+    # roam lists (members '<selected>' + 'digital:NAME'), by name; a member channel then points at its list
+    rlists = {r["name"]: r for r in cur.get("roam_lists", [])}
+    # a radio list the profile does not name, and no channel uses, is reused (renamed) before a list is added:
+    # every Hytera image carries the CPS's default 'Roam List 1'
+    used = {c.get("roam_list") for c in cur["digital_channels"]}
+    named = {r["name"] for r in profile.get("roam_lists", [])}
+    spare = [r["name"] for r in cur.get("roam_lists", []) if r["name"] not in named and r["name"] not in used]
+    roam_of = {}
+    for r in profile.get("roam_lists", []):
+        want = {k: r[k] for k in ROAM_KEYS if k in r}
+        mem = list(r.get("members") or [])
+        have = rlists.get(r["name"])
+        if have is None and spare:
+            old = spare.pop(0)
+            out.append({"op": "set", "section": "roam_lists", "name": old,
+                        "fields": {"name": r["name"], **want, "members": mem}})
+        elif have is None:
+            out.append({"op": "add", "section": "roam_lists", "fields": {"name": r["name"], **want, "members": mem}})
+        else:
+            hm = ["<selected>" if m == "<selected>" else f"digital:{m}" for m in have["members"]]
+            diff = {k: v for k, v in want.items() if have.get(k) != v}
+            if hm != mem:
+                diff["members"] = mem
+            if diff:
+                out.append({"op": "set", "section": "roam_lists", "name": r["name"], "fields": diff})
+        for m in mem:
+            if m != "<selected>":
+                roam_of[m.partition(":")[2]] = (r["name"], bool(r.get("auto_start_roam", True)))
     # quick texts are positional: set the existing ones that differ; more than the radio holds -> 'add',
     # which apply_change refuses until adding is verified
     have_qt = cur.get("quick_texts", [])
@@ -682,6 +736,15 @@ def profile_to_changes(profile: dict, cp: Codeplug) -> list[dict]:
     for sec in ("digital_channels", "analog_channels"):
         for e in profile.get(sec, []):
             want = e.get("scan_list")
+            if sec == "digital_channels" and e["name"] in roam_of:
+                continue                                   # a channel holds one list: its roam list wins
             if isinstance(want, str) and want in final_lists and cur_sl[sec].get(e["name"]) != want:
                 out.append({"op": "set", "section": sec, "name": e["name"], "fields": {"scan_list": want}})
+    cur_d = {e["name"]: e for e in cur["digital_channels"]}
+    for name, (rl, auto) in roam_of.items():
+        c = cur_d.get(name, {})
+        u = c.get("unverified") or {}
+        if c.get("roam_list") != rl or u.get("auto_start_roam") != auto or not u.get("ip_multi_site_connect"):
+            out.append({"op": "set", "section": "channel_roam", "name": name,
+                        "fields": {"roam_list": rl, "auto_start_roam": auto}})
     return out

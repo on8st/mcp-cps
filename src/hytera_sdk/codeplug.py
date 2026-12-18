@@ -89,6 +89,51 @@ class Codeplug:
         s, sl = self._rec(E.SCAN_LISTS), self._rec(E.SCAN_MEMBERS)
         return [(E.ScanList.decode(s.entry(i)), E.ChannelList.decode(sl.entry(i))) for i in range(s.in_use)]
 
+    def roam_lists(self) -> list[tuple[E.RoamList, E.RoamMembers]]:
+        """Roam lists with their channels. Empty when the image has no roam records."""
+        r, m = self.img.records.get(E.ROAM_LISTS), self.img.records.get(E.ROAM_MEMBERS)
+        if r is None or m is None:
+            return []
+        return [(E.RoamList.decode(r.entry(i)), E.RoamMembers.decode(m.entry(i))) for i in range(min(r.in_use, m.in_use))]
+
+    def set_roam_list(self, i: int, roam: E.RoamList | None = None, members: list | None = None) -> None:
+        """Set an EXISTING roam list's settings (0x07A) and/or members (0x079: None = <Selected>, else a digital
+        channel's 0-based position). No count change. (V: layout from the CPS-PC roam check 2026-12-18.)"""
+        if roam is not None:
+            self._rec(E.ROAM_LISTS).write_entry(i, roam.encode())
+        if members is not None:
+            r = self._rec(E.ROAM_MEMBERS)
+            m = E.RoamMembers.decode(r.entry(i))
+            m.members = list(members)
+            b = m.encode()
+            if b != r.entry(i):
+                r.write_entry(i, b)
+
+    def add_roam_list(self, roam: E.RoamList, members: list, template_index: int = 0) -> int:
+        """A new roam list: copies of an existing 0x07A / 0x079 element with the new settings and members.
+        V (CPS-PC roam check, CPS 'Add'): only the in_use of 0x07A and 0x079 changed among the watched records.
+        H: no other record counts roam lists."""
+        r, m = self._rec(E.ROAM_LISTS), self._rec(E.ROAM_MEMBERS)
+        if r.in_use != m.in_use or not r.in_use:
+            raise ValueError("roam list and member counts differ (or there is no list to copy); refusing to edit")
+        base = E.RoamMembers.decode(m.entry(template_index))
+        base.members = list(members)
+        n = r.append_entry(E.with_changes(roam, raw=r.entry(template_index)).encode())
+        k = m.append_entry(base.encode())
+        if n != k:
+            raise RuntimeError("roam list and member entries out of step")
+        self._set_list_self_slot(m, k)
+        return n
+
+    def set_channel_roam(self, i: int, roam_list: int | None, auto_start: bool = True) -> None:
+        """Digital channel i joins roam list `roam_list` (its scan list, if any, is replaced: a channel holds one)."""
+        rec = self._rec(E.DIGITAL_CHANNELS)
+        if roam_list is not None and not 0 <= roam_list < self._rec(E.ROAM_LISTS).in_use:
+            raise ValueError(f"roam list {roam_list + 1} does not exist")
+        b = E.set_channel_roam(rec.entry(i), roam_list, auto_start)
+        if b != rec.entry(i):
+            rec.write_entry(i, b)
+
     def radio_name(self) -> str | None:
         r = self.img.records.get(E.GENERAL)
         return E.get_name(r.entry(0)) if r is not None and r.in_use else None
@@ -462,7 +507,7 @@ class Codeplug:
     WRITABLE_RECORDS = frozenset({
         E.DIGITAL_CHANNELS, E.ANALOG_CHANNELS, E.CONTACTS, E.ZONES, E.ZONE_LISTS, E.SCAN_LISTS,
         E.SCAN_MEMBERS, E.RX_GROUPS, E.RX_GROUP_MEMBERS, E.CHANNEL_COMPANION, *E.ZONE_COMPANIONS,
-        E.GENERAL, E.RADIO_ID, E.RADIO_IP, E.QUICK_TEXTS})
+        E.GENERAL, E.RADIO_ID, E.RADIO_IP, E.QUICK_TEXTS, E.ROAM_LISTS, E.ROAM_MEMBERS})
 
     def touched_records(self, base: "Codeplug") -> dict[str, int]:
         """Changed bytes per record type (hex) versus `base`; 'outside' = header/directory/gaps."""
@@ -673,9 +718,19 @@ class Codeplug:
         return out
 
     # ------------------------------------------------------------ export / diff
+    def _roam_dict(self) -> list[dict]:
+        names = [c.name for c in self.digital_channels()]
+        out = []
+        for r, m in self.roam_lists():
+            d = asdict(r); d.pop("raw")
+            d["members"] = ["<selected>" if x is None else (names[x] if 0 <= x < len(names) else f"#digital{x}?") for x in m.members]
+            out.append(d)
+        return out
+
     def to_dict(self) -> dict:
         con = self.contacts()
         rxg = self.rx_groups()
+        rl = [r for r, _ in self.roam_lists()]
 
         def ch(c):
             d = asdict(c)
@@ -688,11 +743,14 @@ class Codeplug:
         return {
             "model": self.model,
             "digital_channels": [{**ch(c), "tx_contact": (con[c.tx_contact].name if c.tx_contact is not None and 0 <= c.tx_contact < len(con) else c.tx_contact),
-                                  "rx_group": (rxg[c.rx_group - 1]["name"] if 0 < c.rx_group <= len(rxg) else None)} for c in self.digital_channels()],
+                                  "rx_group": (rxg[c.rx_group - 1]["name"] if 0 < c.rx_group <= len(rxg) else None),
+                                  "roam_list": (rl[c.roam_list].name if c.roam_list is not None and c.roam_list < len(rl) else c.roam_list)}
+                                 for c in self.digital_channels()],
             "analog_channels": [ch(c) for c in self.analog_channels()],
             "contacts": [ch(c) for c in self.contacts()],
             "zones": [{"name": z.name, "members": [self._ref_name(m) for m in cl.members]} for z, cl in self.zones()],
             "scan_lists": [{"name": s.name, "members": [self._ref_name(m) for m in cl.members]} for s, cl in self.scan_lists()],
+            "roam_lists": self._roam_dict(),
             "rx_groups": [{"name": g["name"], "members": [con[m].name if 0 <= m < len(con) else f"#slot{-1 - m}?" for m in g["members"]]}
                           for g in self.rx_groups()],
             "quick_texts": self.quick_texts(),

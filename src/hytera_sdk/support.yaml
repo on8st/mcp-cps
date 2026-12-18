@@ -88,8 +88,9 @@ shared:
       priority_interrupt: {status: unverified}
       emergency_system:   {status: unverified}
       auto_start_scan:    {status: unverified}
-      auto_start_roam:    {status: unverified}
-      ip_multi_site_connect: {status: unverified}
+      auto_start_roam:    {status: preserved, note: "V (CPS-PC roam check 2026-12-18): +58 bit2; set only through a roam list (roam_list)"}
+      ip_multi_site_connect: {status: preserved, note: "V (CPS-PC roam check 2026-12-18): +57 bit5; set on roam list members (the CPS requires it), never cleared"}
+      roam_list:     {status: write, evidence: "CPS-PC roam check 2026-12-18", note: "V: +56 position+1 with +58 bit5 (bit4 = scan list; one or the other)"}
       vox:           {status: unverified}
       option_board:  {status: unverified}
       privacy_and_roaming: {status: preserved, note: "encryption key reference, roaming list"}
@@ -159,6 +160,19 @@ shared:
     fields:
       name:    {status: write, note: "scan lists have no count-companion (V, template vs E2)"}
       members: {status: write, note: "channels, in order; same codec as zones, cap 32"}
+  roam_lists:
+    record: "0x07A + 0x079"
+    operations: {list: implemented, set: implemented, add: implemented, remove: planned}
+    fields:
+      name:                          {status: write, evidence: "CPS-PC roam check 2026-12-18", note: "+0, 16 UTF-16 units (V: CPS roam check 2026-12-18, HP785 + HM785)"}
+      rssi_threshold_dbm:            {status: write, evidence: "CPS-PC roam check 2026-12-18", note: "+32 u8 = -dBm, CPS default 108 (V: spin -108 -> -107 = 6c -> 6b)"}
+      rssi_offset_db:                {status: write, evidence: "CPS-PC roam check 2026-12-18", note: "+37 u8, default 5 (V)"}
+      interval_s:                    {status: write, evidence: "CPS-PC roam check 2026-12-18", note: "+38 u8, default 15 (V)"}
+      active_site_roam:              {status: write, evidence: "CPS-PC roam check 2026-12-18", note: "+36 bit1 (V); bit0 = Off Hook Suspends (hidden in the CPS), kept"}
+      return_to_selected_ch:         {status: write, evidence: "CPS-PC roam check 2026-12-18", note: "+36 bit2 (V)"}
+      follow_all_master_site_config: {status: write, evidence: "CPS-PC roam check 2026-12-18", note: "+36 bit3 (V)"}
+      roaming_stay:                  {status: write, evidence: "CPS-PC roam check 2026-12-18", note: "+36 bit4 (V); off disables offset and interval in the CPS"}
+      members:                       {status: write, evidence: "CPS-PC roam check 2026-12-18", note: "0x079: <Selected> (FFFF) first, then digital channel position + 1 (V: HM785, 3 channels). Add: H that no record besides 0x07A/0x079 counts lists (only in_use changed in the check); builds reuse the default Roam List 1. The CPS offers a channel only when its IP Site Connect (+57 bit5) is on"}
   rx_groups:
     record: "0x06C + 0x02B"
     operations: {list: verified, set: implemented, add: implemented, remove: implemented}
