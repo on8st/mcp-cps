@@ -4,6 +4,8 @@
 
 <p align="center"><b>One channel list. Every radio.</b><br>An open, AI-driven CPS for radios of any mode, from macOS or Linux.</p>
 
+> *This project grew out of the conviction that digital ham radio is held back by clunky, user-unfriendly CPS software. Out of that conviction, and frustration, it started with one question: can we AI it?*
+
 > **Status: experimental.** Written and read back on real radios. Settings are written only when the vendor CPS confirmed them (level 3) or a radio check did (level 4); everything else is kept byte for byte. Use at your own risk and **always keep the backup the tool makes before every write.**
 
 You keep one list of channels, meant for every mode (this release: FM and DMR; D-STAR, YSF and dPMR are on the way). mcp-cps builds what each radio can hold, shows you the exact change, and writes it only after you approve, over USB or Ethernet, without the vendor's Windows software. It is an [MCP](https://modelcontextprotocol.io/) server for your AI assistant, a command line and a Python SDK, with a read-only web dashboard.
