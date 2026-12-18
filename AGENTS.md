@@ -56,7 +56,7 @@ Before promising anything, check `get_support_matrix` (or `docs/support-matrix.m
 | `docs/protocols/h-series-codeplug.md` | the format, with V/H labels |
 | `research/experiments/` | evidence (E1–E7) |
 
-Run tests with `.venv/bin/pytest`. Tests use synthetic images (`tests/fixtures/synth.py`) and a fake radio (`tests/mocks/fakeradio.py`); never add real images to the repo.
+Run tests with `pytest`. Tests use synthetic images (`tests/fixtures/synth.py`) and a fake radio (`tests/mocks/fakeradio.py`); never add real images to the repo.
 
 ## 4. Evidence discipline
 

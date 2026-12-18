@@ -12,7 +12,7 @@ You keep one list of channels, meant for every mode (this release: FM and DMR; D
 
 <p align="center"><img src="docs/assets/flow.svg" alt="From channel list to programmed radio: a channel list in five modes is merged with templates, built per radio, shown as a diff you approve after a backup, and written over USB or Ethernet; each radio keeps the modes it supports, and any radio can be read back into a template."></p>
 
-- **What it does.** Reads, compares and programs radios: channels, zones, scan lists, contacts and the settings the vendor software confirmed. Repeaters near you come in live, one zone per province.
+- **What it does.** Reads, compares and programs radios: channels, zones, scan lists, contacts and the settings the vendor software confirmed. Repeaters near you come in live, for any country, as zones per region, distance ring or locator square.
 - **Why open.** Every byte it writes is in a public, field-by-field map with its evidence: decoded, confirmed by the vendor software, or checked on a radio. Anyone can review it, and add a radio.
 - **Safety first.** Nothing reaches a radio without a diff you approved, a fresh backup, a check that the radio did not change meanwhile, and a read-back afterwards.
 - **Where it stands.** The Hytera HP785 is written and verified; the HM785 is prepared. Ethernet is built and waits for its first radio test.
@@ -65,19 +65,19 @@ Radio-owned regions (as listed by the CPS itself) are never overwritten. A write
 
 ```sh
 git clone https://github.com/on8st/mcp-cps.git && cd mcp-cps
-python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
-.venv/bin/pytest            # synthetic tests; no radio needed
+pip install -e '.[dev]'
+pytest                      # synthetic tests; no radio needed
 ```
 
 macOS needs libusb (`brew install libusb`). No kernel driver is needed: the radio's programming interface is vendor-class. Close any browser tab using WebUSB on the radio.
 
 ## Use with an MCP client
 
-`.mcp.json` registers the server `mcp-cps` (stdio, command `mcp-cps-server`). Tools include `list_drivers`, `get_support_matrix`, `find_repeaters`, `import_repeaters`, `list_devices`, `read_configuration`, `list_channels`, `list_zones`, `list_contacts`, `list_rx_groups`, `compare_devices`, `stage_changes`, `preview_diff`, `approve_changes`, `commit_changes`, `stage_restore`, `create_profile`, `stage_profile_application`, `describe_radio` (fingerprint) and `dashboard_start`. CLI: `mcp-cps serve | drivers | support | repeaters | fingerprint | backup | init-config | template | build`. See `docs/architecture/mcp-tools.md`.
+`.mcp.json` registers the server `mcp-cps` (stdio, command `mcp-cps-server`). Tools include `list_drivers`, `get_support_matrix`, `find_repeaters`, `import_repeaters`, `list_repeater_sources`, `list_devices`, `read_configuration`, `list_channels`, `list_zones`, `list_contacts`, `list_rx_groups`, `compare_devices`, `stage_changes`, `preview_diff`, `approve_changes`, `commit_changes`, `stage_restore`, `create_profile`, `stage_profile_application`, `describe_radio` (fingerprint) and `dashboard_start`. CLI: `mcp-cps serve | drivers | support | repeaters | fingerprint | backup | init-config | template | build`. See `docs/architecture/mcp-tools.md`.
 
 ## Repeaters near you
 
-`find_repeaters` (or `mcp-cps repeaters find --near JO20ex`) looks up repeaters live: DMR from **Brandmeister** (colour code, static talkgroups, silent repeaters left out) and FM from the Belgian **ON0** register. `import_repeaters` turns them into channels and **one zone per province**, where a repeater also joins neighbouring provinces its estimated range reaches. Your existing channels are matched on frequency, never duplicated, and nothing is written without the usual diff and approval. See [docs/repeaters.md](docs/repeaters.md).
+`find_repeaters` (or `mcp-cps repeaters find --near JO20ex`) looks up repeaters live, for any country (`--country`). Sources are plugins: **Brandmeister** (colour code, static talkgroups, silent repeaters left out), the Belgian **ON0** register, the UK's **RSGB ETCC**, **RadioID**, **HearHam**, and, with your own key, **Open Repeater** and **RepeaterBook**; add your own CSV or JSON list without code. The same repeater from several sources is merged. No repeater data is shipped: every list is fetched by you from its source. `import_repeaters` turns them into channels and zones per province or region, distance ring or locator square, where a repeater also joins the neighbouring areas its estimated range reaches. Your existing channels are matched on frequency, never duplicated, and nothing is written without the usual diff and approval. See [docs/repeaters.md](docs/repeaters.md).
 
 ## Your radios, your data
 

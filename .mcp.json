@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "mcp-cps": {
-      "command": ".venv/bin/mcp-cps-server",
+      "command": "mcp-cps-server",
       "args": []
     }
   }

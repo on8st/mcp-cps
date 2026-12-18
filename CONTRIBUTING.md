@@ -63,10 +63,10 @@ You can add a radio model, a Hytera one or another brand's, without touching any
 ### Level 1: fingerprint a radio (works today)
 
 ```sh
-python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
-.venv/bin/mcp-cps fingerprint --usb        # reads the radio (read-only) and prints the fingerprint
+pip install -e '.[dev]'
+mcp-cps fingerprint --usb        # reads the radio (read-only) and prints the fingerprint
 # or, from a backup you already have:
-.venv/bin/mcp-cps fingerprint my-radio.packed
+mcp-cps fingerprint my-radio.packed
 ```
 
 Open a **"New radio / fingerprint"** issue and paste the output, plus: model, firmware version (radio menu), CPS version, cable used, and whether reading worked. It tells us whether your model shares a layout with a known one.
@@ -112,7 +112,7 @@ Every write goes through the same chain, whatever the tool: **stage -> diff -> a
 ## Code rules (both tracks)
 
 - Read `AGENTS.md` (also for humans: it holds the safety rules) and `docs/protocols/h-series-codeplug.md`.
-- Tests: `.venv/bin/pytest`. Add tests on synthetic data (`tests/fixtures/synth.py`), never real images, never a radio.
+- Tests: `pytest`. Add tests on synthetic data (`tests/fixtures/synth.py`), never real images, never a radio.
 - Unknown bytes must survive untouched; a no-op re-encode must be byte-identical.
 - A tool writes only what the support matrix marks as writable; new fields start read-only and become writable with evidence.
 - Profiles are vendor-neutral where they can be: a profile says "VOX on", the driver knows the bytes.
