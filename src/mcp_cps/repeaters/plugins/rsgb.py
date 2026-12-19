@@ -19,9 +19,11 @@ def parse_rsgb(doc: dict, q: Query) -> tuple[list[Repeater], list[dict]]:
         call = str(x.get("repeater") or "").upper()
         codes = [str(c).upper() for c in x.get("modeCodes") or []]
         fm = "A" in codes and q.wants("FM")
+        ysf = "F" in codes and q.wants("YSF")              # F: Fusion (C4FM)
+        dstar = "D" in codes and q.wants("DSTAR")
         dmr = [c for c in codes if c == "M" or c.startswith("M:")]
         dmr = dmr if q.wants("DMR") else []
-        if not fm and not dmr:
+        if not fm and not dmr and not ysf and not dstar:
             continue
         if str(x.get("status", "")).upper() not in ACTIVE:
             skipped.append(skip(call, "rsgb", f"status {x.get('status') or 'unknown'}"))
@@ -40,6 +42,10 @@ def parse_rsgb(doc: dict, q: Query) -> tuple[list[Repeater], list[dict]]:
                       antenna_agl_m=agl, town=(x.get("town") or "").strip().title() or None, country="GB")
         if fm:
             out.append(Repeater(mode="FM", ctcss_access=tone(x.get("ctcss")), **common))
+        if ysf:
+            out.append(Repeater(mode="YSF", **common))
+        if dstar:
+            out.append(Repeater(mode="DSTAR", **common))
         if dmr:
             cc = dmr[0].split(":", 1)[1] if ":" in dmr[0] else ""
             if not cc.isdigit():
@@ -54,6 +60,6 @@ def run(q: Query):
 
 
 SOURCE = register(Source(
-    name="rsgb", modes=["FM", "DMR"], coverage=["GB"], priority=80, run=run,
+    name="rsgb", modes=["FM", "DMR", "YSF", "DSTAR"], coverage=["GB"], priority=80, run=run,
     credit="RSGB ETCC repeater list (ukrepeater.net, api-beta.rsgb.online): the UK coordinator's data",
     terms="public beta API without a key"))

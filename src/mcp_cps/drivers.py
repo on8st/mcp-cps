@@ -19,7 +19,7 @@ from dataclasses import asdict, dataclass, field
 from importlib import metadata
 from typing import Any, Protocol, runtime_checkable
 
-BUILTIN = ["hytera_sdk.driver:DRIVER"]
+BUILTIN = ["hytera_sdk.driver:DRIVER", "baofeng_sdk.driver:WAVEX", "baofeng_sdk.driver:MINI"]
 ENTRY_POINT_GROUP = "mcp_cps.drivers"
 
 # Support levels, in order. A model moves up only with evidence (see docs/adding-a-radio.md).

@@ -2,7 +2,7 @@
 # Copyright (C) 2026 on8st
 """Configuration management service: devices, backups, staging, profiles, controlled writes.
 
-Used by the MCP server and the read-only dashboard. State lives under a data directory
+Used by the MCP server and the dashboard. State lives under a data directory
 (default ~/.local/share/mcp-cps; see default_data_dir): backups/<device>/<time>.packed (+ .json), profiles/*.json.
 Backups contain serial numbers and key tables: the directory is private (0700).
 """
@@ -114,6 +114,7 @@ class Service:
 
     def discover(self) -> list[dict]:
         try:
+            seen = set()
             for d in list_usb():
                 did = f"usb:{d['bus']}-{d['port_path'] or d['address']}"  # port-based: survives re-enumeration
                 if did not in self.devices:
@@ -121,6 +122,10 @@ class Service:
                     conn.update({"port_path": d["port_path"]} if d["port_path"] else {"address": d["address"]})
                     self.devices[did] = Device(did, conn)
                 self.devices[did].status = "connected"
+                seen.add(did)
+            for did, dev in self.devices.items():   # remembered from an earlier run, or unplugged: not there now
+                if dev.connection.get("kind") == "usb" and did not in seen and not dev.lock.locked():
+                    dev.status = "unavailable"
         except Exception as e:  # libusb missing etc.
             self.journal.append({"time": now(), "event": "usb-discovery-failed", "error": str(e)})
         return [d.public() for d in self.devices.values()]
@@ -265,7 +270,7 @@ class Service:
                 issues.append({"severity": "error", "where": "image",
                                "message": f"edit changed data the SDK does not write: {bad}"})
         return {"token": token, "device": st.device_id, "base_sha256": st.base_sha256, "staged_sha256": st.codeplug.sha256(),
-                "diff": diff(base, st.codeplug), "issues": issues,
+                "diff": full_diff(base, st.codeplug), "issues": issues,
                 "writable": not any(i["severity"] == "error" for i in issues)}
 
     def stage_restore(self, device_id: str, backup_path: str) -> dict:
@@ -504,6 +509,38 @@ class Service:
                 v.pop("freshness", None)
                 v["status"] = "cached"
                 self.devices[k] = Device(**v)
+
+
+def full_diff(a: Codeplug, b: Codeplug) -> list[dict]:
+    """diff() (channels, contacts, zones, scan lists) plus what it does not cover: the radio's own values
+    ('general': name, DMR ID) and every decoded setting. What the radio would really get, nothing that is only
+    written differently (a scan list by index or by name)."""
+    from . import settings as S
+    out = diff(a, b)
+    ga, gb = a.to_dict().get("general", {}), b.to_dict().get("general", {})
+    for k in sorted(ga.keys() | gb.keys()):
+        if ga.get(k) != gb.get(k):
+            out.append({"section": "general", "name": k, "change": "modified", "field": k, "old": ga.get(k), "new": gb.get(k)})
+    if a.to_plain() != b.to_plain():
+        for f in S.fields(S.model_of(a)):
+            if not f.decoded:
+                continue
+            try:
+                va, vb = S.read(a, f), S.read(b, f)
+            except (KeyError, IndexError):
+                continue
+            if va != vb:
+                out.append({"section": "settings", "name": f.label, "key": f.key, "change": "modified",
+                            "field": "value", "old": va, "new": vb})
+    return out
+
+
+def changes_diff(cp: Codeplug, changes: list[dict]) -> list[dict]:
+    """What these changes really do to this codeplug (full_diff of before and after); nothing is staged."""
+    after = Codeplug(cp.to_plain())
+    for ch in changes:
+        apply_change(after, ch)
+    return full_diff(cp, after)
 
 
 # ------------------------------------------------------------------ change application

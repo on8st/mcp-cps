@@ -1,8 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 on8st
 import asyncio
-import json
-import urllib.request
 
 import pytest
 
@@ -134,27 +132,6 @@ def test_profile_sync_across_models(env):
     assert ch["tx_contact"] == "TG 91" and ch["rx_hz"] == 438100000
     assert s.compliance("udp:10.0.0.5:30001", "shared")["compliant"]
     assert hm["model"].startswith("HM785")  # device identity preserved
-
-
-def test_dashboard_read_only(env):
-    from hytera_mcp import dashboard
-    s, _ = env
-    s.read_device("usb:1-1")
-    st = dashboard.start(s, 0)
-    try:
-        url = st["url"]
-        page = urllib.request.urlopen(url).read().decode()
-        assert "usb:1-1" in page and "read-only" in page
-        dev = urllib.request.urlopen(url + "device?id=usb:1-1").read().decode()
-        assert "RPT A TS1" in dev
-        req = urllib.request.Request(url, data=b"x", method="POST")
-        with pytest.raises(urllib.error.HTTPError) as e:
-            urllib.request.urlopen(req)
-        assert e.value.code == 405
-        assert url.startswith("http://127.0.0.1:")
-    finally:
-        dashboard.stop()
-    assert dashboard.status() == {"running": False}
 
 
 def test_mcp_tools_registered():

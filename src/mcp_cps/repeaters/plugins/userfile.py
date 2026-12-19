@@ -47,7 +47,7 @@ import yaml
 from .. import geo
 from ..registry import Query, Source
 from ..sources import Repeater, fetch_text
-from ._util import colour_code, hz_from_mhz, mode_parts, num, skip, tone
+from ._util import MODES, colour_code, hz_from_mhz, mode_parts, num, skip, tone
 
 OWN_FIELDS = {k: k for k in ("callsign", "output_mhz", "output_hz", "input_mhz", "input_hz", "offset_mhz",
                              "offset_hz", "ctcss", "lat", "lon", "locator", "mode", "colour_code", "antenna_m",
@@ -94,7 +94,7 @@ def parse_rows(rows: list[dict], spec: dict, q: Query, source: str) -> tuple[lis
         modes = ({mode_map.get(str(raw_mode).upper(), str(raw_mode).upper())} | mode_parts(raw_mode)) if raw_mode \
             else {str(spec.get("default_mode", "FM")).upper()}
         modes = {mode_map.get(m, m) for m in modes}
-        want = [m for m in ("FM", "DMR") if m in modes and q.wants(m)]
+        want = [m for m in MODES if m in modes and q.wants(m)]
         if not want:
             continue
         if active and f.get("status") and str(g(row, "status") or "").upper() not in active:
@@ -154,7 +154,7 @@ def own_source(path: Path) -> Source:
         doc = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
         rows = [r for r in doc.get("repeaters", []) if str(r.get("country", q.country.code)).upper() == q.country.code]
         return parse_rows(rows, {"fields": OWN_FIELDS}, q, "own")
-    return Source(name="own", modes=["FM", "DMR"], run=run, priority=100, credit="your own list (own.yaml)",
+    return Source(name="own", modes=list(MODES), run=run, priority=100, credit="your own list (own.yaml)",
                   origin="user")
 
 

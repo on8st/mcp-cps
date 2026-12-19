@@ -1,0 +1,19 @@
+[
+  {"go": "http://127.0.0.1:__PORT__/"},
+  {"until": "Keep open"},
+  {"wait": 1500},
+  {"eval": "document.querySelector('#keep').getAttribute('aria-pressed') === 'true'"},
+  {"shot": "__OUT__/20-keep-on.png"},
+  {"close": true},
+  {"wait": 7000},
+  {"go": "http://127.0.0.1:__PORT__/?reopened=1"},
+  {"until": "Opened again because"},
+  {"eval": "location.search === ''"},
+  {"shot": "__OUT__/21-reopened.png"},
+  {"click": "#notice .btn"},
+  {"wait": 800},
+  {"eval": "document.querySelector('#keep').getAttribute('aria-pressed') === 'false'"},
+  {"eval": "document.querySelector('#notice').hidden === true"},
+  {"close": true},
+  {"wait": 7000}
+]

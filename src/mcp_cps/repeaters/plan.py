@@ -62,6 +62,10 @@ def build_plan(repeaters: list[Repeater], existing: dict | None = None, band_hz:
     # 1. band and province
     cands = []
     for r in repeaters:
+        if r.mode not in ("FM", "DMR"):
+            skipped.append({"callsign": r.callsign, "source": r.source,
+                            "reason": f"{r.mode}: a DMR radio profile holds FM and DMR channels only"})
+            continue
         if band_hz and not all(band_hz[0] <= f <= band_hz[1] for f in (r.output_hz, r.input_hz)):
             skipped.append({"callsign": r.callsign, "source": r.source, "reason": "outside the radio's band"})
             continue

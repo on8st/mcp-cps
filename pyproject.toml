@@ -24,6 +24,7 @@ where = ["src"]
 [tool.setuptools.package-data]
 hytera_sdk = ["support.yaml", "fields_conventional.tsv", "fields_validated.tsv"]
 "mcp_cps.repeaters" = ["data/*.json", "data/*.yaml"]
+hytera_mcp = ["web/*.html", "web/*.css", "web/*.js", "web/*.svg"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src", "."]

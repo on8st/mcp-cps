@@ -23,7 +23,7 @@ ON0_API = "https://on0.be/api/public/repeaters"
 SOURCES = {
     "brandmeister": {"modes": ["DMR"], "coverage": "worldwide",
                      "credit": "Brandmeister network (api.brandmeister.network): colour code, last seen, static talkgroups"},
-    "on0": {"modes": ["FM"], "coverage": "Belgium",
+    "on0": {"modes": ["FM", "YSF", "DSTAR"], "coverage": "Belgium",
             "credit": "ON0 register (on0.be, by ON6URE, hosted by RF.Guru): public data, approximate locations"},
 }
 # DMR country code (MCC) -> Brandmeister master(s), when known without asking the API. Other countries: their
@@ -34,7 +34,7 @@ BM_MASTERS = {"206": [2061]}
 @dataclass
 class Repeater:
     callsign: str
-    mode: str                      # "FM" or "DMR"
+    mode: str                      # "FM", "DMR", "YSF" (C4FM) or "DSTAR"
     output_hz: int                 # what you listen to (channel rx)
     input_hz: int                  # what you transmit on (channel tx)
     lat: float
@@ -190,8 +190,15 @@ def brandmeister(mcc: str | tuple[str, ...] = "206", max_age_days: float | None 
 
 
 # ---------------------------------------------------------------- ON0 (Belgium)
+def on0_modes(text: str) -> set[str]:
+    """ON0's mode text -> our modes: 'FM', 'FM + C4FM' (FM and YSF), 'C4FM', 'DV' and 'D-STAR' (D-Star)."""
+    from .plugins._util import mode_parts
+    return mode_parts(text) & {"FM", "YSF", "DSTAR"}
+
+
 def parse_on0(doc: dict, modes: tuple[str, ...] = ("FM",)) -> tuple[list[Repeater], list[dict]]:
-    """FM repeater outputs that are on air, with an input frequency and not receive-only."""
+    """Repeater outputs that are on air, with an input frequency and not receive-only: FM, YSF (C4FM) and D-Star
+    (ON0 writes it DV). DMR comes from Brandmeister, not from here."""
     out, skipped = [], []
     for r in doc.get("repeaters", []):
         for s in r.get("sites", []):
@@ -199,10 +206,12 @@ def parse_on0(doc: dict, modes: tuple[str, ...] = ("FM",)) -> tuple[list[Repeate
                 if f.get("direction") != "OUTPUT" or f.get("kind") != "REPEATER":
                     continue
                 mode = (f.get("mode") or "").upper()
-                fm = mode.startswith("FM")
+                got = [m for m in ("FM", "YSF", "DSTAR") if m in on0_modes(mode) and m in modes]
                 why = None
-                if not fm:
-                    why = f"mode {mode or 'unknown'} (FM only from this source)"
+                if not got:
+                    if on0_modes(mode):
+                        continue                  # a mode that was not asked for
+                    why = f"mode {mode or 'unknown'} (FM, C4FM and D-Star from this source)"
                 elif not f.get("online"):
                     why = "off air"
                 elif s.get("receiveOnly"):
@@ -214,12 +223,14 @@ def parse_on0(doc: dict, modes: tuple[str, ...] = ("FM",)) -> tuple[list[Repeate
                                     "mhz": f.get("frequencyMHz")})
                     continue
                 tone = f.get("ctcssInHz")
-                out.append(Repeater(callsign=str(r["callsign"]).upper(), mode="FM", output_hz=_mhz(f["frequencyMHz"]),
-                                    input_hz=_mhz(f["inputMHz"]), lat=float(s.get("latitude") or 0),
-                                    lon=float(s.get("longitude") or 0), source="on0",
-                                    antenna_agl_m=f.get("antennaHeightM") or s.get("antennaHeightM"),
-                                    town=s.get("town"), ctcss_access=f"{float(tone):.1f}" if tone else None,
-                                    country_mcc="206", country="BE"))
+                for m in got:
+                    out.append(Repeater(callsign=str(r["callsign"]).upper(), mode=m, output_hz=_mhz(f["frequencyMHz"]),
+                                        input_hz=_mhz(f["inputMHz"]), lat=float(s.get("latitude") or 0),
+                                        lon=float(s.get("longitude") or 0), source="on0",
+                                        antenna_agl_m=f.get("antennaHeightM") or s.get("antennaHeightM"),
+                                        town=s.get("town"),
+                                        ctcss_access=f"{float(tone):.1f}" if tone and m == "FM" else None,
+                                        country_mcc="206", country="BE"))
     return out, skipped
 
 

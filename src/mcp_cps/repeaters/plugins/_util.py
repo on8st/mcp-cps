@@ -41,12 +41,16 @@ def network(x) -> str | None:
     return NETWORKS.get(s.lower(), s or None)
 
 
+MODES = ("FM", "DMR", "YSF", "DSTAR")      # the repeater modes mcp-cps knows (C4FM/Fusion is YSF, DV is D-Star)
+ALIASES = {"NFM": "FM", "WFM": "FM", "FM-N": "FM", "ANALOG": "FM", "ANALOGUE": "FM",
+           "C4FM": "YSF", "FUSION": "YSF", "SYSTEMFUSION": "YSF", "WIRES-X": "YSF",
+           "D-STAR": "DSTAR", "DV": "DSTAR"}
+
+
 def mode_parts(x) -> set[str]:
-    """'YSF/FM ' -> {'YSF', 'FM'}; NFM counts as FM."""
+    """'YSF/FM ' -> {'YSF', 'FM'}; NFM counts as FM, C4FM as YSF, D-STAR and DV as DSTAR."""
     parts = {p for p in re.split(r"[/ ,+&]+", str(x or "").upper()) if p}
-    if parts & {"NFM", "WFM", "FM-N", "ANALOG", "ANALOGUE"}:
-        parts.add("FM")
-    return parts
+    return parts | {ALIASES[p] for p in parts if p in ALIASES}
 
 
 def skip(callsign, source, reason, **kw) -> dict:

@@ -37,7 +37,8 @@ def parse_repeaterbook(doc, q: Query) -> tuple[list[Repeater], list[dict]]:
         lat, lon = num(x.get("Lat")), num(x.get("Long"))
         if lat is None or lon is None or not q.in_scope(lat, lon, x.get("Nearest City")) and q.near:
             continue
-        want = [m for m, k in (("FM", "FM Analog"), ("DMR", "DMR")) if _yes(x.get(k)) and q.wants(m)]
+        want = [m for m, k in (("FM", "FM Analog"), ("DMR", "DMR"), ("YSF", "System Fusion"), ("DSTAR", "D-Star"))
+                if _yes(x.get(k)) and q.wants(m)]
         if not want:
             continue
         if str(x.get("Operational Status", "On-air")).lower() not in ("on-air", "on air"):
@@ -77,6 +78,6 @@ def run(q: Query):
 
 
 SOURCE = register(Source(
-    name="repeaterbook", modes=["FM", "DMR"], priority=60, run=run, key="repeaterbook",
+    name="repeaterbook", modes=["FM", "DMR", "YSF", "DSTAR"], priority=60, run=run, key="repeaterbook",
     credit="Data courtesy of RepeaterBook.com",
     terms="only with a token RepeaterBook issued to you, for the use it approved; personal use; not cached"))

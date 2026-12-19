@@ -1,6 +1,6 @@
 # 0006 The dashboard as an editor of the user's configuration (a small web CPS)
 
-Status: accepted by the owner (2026-12-17). Builds on 0005 (four layers in a private folder). Built (steps 1-4).
+Status: accepted by the owner (2026-12-17). Builds on 0005 (four layers in a private folder). Built (steps 1-5). Superseded by 0007 (2026-12-18): its pages were removed in one cut; the configuration folder and the safeguards below carry over.
 
 ## Problem
 

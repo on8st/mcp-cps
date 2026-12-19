@@ -1,9 +1,5 @@
-"""Decision 0006: the private configuration folder and the dashboard's edit mode (fictional values only)."""
+"""Decision 0005/0006: the private configuration folder, templates and the build (fictional values only)."""
 from __future__ import annotations
-
-import urllib.error
-import urllib.parse
-import urllib.request
 
 import pytest
 
@@ -72,48 +68,6 @@ def test_refuses_inside_checkout(tmp_path):
     (tmp_path / "src" / "mcp_cps").mkdir(parents=True)
     with pytest.raises(ConfigError, match="inside the mcp-cps checkout"):
         ConfigStore(tmp_path)
-
-
-def _post(url, data, host=None):
-    req = urllib.request.Request(url, data=urllib.parse.urlencode(data).encode(), method="POST",
-                                 headers={"Content-Type": "application/x-www-form-urlencoded", **({"Host": host} if host else {})})
-    return urllib.request.urlopen(req)
-
-
-def test_dashboard_edit_mode(env, tmp_path):  # noqa: F811
-    from hytera_mcp import dashboard
-    s, _ = env
-    s.read_device("usb:1-1")
-    cfg = tmp_path / "my-radios"
-    cfg.mkdir()
-    st = dashboard.start(s, 0, config_dir=str(cfg))
-    try:
-        url, tok = st["url"], dashboard._token
-        assert st["editing"] == str(cfg.resolve())
-        _post(url + "config/contact", {"token": tok, "file": "talkgroups", "name": "TG 99", "call_type": "group",
-                                       "dmr_id": "99"})
-        r = _post(url + "config/channel", {"token": tok, "file": "simplex", "name": "Simplex 1", "mode": "dmr",
-                                           "rx_mhz": "433.450", "tx_mhz": "433,450", "colour_code": "1",
-                                           "timeslot": "1", "tx_contact": "TG 99"})
-        assert "saved" in r.geturl()
-        page = urllib.request.urlopen(url + "config").read().decode()
-        assert "Simplex 1" in page and "433.45000" in page
-        bad = _post(url + "config/channel", {"token": tok, "file": "simplex", "name": "X", "mode": "dmr",
-                                             "rx_mhz": "abc", "tx_mhz": "1"})
-        assert "err=" in bad.geturl()
-        with pytest.raises(urllib.error.HTTPError) as e:
-            _post(url + "config/channel", {"token": "wrong", "name": "Y"})
-        assert e.value.code == 403
-        with pytest.raises(urllib.error.HTTPError) as e:
-            _post(url + "config/channel", {"token": tok, "name": "Y"}, host="evil.example:80")
-        assert e.value.code == 403
-        home = urllib.request.urlopen(url).read().decode()
-        assert "bind" in home and "read (backup)" in home
-        r = _post(url + "device/bind", {"token": tok, "id": "usb:1-1", "new": "portable"})
-        assert "devices/portable.yaml" in urllib.parse.unquote(r.geturl())
-        assert ConfigStore(cfg).device_for(s._device("usb:1-1").radio_id) == "portable"
-    finally:
-        dashboard.stop()
 
 
 def test_import_profile_splits_into_layers(tmp_path):
@@ -211,41 +165,6 @@ def test_hand_edits_survive_a_new_import(tmp_path):
     assert ch["tx_tone"] == "88.5" and ch["edited"] is True
 
 
-def test_dashboard_templates_radios_build(env, tmp_path):  # noqa: F811
-    from hytera_mcp import dashboard
-    svc, _ = env
-    svc.read_device("usb:1-1")
-    cp = svc.codeplug("usb:1-1")
-    s = _setup_build(tmp_path, cp.model)
-    st = dashboard.start(svc, 0, config_dir=str(s.root))
-    try:
-        url, tok = st["url"], dashboard._token
-        r = _post(url + "templates/new", {"token": tok, "name": "event", "extends": "portable"})
-        assert "created" in urllib.parse.unquote(r.geturl())
-        bad = _post(url + "templates/save", {"token": tok, "name": "event", "yaml": "nonsense: 1"})
-        assert "unknown keys" in urllib.parse.unquote(bad.geturl())
-        loop = _post(url + "templates/save", {"token": tok, "name": "event", "yaml": "extends: event"})
-        assert "not saved" in urllib.parse.unquote(loop.geturl())
-        page = urllib.request.urlopen(url + "templates?t=event").read().decode()
-        assert "channels selected" in page and "Settings catalogue" in page
-        _post(url + "radios/new", {"token": tok, "file": "radio2", "model": cp.model})
-        r = _post(url + "radios/save", {"token": tok, "file": "radio2", "model": cp.model, "radio_name": "",
-                                        "radio_id": "", "templates": "event", "settings": ""})
-        assert s.load("devices", "radio2")["templates"] == ["event"]
-        bd = _post(url + "device/bind", {"token": tok, "id": "usb:1-1", "new": "radio2"})
-        assert "devices/radio2.yaml" in urllib.parse.unquote(bd.geturl()), urllib.parse.unquote(bd.geturl())
-        b = urllib.request.urlopen(url + "build?device=radio2").read().decode()
-        assert "not checked" not in b, b[b.find("<h2>Build"):][:600]
-        assert "Diff against usb:1-1" in b and "ready for approval" in b
-        w = _post(url + "build/write", {"token": tok, "device": "radio2"})
-        assert "stage_build usb:1-1" in urllib.parse.unquote(w.geturl())
-        assert (s.root / "build" / "radio2.plan.yaml").exists()
-        radios = urllib.request.urlopen(url + "radios").read().decode()
-        assert "connected as usb:1-1" in radios
-    finally:
-        dashboard.stop()
-
-
 def test_template_from_codeplug_reproduces_the_radio(env, tmp_path):  # noqa: F811
     from mcp_cps import build as B
     svc, _ = env
@@ -270,42 +189,6 @@ def test_cps_names_resolve_and_values_convert():
         B.to_radio(f, "maybe")
     with pytest.raises(KeyError):
         B.find_setting("No/Such/Page", "HP785")
-
-
-def test_dashboard_program_flow_on_the_fake_radio(env, tmp_path):  # noqa: F811
-    from hytera_mcp import dashboard
-    svc, _ = env
-    svc.read_device("usb:1-1")
-    cp = svc.codeplug("usb:1-1")
-    s = _setup_build(tmp_path, cp.model)
-    s.save("devices", "radio1", {"model": cp.model, "templates": ["portable"]})
-    st = dashboard.start(svc, 0, config_dir=str(s.root))
-    try:
-        url, tok = st["url"], dashboard._token
-        _post(url + "device/bind", {"token": tok, "id": "usb:1-1", "new": "radio1"})
-        r = _post(url + "program/stage", {"token": tok, "device": "radio1"})
-        loc = urllib.parse.unquote(r.geturl())
-        run = urllib.parse.parse_qs(urllib.parse.urlparse(r.geturl()).query)["token"][0]
-        assert "staged" in loc
-        page = urllib.request.urlopen(url + f"program?device=radio1&token={run}").read().decode()
-        assert "2. approve" in page and "Simplex 1" in page
-        no = _post(url + "program/approve", {"token": tok, "run": run, "device": "radio1", "read": "yes",
-                                             "confirm_name": "wrong"})
-        assert "not approved" in urllib.parse.unquote(no.geturl())
-        assert getattr(svc.staged[run], "approved_diff", None) is None
-        _post(url + "program/approve", {"token": tok, "run": run, "device": "radio1", "read": "yes",
-                                        "confirm_name": "radio1"})
-        phrase = dashboard._runs[run]["phrase"]
-        bad = _post(url + "program/commit", {"token": tok, "run": run, "device": "radio1", "phrase": "WRITE nope"})
-        assert "nothing written" in urllib.parse.unquote(bad.geturl()) and run in svc.staged
-        ok = _post(url + "program/commit", {"token": tok, "run": run, "device": "radio1", "phrase": phrase})
-        assert "written and verified" in urllib.parse.unquote(ok.geturl()), dashboard._runs[run]["result"]
-        names = [c["name"] for c in svc.codeplug("usb:1-1").to_dict()["digital_channels"]]
-        assert "Simplex 1" in names
-        done = urllib.request.urlopen(url + f"program?device=radio1&token={run}").read().decode()
-        assert "Written and verified." in done and "read-back-verify" in done
-    finally:
-        dashboard.stop()
 
 
 def test_build_roam_lists_group_same_talkgroup(tmp_path):

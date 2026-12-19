@@ -9,6 +9,7 @@ Nothing here talks to a radio.
 """
 from __future__ import annotations
 
+import copy
 import datetime as dt
 import os
 import re
@@ -16,6 +17,9 @@ import shutil
 from pathlib import Path
 
 import yaml
+
+_Loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)   # the C parser when libyaml is there
+_PARSED: dict = {}                                       # path -> ((mtime, size, inode), parsed data)
 
 from .userconfig import _inside_mcp_cps
 
@@ -41,7 +45,12 @@ def short_model(model) -> str | None:
     """'HP785-000G0000-MB00DC-Uv-0-' (a radio's full model) -> 'HP785'; other text unchanged."""
     if not model:
         return None
-    return next((m for m in ("HP785", "HM785") if str(model).upper().startswith(m)), str(model))
+    m = str(model).upper()
+    for prefix, short in (("HP785", "HP785"), ("HM785", "HM785"), ("WAVEX DM-32", "DM-32"), ("DM-32", "DM-32"),
+                          ("UV-5R MINI", "UV-5R Mini")):
+        if m.startswith(prefix):
+            return short
+    return str(model)
 
 
 def _now() -> str:
@@ -155,10 +164,16 @@ class ConfigStore:
         p = self._path(kind, name)
         if not p.exists():
             return {}
-        data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+        st = p.stat()
+        key = (st.st_mtime_ns, st.st_size, st.st_ino)
+        hit = _PARSED.get(p)
+        if hit and hit[0] == key:
+            return copy.deepcopy(hit[1])     # parsing is the slow part; callers may change what they get
+        data = yaml.load(p.read_text(encoding="utf-8"), Loader=_Loader) or {}
         if not isinstance(data, dict):
             raise ConfigError(f"{kind}/{name}.yaml is not a mapping")
-        return data
+        _PARSED[p] = (key, data)
+        return copy.deepcopy(data)
 
     def save(self, kind: str, name: str, data: dict) -> Path:
         """Atomic write; the previous version goes to .history/<kind>/<name>.<time>.yaml."""
@@ -270,14 +285,15 @@ class ConfigStore:
             self.save("contacts", "talkgroups", data)
         names = set(cons) | {c["name"] for c in new_cons}
         chans, own_scan, skipped = [], {}, []
-        for kind, mode in (("digital_channels", "dmr"), ("analog_channels", "fm")):
+        for kind, mode in (("digital_channels", "dmr"), ("analog_channels", "fm"), ("other_channels", None)):
             for c in profile.get(kind) or []:
                 if "rx_hz" not in c:               # a stub: an existing radio channel that only gets a scan list
                     if c.get("scan_list"):
                         own_scan[c["name"]] = c["scan_list"]
                     continue
                 try:
-                    clean = check_channel({**c, "mode": mode, "tags": tags.get(c["name"], [])}, names or None)
+                    clean = check_channel({**c, "mode": mode or c.get("mode"), "tags": tags.get(c["name"], [])},
+                                          names or None)
                 except ConfigError as e:
                     skipped.append(str(e))
                     continue

@@ -731,6 +731,14 @@ class Codeplug:
         con = self.contacts()
         rxg = self.rx_groups()
         rl = [r for r, _ in self.roam_lists()]
+        dch, ach = self.digital_channels(), self.analog_channels()     # decoded once (was once per zone member)
+
+        def ref(m):
+            if m.kind == "selected":
+                return "<selected>"
+            lst = dch if m.kind == "digital" else ach
+            c = lst[m.index] if 0 <= m.index < len(lst) else None
+            return f"{m.kind}:{c.name}" if c else f"{m.kind}:#{m.index + 1}?"
 
         def ch(c):
             d = asdict(c)
@@ -745,11 +753,11 @@ class Codeplug:
             "digital_channels": [{**ch(c), "tx_contact": (con[c.tx_contact].name if c.tx_contact is not None and 0 <= c.tx_contact < len(con) else c.tx_contact),
                                   "rx_group": (rxg[c.rx_group - 1]["name"] if 0 < c.rx_group <= len(rxg) else None),
                                   "roam_list": (rl[c.roam_list].name if c.roam_list is not None and c.roam_list < len(rl) else c.roam_list)}
-                                 for c in self.digital_channels()],
-            "analog_channels": [ch(c) for c in self.analog_channels()],
+                                 for c in dch],
+            "analog_channels": [ch(c) for c in ach],
             "contacts": [ch(c) for c in self.contacts()],
-            "zones": [{"name": z.name, "members": [self._ref_name(m) for m in cl.members]} for z, cl in self.zones()],
-            "scan_lists": [{"name": s.name, "members": [self._ref_name(m) for m in cl.members]} for s, cl in self.scan_lists()],
+            "zones": [{"name": z.name, "members": [ref(m) for m in cl.members]} for z, cl in self.zones()],
+            "scan_lists": [{"name": s.name, "members": [ref(m) for m in cl.members]} for s, cl in self.scan_lists()],
             "roam_lists": self._roam_dict(),
             "rx_groups": [{"name": g["name"], "members": [con[m].name if 0 <= m < len(con) else f"#slot{-1 - m}?" for m in g["members"]]}
                           for g in self.rx_groups()],

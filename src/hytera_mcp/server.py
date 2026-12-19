@@ -332,11 +332,13 @@ def verify_configuration(device_id: str, expected_sha256: str) -> dict:
 
 # ---------------------------------------------------------------- dashboard
 @mcp.tool()
-def dashboard_start(port: int = 8785, config_dir: str | None = None) -> dict:
-    """Start the web dashboard on 127.0.0.1. Returns its URL. Without config_dir it is read-only; with the path of
-    the user's private configuration folder (my-radios) it also edits the channel database there and binds radios to
-    their devices/ files. It never writes to a radio: staging, approval and commit stay with the MCP tools."""
-    return dashboard.start(svc(), port, config_dir=config_dir)
+def dashboard_start(config_dir: str, port: int = 8785, open_page: bool = True, keep_open: bool = True) -> dict:
+    """Start the web dashboard on 127.0.0.1. Returns its URL. config_dir is the path of the user's private
+    configuration folder (my-radios; make one with `mcp-cps init-config DIR`). The dashboard is the user's everyday tool (decision 0007): one
+    configuration for every radio, a status per radio, and writing when the human holds the write button on the
+    page. An agent never writes through the dashboard: give the human the URL. open_page opens it in the user's
+    browser; keep_open opens it again when it is closed by accident (the user turns that off top right)."""
+    return dashboard.start(svc(), port, config_dir=config_dir, open_page=open_page, keep_open=keep_open)
 
 
 @mcp.tool()

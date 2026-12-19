@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from ..registry import Query, Source, register
 from ..sources import Repeater
-from ._util import colour_code, mode_parts, skip, tone
+from ._util import MODES, colour_code, mode_parts, skip, tone
 
 URL = "https://hearham.com/api/repeaters/v1"
 
@@ -22,7 +22,7 @@ def parse_hearham(rows: list[dict], q: Query) -> tuple[list[Repeater], list[dict
             continue
         call = str(x.get("callsign") or "").upper()
         parts = mode_parts(x.get("mode"))
-        want = [m for m in ("FM", "DMR") if m in parts and q.wants(m)]
+        want = [m for m in MODES if m in parts and q.wants(m)]
         if not want:
             continue
         if str(x.get("operational", 1)) != "1":
@@ -54,6 +54,6 @@ def run(q: Query):
 
 
 SOURCE = register(Source(
-    name="hearham", modes=["FM", "DMR"], priority=30, run=run,
+    name="hearham", modes=list(MODES), priority=30, run=run,
     credit="HearHam live repeater listing (hearham.com): community-maintained, world-wide",
     terms="public JSON API; free to use in applications (hearham.com/repeaters)"))

@@ -202,6 +202,124 @@ Operations: ✅ verified on hardware · 🧪 implemented (synthetic tests only) 
 | band_limits | 👁 read | 👁 read | per-device | from the variant; used for validation |
 | last_cps_programming | 📻 radio-owned | 📻 radio-owned | per-device | timestamp and counters the CPS lists as radio-owned |
 
+## Baofeng (WaveX firmware) DM-32 WaveX (driver `wavex-dm32`)
+
+### 1. Platform
+
+| Operation | Status | Evidence | Note |
+|---|---|---|---|
+| identify | ✅ verified |  |  |
+| read_codeplug | ✅ verified |  |  |
+| write_codeplug | ✅ verified |  |  |
+| readback_verify | ✅ verified |  |  |
+| verbatim_restore | 🧪 implemented |  |  |
+| fingerprint | ⛔ out of scope |  |  |
+| firmware | ⛔ out of scope |  | WaveX is installed by its own tool; mcp-cps never touches firmware |
+
+### 2. Radio types
+
+| Model | Level | USB PID |  | Note |
+|---|---|---|---|
+| DM-32 | write |  |  |  |
+
+### 3. Shared configuration
+
+**channels** (record ). Operations: write ✅ verified
+
+| Field | DM-32 | Profile | Note |
+|---|---|---|---|
+| name | ✅ write | copy |  |
+| frequencies | ✅ write | copy |  |
+| tones | ✅ write | copy |  |
+| power | ✅ write | copy |  |
+
+**settings** (record ). Operations: —
+
+| Field | DM-32 | Profile | Note |
+|---|---|---|---|
+| Squelch | ✅ write | copy |  |
+| TX limit | ✅ write | copy |  |
+| Busy lock | ✅ write | copy |  |
+| Roger | ✅ write | copy |  |
+| Backlight | ✅ write | copy |  |
+| LED | ✅ write | copy |  |
+| Clock | ✅ write | copy |  |
+| GPS | ✅ write | copy |  |
+| Start-up sound | ✅ write | copy |  |
+| End beep | ✅ write | copy |  |
+| Battery saver | ✅ write | copy |  |
+| Auto off | ✅ write | copy |  |
+| Roaming | ✅ write | copy |  |
+| Roam below | ✅ write | copy |  |
+| Roam after | ✅ write | copy |  |
+| RX AGC | ✅ write | copy |  |
+| Call freq | ✅ write | copy |  |
+| SK2 key | ✅ write | copy |  |
+| SK1 key | ✅ write | copy |  |
+| SK1 hold | ✅ write | copy |  |
+| SK2 hold | ✅ write | copy |  |
+| P1 hold | ✅ write | copy |  |
+| P2 hold | ✅ write | copy |  |
+
+
+### 4. Device-specific
+
+**calibration** (record ). Operations: —
+
+| Field | DM-32 | Profile | Note |
+|---|---|---|---|
+| own data | 📻 radio-owned | per-device |  |
+
+## Baofeng UV-17Pro protocol (driver `baofeng-uv17pro`)
+
+### 1. Platform
+
+| Operation | Status | Evidence | Note |
+|---|---|---|---|
+| identify | ✅ verified |  |  |
+| read_codeplug | ✅ verified |  |  |
+| write_codeplug | ✅ verified |  |  |
+| readback_verify | ✅ verified |  |  |
+| verbatim_restore | 🧪 implemented |  |  |
+| fingerprint | ⛔ out of scope |  |  |
+| firmware | ⛔ out of scope |  |  |
+
+### 2. Radio types
+
+| Model | Level | USB PID |  | Note |
+|---|---|---|---|
+| UV-5R Mini | write |  |  |  |
+
+### 3. Shared configuration
+
+**channels** (record ). Operations: write ✅ verified
+
+| Field | UV-5R Mini | Profile | Note |
+|---|---|---|---|
+| name | ✅ write | copy |  |
+| frequencies | ✅ write | copy |  |
+| tones | ✅ write | copy |  |
+| power | ✅ write | copy |  |
+
+**settings** (record ). Operations: —
+
+| Field | UV-5R Mini | Profile | Note |
+|---|---|---|---|
+| Squelch | 👁 read | copy |  |
+| Save Mode | ✅ write | copy |  |
+| Backlight | 👁 read | copy |  |
+| TOT | ✅ write | copy |  |
+| Beep | 👁 read | copy |  |
+
+
+### 4. Device-specific
+
+**calibration** (record ). Operations: —
+
+| Field | UV-5R Mini | Profile | Note |
+|---|---|---|---|
+| own data | 📻 radio-owned | per-device |  |
+
 ## Repeater sources (vendor-neutral)
 
 Used by `find_repeaters` / `import_repeaters` (see `docs/repeaters.md`). Status: 🧪 implemented.
@@ -209,9 +327,9 @@ Used by `find_repeaters` / `import_repeaters` (see `docs/repeaters.md`). Status:
 | Source | Modes | Coverage | Priority | Key | Credit | Terms |
 |---|---|---|---|---|---|---|
 | brandmeister | DMR | world-wide | 70 | — | Brandmeister network (api.brandmeister.network): colour code, last seen, static talkgroups | public API without a key; no published terms found |
-| hearham | FM, DMR | world-wide | 30 | — | HearHam live repeater listing (hearham.com): community-maintained, world-wide | public JSON API; free to use in applications (hearham.com/repeaters) |
-| on0 | FM | BE | 80 | — | ON0 register (on0.be, by ON6URE, hosted by RF.Guru): public data, approximate locations | public API without a key |
-| openrepeater | FM, DMR | world-wide | 50 | openrepeater | Open Repeater (openrepeater.org): own data CC0 | your own free API key, 30 requests a day; partner data (IRTS) is not in the API |
+| hearham | FM, DMR, YSF, DSTAR | world-wide | 30 | — | HearHam live repeater listing (hearham.com): community-maintained, world-wide | public JSON API; free to use in applications (hearham.com/repeaters) |
+| on0 | FM, YSF, DSTAR | BE | 80 | — | ON0 register (on0.be, by ON6URE, hosted by RF.Guru): public data, approximate locations | public API without a key |
+| openrepeater | FM, DMR, YSF, DSTAR | world-wide | 50 | openrepeater | Open Repeater (openrepeater.org): own data CC0 | your own free API key, 30 requests a day; partner data (IRTS) is not in the API |
 | radioid | DMR | world-wide | 40 | — | RadioID.net repeater list (radioid.net): DMR repeaters of every network, talkgroups per timeslot | public file without a key; no coordinates (joined with another source) |
-| repeaterbook | FM, DMR | world-wide | 60 | repeaterbook | Data courtesy of RepeaterBook.com | only with a token RepeaterBook issued to you, for the use it approved; personal use; not cached |
-| rsgb | FM, DMR | GB | 80 | — | RSGB ETCC repeater list (ukrepeater.net, api-beta.rsgb.online): the UK coordinator's data | public beta API without a key |
+| repeaterbook | FM, DMR, YSF, DSTAR | world-wide | 60 | repeaterbook | Data courtesy of RepeaterBook.com | only with a token RepeaterBook issued to you, for the use it approved; personal use; not cached |
+| rsgb | FM, DMR, YSF, DSTAR | GB | 80 | — | RSGB ETCC repeater list (ukrepeater.net, api-beta.rsgb.online): the UK coordinator's data | public beta API without a key |

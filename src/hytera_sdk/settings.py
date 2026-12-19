@@ -6,6 +6,10 @@ control: page, label, record, element offset, length and encoding, with the valu
     bit    one bit of one byte (mask)                  -> read and write as a bool
     bits   one check box that moves several bits       -> read only (dependent behaviour)
     multi  several bytes or places                     -> read as raw hex only
+    number a spin box: value = raw * scale + add       -> read as a number (or its special label, e.g. Infinite)
+    ascii  digits stored as text                        -> read as a number
+    ipv4   4 bytes big-endian                           -> read as a.b.c.d
+    (number/ascii/ipv4 come from the CPS-PC gap sweep, tools/gap_ingest.py; read only for now)
 Status 'clean' (one place, restored, no dialog) is required for writing; 'side-effects' fields are read only and
 become validator rules. A field refers to element 0 of its record (the CPS pages "… 1", single-element records)
 unless an entry is given (list records such as channels: the same offsets hold for every element).
@@ -39,6 +43,7 @@ class Field:
     mask: int = 0                                                          # bit / bits
     inverted: bool = False                                                 # bit: checked when the bit is CLEAR
     emask: int = 0         # enum sharing its byte with other fields: the bits it owns (0 = the whole byte)
+    params: dict = field(default_factory=dict, hash=False, compare=False)  # number: scale, add, byteorder, ...
 
     @property
     def key(self) -> str:
@@ -68,18 +73,21 @@ class Field:
 def _parse(row: dict) -> Field | None:
     if not row.get("record") or not str(row.get("slot", "")).isdigit() or not row.get("offset", "").isdigit():
         return None                       # header / slot-map places and controls without bytes are not fields
-    table, mask, inverted = {}, 0, False
+    table, mask, inverted, params = {}, 0, False, {}
     if row["encoding"] == "enum":
         for pair in row["values"].split():
             if "=" in pair:
                 lab, val = pair.rsplit("=", 1)
                 if len(val) == 2:
                     table[lab.replace("_", " ")] = int(val, 16)
+    elif row["encoding"] == "number":
+        params = dict(pair.split("=", 1) for pair in row["values"].split() if "=" in pair)
     elif row["encoding"] in ("bit", "bits") and row["values"].startswith("mask="):
         mask = int(row["values"].split()[0][5:], 16)
         inverted = "checked=clear" in row["values"].split()     # the CPS shows it checked when the bit is clear
     return Field(row.get("model") or "HP785", row["page"], int(row["control"]), row.get("label", ""), row["kind"], int(row["record"], 16),
-                 int(row["offset"]), int(row["len"] or 1), row["encoding"], row["status"], table, mask, inverted)
+                 int(row["offset"]), int(row["len"] or 1), row["encoding"], row["status"], table, mask, inverted,
+                 params=params)
 
 
 VALIDATED = "fields_validated.tsv"    # model, key, level, evidence: generated from research/evidence (work item 7)
@@ -184,7 +192,25 @@ def read(cp: Codeplug, f: Field, entry: int | None = None):
         return inv.get(raw[0], "0x%02X" % raw[0])
     if f.encoding in ("bit", "bits") and f.mask:
         return (bool(raw[0] & f.mask) != f.inverted) if f.encoding == "bit" else "0x%02X & 0x%02X" % (raw[0], f.mask)
+    if f.encoding == "number" and "scale" in f.params:
+        return decode_number(f.params, raw)
+    if f.encoding == "ascii":
+        t = raw.split(b"\0", 1)[0].decode("ascii", "replace").strip()
+        return int(t) if t.lstrip("-").isdigit() else t
+    if f.encoding == "ipv4" and len(raw) == 4:
+        return ".".join(str(b) for b in raw)
     return raw.hex()
+
+
+def decode_number(params: dict, raw: bytes):
+    """A spin box's bytes as the number the CPS shows (value = raw * scale + add), or its special label."""
+    hexs = raw.hex()
+    for k, v in params.items():
+        if k not in ("scale", "add", "byteorder", "signed", "step", "min", "max", "seen", "mirror") and v == hexs:
+            return k.replace("_", " ")
+    n = int.from_bytes(raw, "big" if params.get("byteorder") == "be" else "little", signed=params.get("signed") == "1")
+    v = n * float(params["scale"]) + float(params.get("add", 0))
+    return int(round(v)) if abs(v - round(v)) < 1e-9 else round(v, 6)
 
 
 def settings(cp: Codeplug, page: str | None = None) -> list[dict]:

@@ -20,7 +20,8 @@ H = get("hytera-h").support()
 def test_matrix_is_well_formed():
     assert support.validate(H) == []
     mx = support.matrix()
-    assert [d["driver"] for d in mx["drivers"]] == ["hytera-h"]
+    assert [d["driver"] for d in mx["drivers"]] == ["hytera-h", "wavex-dm32", "baofeng-uv17pro"]
+    assert all(support.validate(get(d["driver"]).support()) == [] for d in mx["drivers"])
     f = mx["drivers"][0]["shared"]["digital_channels"]["fields"]
     assert f["name"]["per_model"] == {"HP785": "write", "HM785": "read"}  # model level caps the field
     assert f["vox"]["per_model"]["HP785"] == "unverified"

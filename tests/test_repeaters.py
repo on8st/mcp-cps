@@ -74,7 +74,28 @@ def test_on0_parse_fm_only():
     reps, skipped = sources.parse_on0(ON0)
     assert [(r.callsign, r.output_hz, r.ctcss_access) for r in reps] == \
         [("ON0XF", 439_100_000, "131.8"), ("ON0XF", 145_600_000, None)]
-    assert {s["reason"].split(" (")[0] for s in skipped} >= {"mode DV", "off air"}
+    assert {s["reason"].split(" (")[0] for s in skipped} == {"off air"}      # DV was not asked for
+
+
+def test_on0_dstar_and_c4fm():
+    """ON0 writes D-Star as DV and a mixed repeater as 'FM + C4FM': that one gives an FM and a YSF repeater."""
+    doc = {"repeaters": ON0["repeaters"] + [{"callsign": "ON0XH", "sites": [{
+        "latitude": 51.0, "longitude": 4.0, "town": "9000 Gent", "receiveOnly": False, "frequencies": [
+            {"frequencyMHz": 439.2, "inputMHz": 431.6, "direction": "OUTPUT", "kind": "REPEATER",
+             "mode": "FM + C4FM", "ctcssInHz": 79.7, "online": True},
+            {"frequencyMHz": 1298.0, "inputMHz": 1270.0, "direction": "OUTPUT", "kind": "REPEATER",
+             "mode": "DATV", "online": True}]}]}]}
+    reps, skipped = sources.parse_on0(doc, ("FM", "YSF", "DSTAR"))
+    got = {(r.callsign, r.mode, r.output_hz, r.ctcss_access) for r in reps}
+    assert ("ON0XF", "DSTAR", 438_600_000, None) in got
+    assert {("ON0XH", "FM", 439_200_000, "79.7"), ("ON0XH", "YSF", 439_200_000, None)} <= got
+    assert any(s["reason"].startswith("mode DATV") for s in skipped)
+
+
+def test_mode_names_from_the_sources():
+    from mcp_cps.repeaters.plugins._util import mode_parts
+    assert mode_parts("YSF/FM ") >= {"YSF", "FM"} and "DSTAR" in mode_parts("D-star")
+    assert "DSTAR" in mode_parts("DSTAR") and "YSF" in mode_parts("C4FM") and "FM" in mode_parts("NFM")
 
 
 def _plan(**kw):

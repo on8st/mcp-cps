@@ -8,7 +8,7 @@
 
 > **Status: experimental.** Written and read back on real radios. Settings are written only when the vendor CPS confirmed them (level 3) or a radio check did (level 4); everything else is kept byte for byte. Use at your own risk and **always keep the backup the tool makes before every write.**
 
-You keep one list of channels, meant for every mode (this release: FM and DMR; D-STAR, YSF and dPMR are on the way). mcp-cps builds what each radio can hold, shows you the exact change, and writes it only after you approve, over USB or Ethernet, without the vendor's Windows software. It is an [MCP](https://modelcontextprotocol.io/) server for your AI assistant, a command line and a Python SDK, with a read-only web dashboard.
+You keep one list of channels, meant for every mode (this release writes FM and DMR; D-STAR and YSF repeaters are imported and kept for radios that support them; dPMR is on the way). mcp-cps builds what each radio can hold, shows you the exact change, and writes it only after you approve, over USB or Ethernet, without the vendor's Windows software. It is an [MCP](https://modelcontextprotocol.io/) server for your AI assistant, a command line and a Python SDK, with a web dashboard on your own machine: one configuration for all your radios, a status per radio, and a write you start by holding one button.
 
 <p align="center"><img src="docs/assets/flow.svg" alt="From channel list to programmed radio: a channel list in five modes is merged with templates, built per radio, shown as a diff you approve after a backup, and written over USB or Ethernet; each radio keeps the modes it supports, and any radio can be read back into a template."></p>
 
@@ -33,8 +33,8 @@ AI agents: [`AGENTS.md`](AGENTS.md) tells you which mode you are in and what eac
 |---|---|---|---|---|
 | Hytera | HP785 (driver `hytera-h`) | FM, DMR | USB | ✅ read + write, verified on hardware |
 | | HM785 (driver `hytera-h`) | FM, DMR | USB, Ethernet | 👁 read (offline, from CPS data); hardware not yet tested |
-| Baofeng | DM-32 with WaveX firmware | FM, DMR, D-STAR, YSF, dPMR (receive) | USB serial | 🚧 programmed and verified with scripts; driver not yet in this repository |
-| Baofeng | UV-5R Mini with Open-UV5R-Mini firmware | FM | USB serial | 🚧 programmed and verified with scripts; driver not yet in this repository |
+| Baofeng | DM-32 with WaveX firmware | FM, DMR, D-STAR, YSF, dPMR (receive) | USB serial | 🚧 driver in this repository (`src/baofeng_sdk`): read, diff and write in the dashboard; checked against images written by the earlier scripts |
+| Baofeng | UV-5R Mini with Open-UV5R-Mini firmware | FM | USB serial | 🚧 driver in this repository (`src/baofeng_sdk`): read, diff and write in the dashboard; checked against images written by the earlier scripts |
 
 Each vendor family is a **driver** (`src/mcp_cps/drivers.py`); `mcp-cps drivers` or the MCP tool `list_drivers` lists them. Both Baofengs run open firmware, not the factory software. A radio leaves out the channels in modes it cannot do, and the build report says so. Other vendors (for example Motorola, AnyTone, Kenwood or Radioddity) are welcome: see [Adding a radio or vendor](docs/adding-a-radio.md).
 

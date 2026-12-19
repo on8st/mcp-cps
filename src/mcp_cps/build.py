@@ -35,7 +35,7 @@ def _merge(base: dict, top: dict) -> dict:
         for z in top.get(k) or []:
             named[z["name"]] = z
         out[k] = list(named.values())
-    for k in ("own_scan_list", "settings"):
+    for k in ("own_scan_list", "settings", "common"):
         out[k] = {**(base.get(k) or {}), **(top.get(k) or {})}
     out["contacts"] = list(dict.fromkeys((base.get("contacts") or []) + (top.get("contacts") or [])))
     return out
@@ -91,11 +91,30 @@ def select_channels(store: ConfigStore, tpl: dict) -> list[dict]:
 _ID = _re.compile(r"^(.*?)\s*#(\d+)$")
 
 
+HYTERA = ("HP785", "HM785")
+
+
+def catalog_fields(model: str) -> list:
+    """Every catalogue field of one model: the Hytera sweep catalogue, or a serial radio's own (baofeng_sdk)."""
+    if model in HYTERA:
+        from hytera_sdk import settings as S
+        return list(S.fields(model))
+    from baofeng_sdk.families import fields
+    return fields(model)
+
+
+def read_setting(cp, f):
+    """A field's value in a radio image, whatever the family."""
+    if hasattr(f, "part"):
+        return f.read(cp)
+    from hytera_sdk import settings as S
+    return S.read(cp, f)
+
+
 @lru_cache(maxsize=None)
 def _names(model: str) -> tuple[dict, dict]:
     """({cps name: field}, {catalogue key: cps name}) for one model."""
-    from hytera_sdk import settings as S
-    fs = [f for f in S.fields(model)]
+    fs = catalog_fields(model)
     count: dict = {}
     for f in fs:
         if f.label:
@@ -115,11 +134,16 @@ def _names(model: str) -> tuple[dict, dict]:
 
 def find_setting(name: str, model: str):
     """The catalogue field of `model` for a CPS name or an old key; KeyError with candidates when none or several."""
-    from hytera_sdk import settings as S
-    try:
-        return S.find(name, model)                       # old form "page#control"
-    except KeyError:
-        pass
+    if model in HYTERA:
+        from hytera_sdk import settings as S
+        try:
+            return S.find(name, model)                   # old form "page#control"
+        except KeyError:
+            pass
+    else:
+        hit = [f for f in catalog_fields(model) if f.key == name]
+        if hit:
+            return hit[0]
     by_name, _ = _names(model)
     if name in by_name:
         return by_name[name]
@@ -178,6 +202,31 @@ def setting_label(name: str, model: str = "HP785") -> str:
         return name
 
 
+def canonical(name: str, model: str) -> str:
+    """One spelling per field (the CPS name), so that a more specific layer overrides a less specific one even when
+    they name the field differently (old key, short prefix). An unknown name stays as written (reported later)."""
+    try:
+        return cps_name(find_setting(name, model))
+    except KeyError:
+        return name
+
+
+def layer_settings(t: dict, model: str, report: dict | None = None, layer: str = "") -> dict:
+    """One layer with its concepts (common:) turned into this model's settings and every setting name made
+    canonical; its own raw settings win over its concepts. Concepts the model has no field for are 'not applicable'."""
+    from . import concepts as C
+    conv, skipped = C.to_settings(t.get("common"), model)
+    for x in skipped:
+        if report is not None:
+            row = {"what": "setting", "name": C.CONCEPTS.get(x["concept"], {}).get("en", x["concept"]), "why": x["why"],
+                   "layer": layer}
+            (report["not_applicable"] if x["why"] == "not applicable" else report["left_out"]).append(row)
+    raw = {canonical(k, model): v for k, v in (t.get("settings") or {}).items()}
+    out = {k: v for k, v in t.items() if k not in ("common", "settings")}
+    out["settings"] = {**conv, **raw}
+    return out
+
+
 # ------------------------------------------------------------------ build
 def build(store: ConfigStore, device: str, caps: dict | None = None) -> tuple[dict, dict]:
     """(plan, report) for devices/<device>.yaml. caps = the target radio's Codeplug.capabilities(), when known:
@@ -191,30 +240,33 @@ def build(store: ConfigStore, device: str, caps: dict | None = None) -> tuple[di
     names = dev.get("templates") or dev.get("profiles") or []
     if isinstance(names, str):
         names = [names]
-    tpl: dict = {}
-    if "base" in store.files("templates") and "base" not in names:
-        tpl = resolve(store, "base")
-    for n in names:
-        tpl = _merge(tpl, resolve(store, n))
-    tpl = _merge(tpl, {"settings": dev.get("settings") or {}})
     report: dict = {"device": device, "model": model, "templates": names, "generated": dt.datetime.now().isoformat(
-        timespec="seconds"), "left_out": [], "checked": bool(caps)}
+        timespec="seconds"), "left_out": [], "checked": bool(caps), "not_applicable": []}
+    tpl: dict = {}
+    layers = (["base"] if "base" in store.files("templates") and "base" not in names else []) + list(names)
+    for n in layers:
+        tpl = _merge(tpl, layer_settings(resolve(store, n), model, report, n))
+    tpl = _merge(tpl, layer_settings({"settings": dev.get("settings") or {}}, model, report, device))
 
     chans = select_channels(store, tpl)
-    band = (caps or {}).get("band_mhz")
-    if band:
-        lo, hi = band[0] * 1e6, band[1] * 1e6
+    bands = (caps or {}).get("bands_mhz") or ([caps["band_mhz"]] if (caps or {}).get("band_mhz") else None)
+    if bands:
+        inb = lambda f: any(lo * 1e6 <= f <= hi * 1e6 for lo, hi in bands)   # noqa: E731
+        txt = ", ".join(f"{lo:g}-{hi:g}" for lo, hi in bands)
         keep = []
         for c in chans:
-            if lo <= c["rx_hz"] <= hi and lo <= c["tx_hz"] <= hi:
+            if inb(c["rx_hz"]) and (c.get("rx_only") or inb(c["tx_hz"])):
                 keep.append(c)
             else:
-                report["left_out"].append({"what": "channel", "name": c["name"], "why": f"outside the radio's band {band[0]:g}-{band[1]:g} MHz"})
+                report["left_out"].append({"what": "channel", "name": c["name"],
+                                           "why": f"outside the radio's band{'s' if len(bands) > 1 else ''} {txt} MHz"})
         chans = keep
-    dig = [c for c in chans if c["mode"] == "dmr"]
-    ana = [c for c in chans if c["mode"] == "fm"]
+    modes = set((caps or {}).get("modes") or ("dmr", "fm"))
+    dig = [c for c in chans if c["mode"] == "dmr" and "dmr" in modes]
+    ana = [c for c in chans if c["mode"] == "fm" and "fm" in modes]
+    oth = [c for c in chans if c["mode"] not in ("dmr", "fm") and c["mode"] in modes]
     for c in chans:
-        if c["mode"] not in ("dmr", "fm"):
+        if c["mode"] not in modes:
             report["left_out"].append({"what": "channel", "name": c["name"], "why": f"mode {c['mode']} not on the {model}"})
     for kind, lst in (("digital_channels", dig), ("analog_channels", ana)):
         cap = ((caps or {}).get(kind) or {}).get("capacity")
@@ -222,14 +274,16 @@ def build(store: ConfigStore, device: str, caps: dict | None = None) -> tuple[di
             for c in lst[cap:]:
                 report["left_out"].append({"what": "channel", "name": c["name"], "why": f"{kind} full ({cap})"})
             del lst[cap:]
-    ref = {c["name"]: ("digital:" if c["mode"] == "dmr" else "analog:") + c["name"] for c in dig + ana}
+    ref = {c["name"]: {"dmr": "digital:", "fm": "analog:"}.get(c["mode"], "other:") + c["name"] for c in dig + ana + oth}
 
     contacts_needed = {c.get("tx_contact") for c in dig if c.get("tx_contact")} | set(tpl.get("contacts") or [])
-    contacts = [{k: v for k, v in c.items() if k != "file"} for c in store.contacts() if c["name"] in contacts_needed]
+    every = (caps or {}).get("contacts") == "all"          # a radio that shows every group's name (WaveX)
+    contacts = [{k: v for k, v in c.items() if k != "file"} for c in store.contacts()
+                if c["name"] in contacts_needed or (every and c.get("call_type", "group") == "group")]
 
     def members(spec) -> list[str]:
         if isinstance(spec, dict):
-            return [ref[c["name"]] for c in dig + ana if _match(c, spec)]
+            return [ref[c["name"]] for c in dig + ana + oth if _match(c, spec)]
         return [ref[m] if m in ref else m for m in spec or [] if m in ref or m == "<selected>"]
 
     zones = []
@@ -285,8 +339,9 @@ def build(store: ConfigStore, device: str, caps: dict | None = None) -> tuple[di
         in_roam.update(m)
         roams.append({"name": r["name"], **{k: r[k] for k in ROAM_KEYS if k in r}, "members": ["<selected>", *m]})
 
-    def chan(c):
-        e = {k: v for k, v in c.items() if k not in ("file", "mode", "tags", "edited", "comment")}   # comment: the owner's note, not a radio field
+    def chan(c, keep_mode=False):
+        drop = ("file", "tags", "edited", "comment") + (() if keep_mode else ("mode",))
+        e = {k: v for k, v in c.items() if k not in drop}   # comment: the owner's note, not a radio field
         if c["name"] in own:
             e["scan_list"] = own[c["name"]]
         return e
@@ -315,6 +370,13 @@ def build(store: ConfigStore, device: str, caps: dict | None = None) -> tuple[di
     plan = {"model": model, "general": general, "contacts": contacts,
             "digital_channels": [chan(c) for c in dig], "analog_channels": [chan(c) for c in ana],
             "zones": zones, "scan_lists": scans, "roam_lists": roams, "settings": settings}
+    if oth:
+        plan["other_channels"] = [chan(c, keep_mode=True) for c in oth]
+    if (caps or {}).get("keep_order"):                 # a radio whose records follow the template order
+        keep_names = {c["name"] for c in dig + ana + oth}
+        plan["channel_order"] = [c["name"] for c in chans if c["name"] in keep_names]
+    if dev.get("layout"):                              # a radio without zones: where each zone's channels go
+        plan["layout"] = dev["layout"]
     report["counts"] = {"contacts": len(contacts), "digital_channels": len(dig), "analog_channels": len(ana),
                         "zones": len(zones), "scan_lists": len(scans), "roam_lists": len(roams), "settings": len(settings),
                         "left_out": len(report["left_out"])}
@@ -347,23 +409,25 @@ def write(store: ConfigStore, device: str, plan: dict, report: dict) -> tuple[Pa
     return p, r
 
 
-def template_from_codeplug(store: ConfigStore, cp, name: str, device: str, source: str = "") -> dict:
+def template_from_codeplug(store: ConfigStore, cp, name: str, device: str, source: str = "",
+                           with_settings: bool = True) -> dict:
     """A template (and a radio file) that reproduces one radio: its channels, contacts, zones, scan lists and the
     values of every CPS-validated setting. Building `device` against that radio then gives no changes."""
-    from hytera_sdk import settings as S
     d = cp.to_dict()
-    prof = {k: d.get(k) or [] for k in ("contacts", "digital_channels", "analog_channels", "zones", "scan_lists")}
+    prof = {k: d.get(k) or [] for k in ("contacts", "digital_channels", "analog_channels", "other_channels", "zones",
+                                        "scan_lists")}
     r = store.import_profile(prof, name, header=f"from {source or 'a radio'}")
     model = short_model(cp.model)
     sets = {}
-    for f in S.fields(model):
+    for f in catalog_fields(model) if with_settings else ():
         if f.model == model and f.writable:
             try:
-                sets[cps_name(f)] = to_template(f, S.read(cp, f))
+                sets[cps_name(f)] = to_template(f, read_setting(cp, f))
             except Exception:
                 pass
     t = store.load("templates", name)
-    t["settings"] = sets
+    if sets:
+        t["settings"] = sets
     t["comment"] = (f"original configuration of the {model} ({source or 'radio'}): channels, zones, scan lists, "
                     f"and the {len(sets)} CPS-validated settings with their values")
     store.save("templates", name, t)

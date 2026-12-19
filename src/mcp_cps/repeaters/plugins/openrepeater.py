@@ -9,7 +9,7 @@ import urllib.parse
 
 from ..registry import Query, Source, register
 from ..sources import Repeater
-from ._util import colour_code, hz_from_mhz, mode_parts, num, skip, tone
+from ._util import MODES, colour_code, hz_from_mhz, mode_parts, num, skip, tone
 
 BASE = "https://www.openrepeater.org/api/v1"
 PAGE, MAX_PAGES = 200, 5
@@ -30,7 +30,7 @@ def parse_openrepeater(rows: list[dict], q: Query) -> tuple[list[Repeater], list
         lat, lon = num(x.get("lat")), num(x.get("lng") if x.get("lng") is not None else x.get("lon"))
         call = str(x.get("callsign") or "").upper()
         parts = mode_parts(x.get("mode"))
-        want = [m for m in ("FM", "DMR") if m in parts and q.wants(m)]
+        want = [m for m in MODES if m in parts and q.wants(m)]
         if not want:
             continue
         if lat is None or lon is None:
@@ -77,6 +77,6 @@ def run(q: Query):
 
 
 SOURCE = register(Source(
-    name="openrepeater", modes=["FM", "DMR"], priority=50, run=run, key="openrepeater",
+    name="openrepeater", modes=list(MODES), priority=50, run=run, key="openrepeater",
     credit="Open Repeater (openrepeater.org): own data CC0",
     terms="your own free API key, 30 requests a day; partner data (IRTS) is not in the API"))
