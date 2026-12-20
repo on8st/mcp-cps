@@ -227,3 +227,30 @@ def test_a_master_not_mapped_yet_heads_its_group(env, tmp_path):  # noqa: F811
         assert not head["writable"] and head["value"] is None and head["unlocks"] >= 9
         deps = [r for r in rows if (r.get("master") or {}).get("key") == head["key"]]
         assert len(deps) >= 5 and all(r["group"] == head["group"] for r in deps)
+
+
+def test_scan_list_priority_channels_kept_not_written(env, tmp_path):  # noqa: F811
+    """F2: a scan list can name priority channels 1 and 2 (the selected channel or one of its members). The plan
+    carries them; the Hytera driver leaves the radio as it is until their bytes are verified, so the radio stays
+    up to date and the write view says what is not written."""
+    app, s, cfg, radios = _app(env, tmp_path)
+    app.state()
+    ch = [c["name"] for c in cfg.channels()][:3]
+    tpl = next(t for t in cfg.files("templates") if app.role(t) in ("own", "channels"))
+    with pytest.raises(ConfigError, match="priority"):
+        app.save_scan_list(tpl, {"name": "Prio", "members": ch[:2], "priority": [ch[2], None]})
+    r = app.save_scan_list(tpl, {"name": "Prio", "members": ch, "priority": [None, ch[1]]})
+    assert r["priority"] == [ch[1], None]                      # priority 2 alone moves up to priority 1
+    app.save_scan_list(tpl, {"name": "Prio", "members": ch, "priority": [ch[1], "<selected>"]}, old_name="Prio")
+    row = next(x for x in app.scan_lists()["scan_lists"] if x["name"] == "Prio")
+    assert row["priority"] == [ch[1], "<selected>"]
+    plan, _ = B.build(cfg, "portable")
+    sl = next(x for x in plan["scan_lists"] if x["name"] == "Prio")
+    assert sl["priority"][1] == "<selected>" and sl["priority"][0].endswith(":" + ch[1])
+    changes = s.build_changes("usb:1-1", plan)
+    assert any(c["op"] == "unsupported" and c["name"] == "Prio" and "priority" in c["note"] for c in changes)
+    st = app.radio_status("portable")
+    assert st["not_applied"] and st["not_applied"][0]["name"] == "Prio"
+    assert any(x["what"] == "priority channel" for x in app.program("portable")["left_out"])
+    sg = app.stage("portable")
+    assert any(c["name"] == "Prio" for c in sg["not_applied"])

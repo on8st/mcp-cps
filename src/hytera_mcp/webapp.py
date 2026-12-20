@@ -327,7 +327,10 @@ class App:
         else:
             out.update(status="up-to-date" if n == 0 else "changes", why="")
         out.update(changes=n, left_out=rep["left_out"], undo=bool(lw and lw.get("before")),
-                   summary=summarize(changes))
+                   summary=summarize(changes),
+                   not_applied=[{"what": "priority channel", "name": s["name"],
+                                 "why": "kept in your configuration; this radio's driver does not write it yet"}
+                                for s in plan.get("scan_lists") or [] if any(s.get("priority") or [])])
         return out
 
     def new_radios(self) -> list[dict]:
@@ -1047,6 +1050,9 @@ class App:
         dev, cp = self._bound(radio)
         try:
             _plan, rep = self._build(radio, cp)
+            rep = {**rep, "left_out": list(rep.get("left_out") or []) + [
+                {"what": "priority channel", "name": s["name"], "why": "kept in your configuration; not written yet"}
+                for s in _plan.get("scan_lists") or [] if any(s.get("priority") or [])]}
         except ConfigError as e:
             rep = {"counts": {}, "left_out": [{"what": "build", "name": radio, "why": str(e)}], "not_applicable": []}
         fixed = [{"template": n, "role": self.role(n)} for n in names if self.role(n) in ("all", "group", "model", "own")]
@@ -1209,7 +1215,8 @@ class App:
                             "follows_zone": bool(zone) and (zones[zone] == m or (isinstance(m, list) and isinstance(
                                 zones[zone], list) and m == zones[zone][:31])),
                             "members": [str(x).split(":", 1)[-1] for x in m] if isinstance(m, list) else [],
-                            "rule": m if isinstance(m, dict) else None, "cells": cells})
+                            "rule": m if isinstance(m, dict) else None, "cells": cells,
+                            "priority": list(s.get("priority") or [])})
         layers = [t for t in self.cfg.files("templates") if self.role(t) in ("all", "own", "channels")]
         return {"radios": [{"radio": r["radio"], "model": r["model"]} for r in radios], "scan_lists": out,
                 "layers": layers}
@@ -1227,17 +1234,26 @@ class App:
         bad = [m for m in members if m not in known]
         if bad:
             raise ConfigError(f"not a channel: {', '.join(bad[:5])}")
+        prio = [p or None for p in (scan.get("priority") or [])[:2]]
+        bad = [p for p in prio if p and p != "<selected>" and p not in members]
+        if bad:
+            raise ConfigError(f"a priority channel is the selected channel or one of the list: {bad[0]!r} is neither")
+        if len(prio) == 2 and prio[1] and not prio[0]:
+            prio = [prio[1], None]                   # priority 2 only counts after priority 1
         t = self.cfg.load("templates", template)
         rows = list(t.get("scan_lists") or [])
         if any(s["name"] == name for s in rows) and name != old_name:
             raise ConfigError(f"{template} already has a scan list {name!r}")
         at = next((i for i, s in enumerate(rows) if s["name"] == (old_name or name)), len(rows))
         rows = [s for s in rows if s["name"] not in (name, old_name)]
-        rows.insert(at, {"name": name, "members": members})
+        row = {"name": name, "members": members}
+        if any(prio):
+            row["priority"] = prio
+        rows.insert(at, row)
         t["scan_lists"] = rows
         self.cfg.save("templates", template, t)
         self._edited("templates", template)
-        return {"name": name, "members": members, "template": template}
+        return {"name": name, "members": members, "template": template, "priority": row.get("priority")}
 
     def delete_scan_list(self, template: str, name: str) -> None:
         t = self.cfg.load("templates", template)

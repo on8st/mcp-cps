@@ -906,7 +906,7 @@ function renderScan(main) {
     <p class="muted">Every zone has a scan list with the same channels, made for you (tick “scan list = this zone” on the zone). Make your own only when a scan must differ from a zone.</p>`));
   const c = card("Scan lists × radios", L.scan_lists.length, addButton("scan"));
   if (isOpen("scan", null)) c.append(scanForm(O, L, {members: [], template: "alle-radios"}));
-  const rows = L.scan_lists.map(s => ({...s, holds: `${esc(layerName(s.template))} · ${s.follows_zone ? "= zone " + esc(s.zone) : s.rule ? "by rule" : s.members.length + " ch (own)"}`}));
+  const rows = L.scan_lists.map(s => ({...s, holds: `${esc(layerName(s.template))} · ${s.follows_zone ? "= zone " + esc(s.zone) : s.rule ? "by rule" : s.members.length + " ch (own)"}${(s.priority || []).some(Boolean) ? " · priority " + (s.priority.filter(Boolean).map(p => p === "<selected>" ? "selected channel" : esc(p)).join(", ")) : ""}`}));
   c.append(matrix(L.radios, rows, ["Scan list", "Layer · holds"], async (s, radio, on) => {
     try { await post("/api/scanlist/on", {name: s.name, radio, on}); edited(); refresh(); } catch (e) { fail(e); refresh(); }
   }));
@@ -934,14 +934,29 @@ function scanForm(O, L, s) {
     ${s.name ? "" : `<label class="wide">${t("layer")}<select name="tpl">${L.layers.map(l => `<option value="${esc(l)}" ${l === s.template ? "selected" : ""}>${esc(layerName(l))}</option>`).join("")}</select></label>`}
     <div class="wide"><span class="lbl">Channels (at most 31)</span><div class="members">${names.map(n =>
       `<label><input type="checkbox" value="${esc(n)}" ${mem.has(n) ? "checked" : ""}> ${esc(n)}</label>`).join("")}</div></div>
+    <label>Priority channel 1<select name="p1"></select></label><label>Priority channel 2<select name="p2"></select></label>
+    <p class="muted small wide">The radio checks a priority channel more often while it scans. Kept in your configuration; the drivers do not write it to a radio yet.</p>
     <div class="actions"></div>`;
+  const pr = s.priority || [];
+  const fillPrio = () => {
+    const chosen = [...f.querySelectorAll(".members input:checked")].map(i => i.value);
+    for (const [i, nm] of [[0, "p1"], [1, "p2"]]) {
+      const sel = f[nm], cur = sel.value || pr[i] || "";
+      sel.innerHTML = `<option value="">None</option><option value="<selected>">Selected channel</option>` +
+        chosen.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+      sel.value = [...sel.options].some(o => o.value === cur) ? cur : "";
+    }
+  };
+  fillPrio();
+  f.querySelectorAll(".members input").forEach(i => i.onchange = fillPrio);
   formClose(f);
   const acts = $(".actions", f);
   acts.append(btn(t("save"), async () => {
     if (!f.reportValidity()) return;
     const members = [...f.querySelectorAll(".members input:checked")].map(i => i.value);
+    const priority = [f.p1.value || null, f.p2.value || null];
     try {
-      await post("/api/scanlist", {template: s.name ? s.template : f.tpl.value, scan: {name: f.name.value.trim(), members}, old_name: s.name || null});
+      await post("/api/scanlist", {template: s.name ? s.template : f.tpl.value, scan: {name: f.name.value.trim(), members, priority}, old_name: s.name || null});
       S.open = null; edited(); refresh();
     } catch (e) { fail(e); }
   }, "primary"));

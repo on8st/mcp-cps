@@ -329,7 +329,21 @@ def build(store: ConfigStore, device: str, caps: dict | None = None) -> tuple[di
     for s in tpl.get("scan_lists") or []:
         m = members(s.get("members"))[:31]
         if m:
-            scans.append({"name": s["name"], "members": m})
+            sl = {"name": s["name"], "members": m}
+            # priority channels 1 and 2: "<selected>" or a member of the list (the CPS offers only those)
+            prio = []
+            for p in (s.get("priority") or [])[:2]:
+                if p in (None, "", "<selected>"):
+                    prio.append(p or None)
+                elif ref.get(p) in m:
+                    prio.append(ref[p])
+                else:
+                    prio.append(None)
+                    report["left_out"].append({"what": "priority channel", "name": f"{s['name']}: {p}",
+                                               "why": "not a channel of this scan list on this radio"})
+            if any(prio):
+                sl["priority"] = prio
+            scans.append(sl)
     scap = ((caps or {}).get("scan_lists") or {}).get("capacity")
     if scap is not None and len(scans) > scap:
         for s in scans[scap:]:

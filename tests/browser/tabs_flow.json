@@ -103,6 +103,9 @@
   "click": "form.edit .members label:first-child input"
  },
  {
+  "eval": "(() => { const f = document.querySelector('form.edit'); const o = [...f.p1.options].map(x => x.value); f.p1.value = o[2]; return o.length === 3 && o[1] === '<selected>'; })()"
+ },
+ {
   "click": "text:Save"
  },
  {
@@ -110,6 +113,9 @@
  },
  {
   "until": "Edit your own scan lists"
+ },
+ {
+  "until": "priority "
  },
  {
   "click": "#toast .x"

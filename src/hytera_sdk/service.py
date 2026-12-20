@@ -481,6 +481,13 @@ class Service:
         names = {x["name"] for x in have.get("contacts") or []}
         changes += [{"op": "remove", "section": "contacts", "name": n} for n in rm.get("contacts") or []
                     if n in names and n not in tx]
+        # scan list priority channels (0x06D +37/+41): only None 0000 and Selected 0100 are sampled, which bytes name a
+        # member is not verified yet, so the plan keeps them and the radio is left as it is
+        for s in plan.get("scan_lists") or []:
+            if any(s.get("priority") or []):
+                changes.append({"op": "unsupported", "section": "scan_lists", "name": s["name"],
+                                "note": "priority channel: kept in your configuration; not written until its place in "
+                                        "the codeplug is verified"})
         cur = cp.to_dict().get("general", {})
         gen = {k: v for k, v in (plan.get("general") or {}).items() if str(cur.get(k)) != str(v)}
         if gen:
