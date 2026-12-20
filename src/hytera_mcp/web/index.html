@@ -12,15 +12,18 @@
 <header class="top">
   <span class="brand"><img src="/web/logo.svg" alt="" width="32" height="32"><span>mcp-<b>cps</b></span></span>
   <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="own" data-t="tab_channels">Channels</button>
+    <button role="tab" data-tab="zones" data-t="tab_zones">Zones</button>
+    <button role="tab" data-tab="scan" data-t="tab_scan">Scan lists</button>
+    <button role="tab" data-tab="contacts" data-t="tab_contacts">Contacts</button>
     <button role="tab" data-tab="radios" aria-selected="true" data-t="tab_radios">Radios</button>
-    <button role="tab" data-tab="repeaters" data-t="tab_repeaters">Repeaters</button>
-    <button role="tab" data-tab="own" data-t="tab_own">Own channels</button>
-    <button role="tab" data-tab="program" data-t="tab_program">Program</button>
+    <button role="tab" data-tab="backup" data-t="tab_backup">Backup / restore</button>
   </nav>
   <span class="folder" title="your configuration folder">__FOLDER__</span>
   <button id="keep" class="keep" type="button" aria-pressed="false" hidden>Keep open</button>
 </header>
 <div id="notice" class="notice" role="status" hidden></div>
+<div id="strip"></div>
 <main>
   <aside id="side"></aside>
   <section id="main" aria-live="polite"></section>

@@ -3131,7 +3131,7 @@ HM785	Conventional/Digital Common/Basic	17988	Weak Signal Stop Tx Detect Time	sp
 HM785	Conventional/Digital Common/Basic	22106	SFR Auto Select Threshold[dBm]	spin	0x028	0	57	1	number	scale=-1 add=0 byteorder=le signed=0 step=1 seen=-96..-92	clean	yes		1
 HM785	Conventional/Digital Common/Basic	22109	SFR Auto Select Offset[dB]	spin	0x028	0	58	1	number	scale=1 add=0 byteorder=le signed=0 step=1 min=6 max=14 seen=6..14	clean	yes		1
 HM785	Conventional/Digital Common/Encrypt	4598		edit	0x072	0	2	1	multi	0x072 #0 +2 len 1; 0x072 #0 +12 len 1	side-effects	NO		2
-HM785	Conventional/Scan/*	3017	Hang Time [s]	spin							no-bytes			0
+HM785	Conventional/Scan/*	3017	Hang Time [s]	spin	0x06D	0	48	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=3..3.5	clean	yes		1
 HM785	Conventional/Scan/*	3071	Vote Delay Time	spin	0x06D	0	49	1	number	scale=30 add=0 byteorder=le signed=0 step=30 min=0 max=270 seen=0..270	clean	yes		1
 HM785	Conventional/Scan/*	3074	Fast Vote RSSI Level	spin	0x06D	0	50	1	number	scale=1 add=-120 byteorder=le signed=0 seen=-83..-70	side-effects	NO		1
 HM785	Conventional/Scan/*	3077	Start Vote RSSI Level	spin	0x06D	0	51	1	number	scale=1 add=-120 byteorder=le signed=0 step=1 min=-100 max=-91 seen=-100..-91	clean	yes		1
@@ -3177,6 +3177,237 @@ HM785	Common/Rent	7350	Rent Alert Interval Time[minute]	spin	0x00F	0	26	1	multi	
 HM785	Common/Rent	7353	Rent Alert Interval Time[minute]	spin	0x00F	0	27	1	multi	0x00F #0 +27 len 1; 0x00F #0 +36 len 2	side-effects	yes		2
 HM785	Common/Rent	7356	Rent Alert Interval Time[minute]	spin							dialog		dialog	0
 HM785	Common/Rent	7359	Rent Alert Interval Time[minute]	spin	0x00F	0	29	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=10..13	clean	yes		1
+HM785	Common/Setting	9121	Analog Rx Gain [dB]	spin	0x020	0	23	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=0..0.5 hidden=forced	clean	yes		1
+HM785	Common/Setting	9122	Digital Rx Gain [dB]	spin	0x020	0	24	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=0..0.5 hidden=forced	clean	yes		1
+HM785	Common/Setting	9113	Day Brightness	spin	0x01E	0	4	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=4..5 hidden=forced	clean	yes		1
+HM785	Common/Setting	9114	Contrast	spin	0x01E	0	5	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=4..5 hidden=forced	clean	yes		1
+HM785	Common/Setting	16883	Reduce Low Battery Alert Voltage[V]	spin	0x002	0	153	1	number	scale=0.1 add=0 byteorder=le signed=0 step=0.1 seen=0..0.1 hidden=forced	clean	yes		1
+HM785	Common/Setting	16893	Night Brightness	spin	0x01E	0	6	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=2..3 hidden=forced	clean	yes		1
+HM785	Common/Setting	14303	Digital Trunking	check	0x0C8	0	8	1	bit	mask=04 checked=set hidden=forced	clean	yes		1
+HM785	Common/Setting	14307	Priority Operation Mode	combo	0x0C8	0	12	1	enum	Digital_Trunking=03 None=ff hidden=forced	clean	yes		1
+HM785	Common/Feature Control	19257	MPTTRUNKING	check	0x076	0	8	1	bit	mask=01 checked=set hidden=forced	clean	yes		1
+HM785	Common/Feature Control	5919	Conventional	combo	0x076	0	1	1	enum	Analog&Digital_Mode=2c Analog_Mode=2d hidden=forced	clean	yes		1
+HM785	Common/Feature Control	5917	MultiSite	check	0x076	0	0	1	bit	mask=80 checked=set hidden=forced	clean	yes		1
+HM785	Common/Feature Control	5930	Full Encrypt	check	0x076	0	2	1	masked	masked by the CPS-PC (place only) hidden=forced	clean	NO		1
+HM785	Common/Feature Control	5938	Scrambler	check	0x076	0	1	1	bit	mask=80 checked=set hidden=forced	clean	yes		1
+HM785	Common/Feature Control	5940	Basic Encrypt	check	0x076	0	2	1	masked	masked by the CPS-PC (place only) hidden=forced	clean	NO		1
+HM785	Common/Feature Control	5942	Full Encrypt-ENSA	check	0x076	0	2	1	masked	masked by the CPS-PC (place only) hidden=forced	clean	NO		1
+HM785	Common/Feature Control	19260	XPT Multi-Sites	check	0x076	0	6	1	bit	mask=01 checked=set hidden=forced	clean	yes		1
+HM785	Common/Feature Control	19262	XPT Max Sites Num	combo	0x076	0	6	1	enum	4=00 8=02 16=04 30=06 hidden=forced	clean	yes		1
+HM785	Common/Feature Control	19303	English	check	0x076	0	4	1	bit	mask=08 checked=set hidden=forced	clean	yes		1
+HM785	Common/Feature Control	19317	Digital Standard	combo	0x076	0	3	1	enum	D=08 P=0c hidden=forced	clean	yes		1
+HM785	Common/Feature Control	19319	Vocoder Type	combo	0x076	0	6	1	enum	AMBE=00 NVOC=08 AMBE+NVOC=10 SELP=18 hidden=forced	clean	yes		1
+HM785	Common/Feature Control	19264	Enhanced Wireless Link	check	0x076	0	8	1	bit	mask=02 checked=set hidden=forced	clean	yes		1
+HM785	Common/Feature Control	19323	Regional Code	combo	0x076	0	10	1	enum	0=00 1=01 2=02 3=03 hidden=forced	clean	yes		1
+HM785	Common/Feature Control	19325	SFR	check	0x076	0	6	1	bit	mask=80 checked=set hidden=forced	clean	yes		1
+HM785	Common/Feature Control	19331	Option Board Tamper Proof	check	0x076	0	5	1	bit	mask=80 checked=set hidden=forced	clean	yes		1
+HM785	Common/Feature Control	19333	Only Genuine Accessory	check	0x076	0	3	1	bit	mask=20 checked=set hidden=forced	clean	yes		1
+HM785	Common/Feature Control	19337	Radio Control	check	0x076	0	11	1	bit	mask=01 checked=set hidden=forced	clean	yes		1
+HM785	Common/Feature Control	19339	Third Party Audio Accessory	check	0x076	0	11	1	bit	mask=02 checked=set hidden=forced	clean	yes		1
+HM785	Common/Feature Control	19335	Tamper Proof	check	0x076	0	3	1	bit	mask=40 checked=set hidden=forced	clean	yes		1
+HM785	Common/Feature Control	19343	Language	combo	0x076	0	12	1	enum	None=00 Chinese TaiWan Language=01 German Language=02 English USA Language=03 hidden=forced	clean	yes		1
+HM785	Common/Feature Control	19345	IP Transit Voice	combo	0x076	0	11	1	enum	Non-Standard=14 Standard=1c hidden=forced	clean	yes		1
+HM785	Common/Feature Control	19349	Region 0 Fence	check	0x076	0	11	1	bit	mask=10 checked=set hidden=forced	clean	yes		1
+HM785	Common/Feature Control	19355	Multi Functions	combo	0x076	0	11	1	enum	Default=14 Off=54 On=94 hidden=forced	clean	yes		1
+HM785	Common/Microphone	1988	AGC Dynamic Range Min Value [dB]	spin	0x020	0	25	1	number	scale=2 add=-512 byteorder=le signed=0 step=2 seen=-10..-8 hidden=forced	clean	yes		1
+HM785	Common/Microphone	1989	AGC Dynamic Range Max Value [dB]	spin	0x020	0	26	1	number	scale=2 add=0 byteorder=le signed=0 step=2 seen=12..14 hidden=forced	clean	yes		1
+HM785	Common/Microphone	1980	Internal Mic Gain [dB]	spin	0x020	0	0	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=10.5..11 hidden=forced	clean	yes		1
+HM785	Common/Microphone	1981	External Mic Gain [dB]	spin	0x020	0	1	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=10.5..11 hidden=forced	clean	yes		1
+HM785	Common/Microphone	1982	Internal Whisper Mic Gain [dB]	spin	0x020	0	2	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=10.5..11 hidden=forced	clean	yes		1
+HM785	Common/Microphone	1983	External Whisper Mic Gain [dB]	spin	0x020	0	3	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=10.5..11 hidden=forced	clean	yes		1
+HM785	Common/Microphone	1984	Internal Emergency Mic Gain [dB]	spin	0x020	0	4	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=10.5..11 hidden=forced	clean	yes		1
+HM785	Common/Microphone	1985	External Emergency Mic Gain [dB]	spin	0x020	0	5	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=10.5..11 hidden=forced	clean	yes		1
+HM785	Common/UI Setting/UI Setting	9159	Vibration Duration [s]	spin	0x01F	0	1	1	number	scale=0.1 add=0 byteorder=le signed=0 step=0.5 seen=0..25 hidden=forced	side-effects	NO		1
+HM785	Common/UI Setting/UI Setting	9160	Vibration Interval [s]	spin	0x01F	0	2	1	number	scale=0.1 add=0 byteorder=le signed=0 step=0.1 seen=0..0.1 hidden=forced	clean	yes		1
+HM785	Common/UI Setting/UI Setting	9161	Vibration Cycles	spin	0x01F	0	3	1	edit	1=01 hidden=forced	clean	yes		1
+HM785	Common/UI Setting/UI Setting	9168	Vibration Cycles	spin	0x01F	0	4	1	number	scale=100 add=0 byteorder=le signed=0 step=100 seen=500..600 hidden=forced	clean	yes		1
+HM785	Common/UI Setting/UI Setting	9169	Vibration Cycles	spin	0x01F	0	5	1	number	scale=100 add=0 byteorder=le signed=0 step=100 seen=500..600 hidden=forced	clean	yes		1
+HM785	Common/UI Setting/UI Setting	9170	Vibration Cycles	spin	0x01F	0	6	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=1..2 hidden=forced	clean	yes		1
+HM785	Common/UI Setting/UI Setting	9171	Private Call  Vibration	spin	0x01F	0	8	1	number	scale=100 add=0 byteorder=le signed=0 step=100 seen=500..600 hidden=forced	clean	yes		1
+HM785	Common/UI Setting/UI Setting	9172	Private Call  Vibration	spin	0x01F	0	9	1	number	scale=100 add=0 byteorder=le signed=0 step=100 seen=500..600 hidden=forced	clean	yes		1
+HM785	Common/UI Setting/UI Setting	9173	Private Call  Vibration	spin	0x01F	0	10	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=1..2 hidden=forced	clean	yes		1
+HM785	Common/UI Setting/UI Setting	9174	Text Message Vibration	spin	0x01F	0	12	1	number	scale=100 add=0 byteorder=le signed=0 step=100 seen=500..600 hidden=forced	clean	yes		1
+HM785	Common/UI Setting/UI Setting	9175	Text Message Vibration	spin	0x01F	0	13	1	number	scale=100 add=0 byteorder=le signed=0 step=100 seen=500..600 hidden=forced	clean	yes		1
+HM785	Common/UI Setting/UI Setting	7443	Brightness	spin	0x01E	0	4	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=4..5 hidden=forced	clean	yes		1
+HM785	Common/UI Setting/UI Setting	7446	Contrast	spin	0x01E	0	5	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=4..5 hidden=forced	clean	yes		1
+HM785	Common/UI Setting/UI Setting	17466	Low Frequency Gain(dB)	spin	0x01A	0	22	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=0..0.5 hidden=forced	clean	yes		1
+HM785	Common/UI Setting/UI Setting	17469	Mid Frequency Gain(dB)	spin	0x01A	0	24	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=0..0.5 hidden=forced	clean	yes		1
+HM785	Common/UI Setting/UI Setting	17472	High Frequency Gain(dB)	spin	0x01A	0	26	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=0..0.5 hidden=forced	clean	yes		1
+HM785	Common/UI Setting/Profiles/General	20341	Output Audio Limit Level	spin	0x2BB	0	42	1	number	scale=-0.07563 add=0 byteorder=le signed=0 step=-18 seen=-18..0 hidden=forced mirror=0x2BA+42	side-effects	yes		2
+HM785	Common/UI Setting/Conventional	1891	Brightness Level	spin	0x01E	0	4	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=4..5 hidden=forced	clean	yes		1
+HM785	Common/UI Setting/Conventional	1892	Contrast Level	spin	0x01E	0	5	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=4..5 hidden=forced	clean	yes		1
+HM785	Common/UI Setting/Conventional	1893	Vibration Duration [s]	spin	0x01F	0	1	1	number	scale=0.1 add=0 byteorder=le signed=0 step=0.5 seen=0..25 hidden=forced	side-effects	NO		1
+HM785	Common/UI Setting/Conventional	1894	Vibration Interval [s]	spin	0x01F	0	2	1	number	scale=0.1 add=0 byteorder=le signed=0 step=0.1 seen=0..0.1 hidden=forced	clean	yes		1
+HM785	Common/Accessories	50809	MDM Port	spin	0x030	0	72	1	number	scale=1 add=7936 byteorder=le signed=0 step=1 seen=8000..8001 hidden=forced	clean	yes		1
+HM785	Common/Accessories	50830	Invalid GNSS Data Delay Time [s]	spin	0x012	0	19	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=5..6 hidden=forced	clean	yes		1
+HM785	Conventional/General Setting/Setting	3632	SIT [ms]	spin	0x002	0	73	1	edit	0=00 1000=02 7001=0e hidden=forced	side-effects	NO		1
+HM785	Conventional/General Setting/Setting	3633	Emergency Call Hang Time [ms]	spin	0x002	0	74	1	number	scale=500 add=0 byteorder=le signed=0 step=500 seen=0..500 hidden=forced	clean	yes		1
+HM785	Conventional/General Setting/Setting	3634	Analog Call Hang Time [s]	spin	0x002	0	75	1	number	scale=0.1 add=0 byteorder=le signed=0 step=0.1 seen=0..0.1 hidden=forced	clean	yes		1
+HM785	Conventional/General Setting/Setting	3635	Repeat Gain [dB]	spin	0x002	0	76	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=0..0.5 hidden=forced	clean	yes		1
+HM785	Conventional/General Setting/Setting	3639	Analog Rx Gain [dB]	spin	0x020	0	23	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=0..0.5 hidden=forced	clean	yes		1
+HM785	Conventional/General Setting/Setting	3640	Digital Rx Gain [dB]	spin	0x020	0	24	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=0..0.5 hidden=forced	clean	yes		1
+HM785	Conventional/General Setting/Setting	3646	Voice Receive Gain [dB]	spin	0x002	0	70	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=0..1 hidden=forced	clean	yes		1
+HM785	Conventional/General Setting/Setting	3649	Voice Send Gain [dB]	spin	0x002	0	71	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=0..1 hidden=forced	clean	yes		1
+HM785	Conventional/General Setting/Setting	3623	Temperature Protect Tx Power [W]	spin	0x002	0	44	3	edit	6=f1f274 7=9e4984 hidden=forced	clean	yes		1
+HM785	Conventional/General Setting/Setting	3638	Low FWD Power Indicate Voltage[V]	spin	0x002	0	93	1	number	scale=0.1 add=-0 byteorder=le signed=0 step=0.1 seen=1.2..1.3 hidden=forced	clean	yes		1
+HM785	Conventional/General Setting/Setting	4198	Repeat TOT Time[s]	edit	0x002	0	140	1	edit	600=78 hidden=forced	side-effects	NO		1
+HM785	Conventional/General Setting/Setting	17205	Phase Delay[us]	spin	0x002	0	132	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=0..1 hidden=forced	clean	yes		1
+HM785	Conventional/General Setting/Setting	17211	Squelch Level	spin	0x002	0	87	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=6..6.5 hidden=forced	clean	yes		1
+HM785	Conventional/General Setting/Setting	15217	LocalPTT TOT Time[s]	spin	0x002	0	145	1	edit	15=03 hidden=forced	clean	yes		1
+HM785	Conventional/General Setting/Setting	17218	Customized Tone	spin	0x002	0	165	1	number	scale=10 add=0 byteorder=le signed=0 step=10 seen=1000..1010 hidden=forced	clean	yes		1
+HM785	Conventional/General Setting/Setting	17222	YinSuo Unlock Time	spin	0x0C5	0	0	1	masked	masked by the CPS-PC (place only) hidden=forced	clean	NO		1
+HM785	Conventional/General Setting/Setting	17225	YinSuo Unlock Time	spin	0x0C5	0	1	1	masked	masked by the CPS-PC (place only) hidden=forced	clean	NO		1
+HM785	Conventional/General Setting/Setting	17228	YinSuo Unlock Time	spin	0x0C5	0	2	1	masked	masked by the CPS-PC (place only) hidden=forced	clean	NO		1
+HM785	Conventional/General Setting/Setting	17231	YinSuo Unlock Time	spin	0x0C5	0	3	1	masked	masked by the CPS-PC (place only) hidden=forced	clean	NO		1
+HM785	Conventional/General Setting/Setting	17234	YinSuo Unlock Time	spin	0x0C5	0	4	1	masked	masked by the CPS-PC (place only) hidden=forced	clean	NO		1
+HM785	Conventional/General Setting/Accessories	1000	Ignition Off Time	spin	0x00A	0	1	1	edit	text hidden=forced	side-effects	NO		1
+HM785	Conventional/General Setting/Accessories	5665	Time Zone Set	combo	0x012	0	14	1	enum	GMT+8:00=20 GMT-12:00=d0 GMT-11:00=d4 GMT-10:00=d8 hidden=forced	clean	yes		1
+HM785	Conventional/General Setting/Accessories	1221	Send GNSS Interval [s]	spin	0x012	0	1	1	number	scale=10 add=0 byteorder=le signed=0 step=10 seen=60..70 hidden=forced	clean	yes		1
+HM785	Conventional/General Setting/Accessories	17542	Call Recorder	check	0x0B4	0	0	1	bit	mask=02 checked=set hidden=forced	clean	yes		1
+HM785	Conventional/General Setting/Accessories	17551	Call Recorder	check	0x0B4	0	0	1	bit	mask=04 checked=set hidden=forced	clean	yes		1
+HM785	Conventional/General Setting/Accessories	24315	Recording Compression	check	0x0B4	0	0	1	bit	mask=08 checked=set hidden=forced	clean	yes		1
+HM785	Conventional/General Setting/Buttons	1499	Long Press Duration for Operation Mode Switch[s]	spin	0x018	0	48	1	number	scale=0.5 add=0.5 byteorder=le signed=0 step=0.5 seen=2..2.5 hidden=forced	clean	yes		1
+HM785	Conventional/General Setting/Buttons	24912	Quick Dial	check	0x018	0	50	1	bit	mask=01 checked=set hidden=forced	clean	yes		1
+HM785	Conventional/General Setting/Menu	21279	Manual Switch	check	0x2BC	0	22	1	multi	0x2BC #0 +22 len 1; 0x320 #0 +32 len 1 hidden=forced	side-effects	yes		2
+HM785	Conventional/General Setting/Network	6538	RRS Retry Timer[s]	spin	0x056	0	3	1	number	scale=10 add=0 byteorder=le signed=0 step=10 seen=300..310 hidden=forced	clean	yes		1
+HM785	Conventional/General Setting/Network	6279	User Defined Port	spin	0x054	0	96	1	number	scale=1 add=2816 byteorder=le signed=0 step=1 seen=3010..3011 hidden=forced	clean	yes		1
+HM785	Conventional/General Setting/Network	23078	RTP Analog Port Identifier	spin	0x054	0	94	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=123..124 hidden=forced	clean	yes		1
+HM785	Conventional/General Setting/Network	23081	RCP Analog Port Identifier	spin	0x054	0	95	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=122..123 hidden=forced	clean	yes		1
+HM785	Conventional/General Setting/Access Manager	9419	Expand Capacity	combo	0x07B	0	0	1	enum	Enable=04 Disable=00 hidden=forced	clean	yes		1
+HM785	Conventional/Channel/Digital Channel/*	6924	Timing Leader Preference	combo	0x026	0	67	1	enum	Ineligible=00 Eligible=10 Preferred=20 hidden=forced	clean	yes		1
+HM785	Conventional/Channel/Analog Channel/*	2374	OPTIONEBOARD	check	0x027	0	69	1	bit	mask=04 checked=set hidden=forced	clean	yes		1
+HM785	Conventional/Channel/Analog Channel/*	2531	Call Answer Time [s]	spin	0x027	0	60	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=10..11 hidden=forced	clean	yes		1
+HM785	Conventional/Digital Common/Basic	2733	Emergency Call Hang Time [s]	spin	0x028	0	10	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=4..4.5 hidden=forced	clean	yes		1
+HM785	Conventional/Digital Common/Basic	2734	SIT [s]	spin	0x028	0	9	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=6..6.5 hidden=forced	clean	yes		1
+HM785	Conventional/Digital Common/Basic	2711	Msg Interoperabilite with Moto	check	0x028	0	7	1	bit	mask=01 checked=set hidden=forced	clean	yes		1
+HM785	Conventional/Digital Common/Basic	18110	Phone Call Hang Time [s]	spin	0x028	0	55	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=0..0.5 hidden=forced	clean	yes		1
+HM785	Conventional/Digital Common/Encrypt	4584		check	0x072	0	1	1	masked	masked by the CPS-PC (place only) hidden=forced	clean	NO		1
+HM785	Conventional/Scan/*	3016	Signaling Hold Time [ms]	spin	0x06D	0	47	1	number	scale=25 add=0 byteorder=le signed=0 step=25 seen=500..525 hidden=forced	clean	yes		1
+HM785	Conventional/Emergency/Digital Emergency/DigitalSys 1	3102	Power On/Off Switch	check	0x04E	0	32	1	bit	mask=01 checked=set hidden=forced	clean	yes		1
+HM785	Conventional/Emergency/Analog Emergency/HDCSys 1	5839	Power on/off switch	check	0x050	0	32	1	bit	mask=01 checked=set hidden=forced	clean	yes		1
+HM785	Conventional/Phone/Phone System/Phone System 1	7263	Radio Voice Service Slot1 Port	edit	0x07C	0	92	1	number	scale=1 add=29952 byteorder=le signed=0 seen=30018..30020 hidden=forced	side-effects	NO		1
+HM785	Conventional/Phone/Phone System/Phone System 1	7264	Radio Voice Service Slot2 Port	spin	0x07C	0	94	1	number	scale=1 add=29952 byteorder=le signed=0 step=2 seen=30022..30024 hidden=forced	clean	yes		1
+HM785	Conventional/Phone/Phone System/Phone System 1	7265	Wait PBX ACK Timer[s]	spin	0x07C	0	133	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=3..4 hidden=forced	clean	yes		1
+HM785	Conventional/Phone/Phone System/Phone System 1	17417	TOT Phone Time[m]	spin	0x07C	0	42	1	edit	1=01 hidden=forced	clean	yes		1
+HM785	Conventional/Phone/Phone System/Phone System 1	17420	Phone Gain [dB]	spin	0x07C	0	134	1	number	scale=0.1 add=0 byteorder=le signed=0 step=0.5 seen=0..0.5 hidden=forced	clean	yes		1
+HM785	Common/UI Setting/UI Setting	9199	LED	check	0x085	0	0	1	bit	mask=04 checked=set	clean	yes		1
+HM785	Common/UI Setting/UI Setting	8042	Backlight	check	0x085	0	0	1	bit	mask=08 checked=set	clean	yes		1
+HM785	Common/UI Setting/Conventional	1853	All LEDs	check	0x01D	0	0	1	bit	mask=01 checked=set pulls_along=+0..+1	side-effects	NO		1
+HM785	Common/UI Setting/Conventional	1855	TX LED	check	0x01D	0	0	1	bit	mask=02 checked=set	clean	yes		1
+HM785	Common/UI Setting/Conventional	1857	RX LED	check	0x01D	0	0	1	bit	mask=04 checked=set	clean	yes		1
+HM785	Common/UI Setting/Conventional	1859	Scan LED	check	0x01D	0	0	1	bit	mask=08 checked=set	clean	yes		1
+HM785	Common/UI Setting/Conventional	1861	Low Battery LED	check	0x01D	0	0	1	bit	mask=10 checked=set	clean	yes		1
+HM785	Common/UI Setting/Conventional	1873	Decode LED	check	0x01D	0	0	1	bit	mask=20 checked=set	clean	yes		1
+HM785	Common/UI Setting/Conventional	1875	Call Reminder LED	check	0x01D	0	0	1	bit	mask=40 checked=set	clean	yes		1
+HM785	Common/UI Setting/Conventional	1937	Repeater Idle LED	check	0x01D	0	1	1	bit	mask=01 checked=set	clean	yes		1
+HM785	Common/UI Setting/Conventional	1939	Encrypt Voice LED	check	0x01D	0	1	1	bit	mask=02 checked=set	clean	yes		1
+HM785	Common/UI Setting/Conventional	1944	Encrypt Voice LED	check	0x01D	0	1	1	bit	mask=04 checked=set	clean	yes		1
+HM785	Conventional/General Setting/Menu	21243	Channel	check	0x2BC	0	36	1	bit	mask=02 checked=set	clean	yes		1
+HM785	Conventional/General Setting/Menu	21245	Frequency	check	0x2BC	0	36	1	bit	mask=04 checked=set	clean	yes		1
+HM785	Conventional/General Setting/Menu	21247	Slot	check	0x2BC	0	36	1	bit	mask=08 checked=set	clean	yes		1
+HM785	Conventional/General Setting/Menu	21249	Color Code	check	0x2BC	0	36	1	bit	mask=10 checked=set	clean	yes		1
+HM785	Conventional/General Setting/Menu	21251	CTCSS/CDCSS	check	0x2BC	0	36	1	bit	mask=20 checked=set	clean	yes		1
+HM785	Conventional/General Setting/Menu	21253	Tx Contact Name	check	0x2BC	0	36	1	bit	mask=40 checked=set	clean	yes		1
+HM785	Conventional/General Setting/Menu	21359	Call Location	check	0x2BC	0	36	1	bit	mask=80 checked=set	clean	yes		1
+HM785	Conventional/Channel/Digital Channel/*	2305	Slot Operation	combo	0x026	0	58	1	enum	Slot_1=10 Slot_2=11 Pseudo_Trunk=12	clean	yes		1
+HM785	Conventional/Channel/Digital Channel/*	2343	Vox	check	0x026	0	58	1	bit	mask=40 checked=set	clean	yes		1
+HM785	Conventional/Channel/Analog Channel/*	2403	Rx CTCSS/CDCSS Type	combo	0x027	0	44	2	multi	0x027 #0 +44 len 2; 0x027 #0 +48 len 1	side-effects	NO		2
+HM785	Conventional/Channel/Analog Channel/*	2453	RX Squelch Mode	combo	0x027	0	48	1	enum	Carrier=00 CTCSS/CDCSS=01 Optional_Signaling=02 CTCSS/CDCSS_and_Optional_Signaling=03 CTCSS/CDCSS_or_Optional_Signaling=04	clean	yes		1
+HM785	Conventional/Channel/Analog Channel/*	17702	CTCSS Tail Revert	check	0x027	0	69	1	bit	mask=08 checked=set	clean	yes		1
+HM785	Conventional/Channel/Analog Channel/*	17704	Per Channel Output	check	0x027	0	69	1	bit	mask=10 checked=set	clean	yes		1
+HM785	Conventional/Channel/Analog Channel/*	17706	Carrier Sync En	check	0x027	0	69	1	bit	mask=20 checked=set	clean	yes		1
+HM785	Conventional/Channel/Analog Channel/*	17708	AnalogIPMulti-siteConnect	check	0x027	0	69	1	bit	mask=40 checked=set	clean	yes		1
+HM785	Conventional/Channel/Analog Channel/*	17747	Analog External Speaker	check	0x027	0	69	1	bit	mask=80 checked=set	clean	yes		1
+HM785	Common/Setting	9055	Language	combo	0x002	0	90	1	enum	English(United_States)=09 Traditional_Chinese=04 Czech=05	clean	yes		1
+HM785	Common/Setting	16211	Disable Power Down From Power Knob	check	0x002	0	63	1	bit	mask=02 checked=set	clean	yes		1
+HM785	Common/Setting	19715	Home Screen Info	combo	0x077	0	0	1	enum	Channel/Group_+_Zone/Subgroup=00 Zone/Subgroup_+_Channel/Group=08 Channel/Group_+_Radio_Alias=10	clean	yes		1
+HM785	Common/UI Setting/UI Setting	9165	Internal Tone Max Gain [dB]	combo	0x01A	0	12	1	enum	-24=e8 -21=eb -18=ee	clean	yes		1
+HM785	Common/UI Setting/UI Setting	8048	Output Audio Limiter	check	0x01A	0	16	1	bit	mask=08 checked=set	clean	yes		1
+HM785	Common/UI Setting/Profiles/General	20301	Profiles Alias	edit	0x2BB	0	0	1	multi	0x2BB #0 +0 len 1; 0x2BB #0 +0 len 5; 0x2BB #0 +60 len 1; 0x2BA #0 +0 len 1; 0x2BA #0 +0 len 5; 0x2BA #0 +60 len 1 mirror=0x2BA+0	side-effects	NO		6
+HM785	Common/UI Setting/Profiles/General	20303	Digital Mic AGC	check	0x2BB	0	32	1	bit	mask=01 checked=set mirror=0x2BA+32	side-effects	yes		2
+HM785	Common/UI Setting/Profiles/General	20305	Analog Mic AGC	check	0x2BB	0	32	1	bit	mask=02 checked=set mirror=0x2BA+32	side-effects	yes		2
+HM785	Common/UI Setting/Profiles/General	20307	Audio Feedback Suppressors	check	0x2BB	0	32	1	bit	mask=04 checked=set mirror=0x2BA+32	side-effects	yes		2
+HM785	Common/UI Setting/Profiles/General	20309	LQO	check	0x2BB	0	32	1	bit	mask=08 checked=set mirror=0x2BA+32	side-effects	yes		2
+HM785	Common/UI Setting/Profiles/General	20311	SPK Equalizer	check	0x2BB	0	32	1	bit	mask=10 checked=set mirror=0x2BA+32	side-effects	yes		2
+HM785	Common/UI Setting/Profiles/General	20313	Output Audio Limiter	check	0x2BB	0	32	1	bit	mask=20 checked=set mirror=0x2BA+32	side-effects	yes		2
+HM785	Common/UI Setting/Profiles/General	20329	Noise Cancellation	check	0x2BB	0	40	1	bit	mask=01 checked=set mirror=0x2BA+40	side-effects	yes		2
+HM785	Common/UI Setting/Profiles/General	20331	Analog Noise Cancellation	check	0x2BB	0	40	1	bit	mask=02 checked=set mirror=0x2BA+40	side-effects	yes		2
+HM785	Common/UI Setting/Profiles/General	20333	Three Band Equalize	check	0x2BB	0	32	1	bit	mask=40 checked=set mirror=0x2BA+32	side-effects	yes		2
+HM785	Common/UI Setting/Profiles/General	20335	Emitter Sound Enhancement	check	0x2BB	0	40	1	bit	mask=08 checked=set mirror=0x2BA+40	side-effects	yes		2
+HM785	Common/UI Setting/Profiles/General	20352	All Vibration	combo	0x2BB	0	52	1	enum	Disable=00 Enable=01 mirror=0x2BA+52	side-effects	yes		2
+HM785	Common/UI Setting/Profiles/General	20354	All Tones	combo	0x2BB	0	52	1	enum	Disable=00 Enable=04 mirror=0x2BA+52	side-effects	yes		2
+HM785	Common/UI Setting/Profiles/General	20359	Noise Cancellation Level	combo	0x2BB	0	43	1	enum	7=07 1=01 2=02 mirror=0x2BA+43	side-effects	yes		2
+HM785	Common/UI Setting/Profiles/General	20361	Audio Mode	combo	0x2BB	0	33	1	enum	Level_1=00 User_Defined=03 mirror=0x2BA+33	side-effects	yes		2
+HM785	Common/UI Setting/Profiles/General	20363	Analog Rx Noise Suppression	check	0x2BB	0	40	1	bit	mask=04 checked=set mirror=0x2BA+40	side-effects	yes		2
+HM785	Common/UI Setting/Profiles/General	20366	Low Frequency Gain(dB)	spin	0x2BB	0	54	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=0..0.5 mirror=0x2BA+54	side-effects	yes		2
+HM785	Common/UI Setting/Profiles/General	20369	Mid Frequency Gain(dB)	spin	0x2BB	0	56	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=0..0.5 mirror=0x2BA+56	side-effects	yes		2
+HM785	Common/UI Setting/Profiles/General	20372	High Frequency Gain(dB)	spin	0x2BB	0	58	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=0..0.5 mirror=0x2BA+58	side-effects	yes		2
+HM785	Common/Rent	7302	Rent	check	0x00F	0	0	1	multi	0x00F #0 +0 len 1; 0x2BC #0 +11 len 1; 0x320 #0 +18 len 1	side-effects	yes		3
+HM785	Common/RTC	36611	Sync RTC from PC Time	check	0x007	0	0	1	bit	mask=08 checked=set	clean	yes		1
+HM785	Conventional/General Setting/Setting	1113	Language	combo	0x002	0	90	1	enum	English(United_States)=09 Traditional_Chinese=04 German(Standard)=07	clean	yes		1
+HM785	Conventional/General Setting/Setting	3553	Battery Saver	check	0x004	0	0	1	multi	0x004 #0 +0 len 1; 0x028 #0 +16 len 2	side-effects	yes		2
+HM785	Conventional/General Setting/Setting	3555	Battery Save Mode	combo	0x004	0	0	1	multi	0x004 #0 +0 len 1; 0x028 #0 +16 len 2	side-effects	yes		2
+HM785	Conventional/General Setting/Setting	1111	Power on Channel	combo	0x003	0	36	1	listref	n=2 bytes=01,02,03	clean	yes		1
+HM785	Conventional/General Setting/Setting	17213	Power Off Channel Backup	check	0x003	0	41	1	bit	mask=01 checked=set	clean	yes		1
+HM785	Conventional/General Setting/Accessories	5655	GNSS	check	0x012	0	0	1	bit	mask=01 checked=set	clean	yes		1
+HM785	Conventional/General Setting/Accessories	17527	LIP Data Protocol	check	0x012	0	16	1	multi	0x012 #0 +16 len 1; 0x012 #0 +64 len 1	side-effects	yes		2
+HM785	Conventional/General Setting/Accessories	24386	Patrol Revert Channel	combo	0x0B9	0	28	2	listref	n=3 bytes=0000,0100,ffff	clean	yes		1
+HM785	Conventional/General Setting/Notice	17806	Alert Call Indication	check	0x2C2	0	0	1	multi	0x2C2 #0 +0 len 1; 0x029 #0 +0 len 1	side-effects	yes		2
+HM785	Conventional/General Setting/Menu	21020	Settings	check	0x2BC	0	17	2	multi	0x2BC #0 +10 len 6; 0x2BC #0 +10 len 6; 0x2BC #0 +10 len 6; 0x2BC #0 +10 len 6; 0x2BC #0 +17 len 2; 0x2BC #0 +20 len 1; 0x2BC #0 +31 len 2; 0x2BC #0 +37 len 1; 0x2BC #0 +53 len 2 mirror=0x2BC+10,0x2BC+10,0x2BC+10	side-effects	NO		9
+HM785	Conventional/General Setting/Menu	21037	Date and Time	check	0x2BC	0	10	1	multi	0x2BC #0 +10 len 1; 0x2BC #0 +13 len 1; 0x2BC #0 +20 len 1	side-effects	yes		3
+HM785	Conventional/General Setting/Menu	21032	Keypad Mode	check	0x2BC	0	12	1	multi	0x2BC #0 +12 len 1; 0x2BC #0 +15 len 1	side-effects	NO		2
+HM785	Conventional/General Setting/Menu	21211	Encrypt	check	0x2BC	0	15	1	multi	0x2BC #0 +15 len 1; 0x2BC #0 +37 len 1	side-effects	NO		2
+HM785	Conventional/General Setting/Menu	21213	Encrypt	check	0x2BC	0	12	1	multi	0x2BC #0 +12 len 1; 0x2BC #0 +15 len 1	side-effects	NO		2
+HM785	Conventional/General Setting/Menu	21052	GPS	check	0x2BC	0	19	2	multi	0x2BC #0 +19 len 2; 0x2BC #0 +53 len 1	side-effects	yes		2
+HM785	Conventional/General Setting/Menu	21195	Roaming	check	0x2BC	0	9	1	multi	0x2BC #0 +9 len 1; 0x2BC #0 +16 len 1	side-effects	yes		2
+HM785	Conventional/General Setting/Menu	21373	Contacts	check	0x2BC	0	1	1	multi	0x2BC #0 +1 len 1; 0x2BC #0 +3 len 2	side-effects	yes		2
+HM785	Conventional/General Setting/Menu	21019	Missed Calls	check	0x2BC	0	8	1	bit	mask=08 checked=set	clean	yes		1
+HM785	Conventional/General Setting/Menu	21149	Contacts	check	0x2BC	0	23	1	bit	mask=07 checked=set	clean	yes		1
+HM785	Conventional/General Setting/Menu	21220	Programming	check	0x2BC	0	16	1	multi	0x2BC #0 +16 len 1; 0x2BC #0 +36 len 1	side-effects	yes		2
+HM785	Conventional/General Setting/Menu	21228	Radio Settings	check	0x2BC	0	11	1	multi	0x2BC #0 +11 len 1; 0x2BC #0 +17 len 1	side-effects	yes		2
+HM785	Conventional/General Setting/Menu	21241	Roam List	check	0x2BC	0	16	1	multi	0x2BC #0 +16 len 1; 0x2BC #0 +36 len 1	side-effects	NO		2
+HM785	Conventional/General Setting/Menu	21275	Mode	check	0x2BC	0	22	1	multi	0x2BC #0 +22 len 1; 0x320 #0 +32 len 1; 0x384 #0 +32 len 1	side-effects	yes		3
+HM785	Conventional/General Setting/Menu	21277	Mode	check	0x2BC	0	22	1	multi	0x2BC #0 +22 len 1; 0x320 #0 +32 len 1; 0x384 #0 +32 len 1	side-effects	yes		3
+HM785	Conventional/General Setting/Menu	21357	CallLocation	check	0x2BC	0	19	2	multi	0x2BC #0 +19 len 2; 0x2BC #0 +53 len 1	side-effects	yes		2
+HM785	Conventional/General Setting/Menu	21376	Profiles	check	0x2BC	0	11	1	multi	0x2BC #0 +11 len 1; 0x2BC #0 +13 len 1; 0x2BC #0 +17 len 1; 0x2BC #0 +52 len 1	side-effects	yes		4
+HM785	Conventional/General Setting/Menu	21381	Tones	check	0x2BC	0	13	1	multi	0x2BC #0 +13 len 1; 0x2BC #0 +52 len 1	side-effects	yes		2
+HM785	Conventional/General Setting/Menu	21383	Basic Settings	check	0x2BC	0	10	1	multi	0x2BC #0 +10 len 1; 0x2BC #0 +12 len 4; 0x2BC #0 +18 len 1; 0x2BC #0 +20 len 1; 0x2BC #0 +32 len 1; 0x2BC #0 +53 len 2	side-effects	yes		6
+HM785	Conventional/General Setting/Menu	21385	Display	check	0x2BC	0	13	2	multi	0x2BC #0 +13 len 2; 0x2BC #0 +18 len 1; 0x2BC #0 +53 len 1	side-effects	yes		3
+HM785	Conventional/General Setting/Menu	21389	Call Settings	check	0x2BC	0	11	2	multi	0x2BC #0 +11 len 2; 0x2BC #0 +15 len 1; 0x2BC #0 +17 len 2; 0x2BC #0 +53 len 1	side-effects	yes		4
+HM785	Conventional/General Setting/Menu	21391	Security	check	0x2BC	0	12	1	multi	0x2BC #0 +12 len 1; 0x2BC #0 +14 len 2; 0x2BC #0 +37 len 1; 0x2BC #0 +53 len 2	side-effects	yes		4
+HM785	Conventional/General Setting/Menu	21418	Talker Alias	check	0x2BC	0	17	2	multi	0x2BC #0 +17 len 2; 0x2BC #0 +53 len 1	side-effects	yes		2
+HM785	Conventional/General Setting/Menu	21428	Noise Cancellation	check	0x2BC	0	15	1	multi	0x2BC #0 +15 len 1; 0x2BC #0 +37 len 1	side-effects	NO		2
+HM785	Conventional/General Setting/Menu	21435	Alerts/Tones	check	0x2BC	0	13	1	multi	0x2BC #0 +13 len 1; 0x2BC #0 +52 len 1	side-effects	NO		2
+HM785	Conventional/General Setting/Menu	21439	Device Info	check	0x2BC	0	14	1	multi	0x2BC #0 +14 len 1; 0x2BC #0 +31 len 1; 0x2BC #0 +53 len 2	side-effects	yes		3
+HM785	Conventional/General Setting/Network	6281	Accessory Port Communication	combo	0x054	0	15	1	enum	UART=01 UART_Clarity_Transmission=03 BT=04	clean	yes		1
+HM785	Conventional/Zone/*	2052	Zone Alias	edit	0x024	0	0	1	multi	0x024 #0 +0 len 1; 0x09E #0 +14 len 1	side-effects	yes		2
+HM785	Conventional/Channel/Digital Channel/*	2159	RX Only	check	0x026	0	33	1	bit	mask=01 checked=set	clean	yes		1
+HM785	Conventional/Channel/Digital Channel/*	2221	Location Info Revert Channel	combo	0x026	0	62	2	listref	n=3 bytes=0000,0400,ffff	clean	yes		1
+HM785	Conventional/Channel/Digital Channel/*	2203	Tx Admit	combo	0x026	0	44	1	enum	Always_Allow=00 Channel_Free=01 Color_Code_Free=02	clean	yes		1
+HM785	Conventional/Channel/Digital Channel/*	2205	Tx Time-out Time [s]	combo	0x026	0	45	1	enum	60=0c Infinite=00 15=03	clean	yes		1
+HM785	Conventional/Channel/Digital Channel/*	2227	RRS Revert Channel	combo	0x026	0	72	2	listref	n=3 bytes=0000,0400,ffff	clean	yes		1
+HM785	Conventional/Channel/Digital Channel/*	6947	Mix Receive	check	0x026	0	80	1	bit	mask=01 checked=set	clean	yes		1
+HM785	Conventional/Channel/Digital Channel/*	2265	GNSS Report Slot	combo	0x026	0	75	1	enum	None=00 Slot_1=20 Slot_2=40	clean	yes		1
+HM785	Conventional/Channel/Analog Channel/*	2354	Channel Spacing [KHz]	combo	0x027	0	33	1	enum	12.5=04 20=0c 25=14	clean	yes		1
+HM785	Conventional/Channel/Analog Channel/*	2553	Signaling Type	combo	0x027	0	61	1	enum	None=00 2-Tone=01 HDC1200=04	clean	yes		1
+HM785	Conventional/Channel/Analog Channel/*	2623	Scrambler	check	0x027	0	66	1	bit	mask=50 checked=set	side-effects	NO		1
+HM785	Conventional/Channel/Analog Channel/*	2367	RX Only	check	0x027	0	33	1	bit	mask=01 checked=set	clean	yes		1
+HM785	Conventional/Channel/Analog Channel/*	2461	Carrier Squelch Level	combo	0x027	0	52	1	enum	Normal=01 Open=00 Tight=02	clean	yes		1
+HM785	Conventional/Channel/Analog Channel/*	2459	Forced Monitor Mode	combo	0x027	0	51	1	enum	Disable=00 Only_if_Channel_Busy=01 Always=02	clean	yes		1
+HM785	Conventional/Channel/Analog Channel/*	2519	Auto Reset Mode	combo	0x027	0	58	1	enum	Carrier_Override=01 Disable=00 Carrier_Independent=02	clean	yes		1
+HM785	Conventional/Channel/Analog Channel/*	2503	Tx Admit	combo	0x027	0	53	1	enum	Always_Allow=00 Channel_Free=01 CTCSS/CDCSS_Correct=02	clean	yes		1
+HM785	Conventional/Channel/Analog Channel/*	2505	Tx Time-out Time [s]	combo	0x027	0	54	1	enum	60=0c Infinite=00 15=03	clean	yes		1
+HM785	Conventional/Channel/Analog Channel/*	17713	Stay Scan Mode	combo	0x027	0	80	1	enum	f1-f4=00 f2,f4=3a	side-effects	NO		1
+HM785	Conventional/Digital Common/Basic	2703	Radio ID [Digital]	edit	0x028	0	0	1	multi	0x028 #0 +0 len 1; 0x054 #0 +19 len 1	side-effects	yes		2
+HM785	Conventional/Digital Common/Basic	2811	Emergency Remote Monitor Decode	check	0x2C2	0	0	1	multi	0x2C2 #0 +0 len 1; 0x029 #0 +0 len 1	side-effects	yes		2
+HM785	Conventional/Digital Common/Basic	17973	Fixed Using Channel Tx Contact	check	0x028	0	22	1	bit	mask=04 checked=set	clean	yes		1
+HM785	Conventional/Scan/*	3021	Scan Type	combo	0x06D	0	32	1	enum	Normal=3c Vote=3d Priority_Digital_Channel=3e	clean	yes		1
+HM785	Conventional/Scan/*	3064	Priority Channel 1	combo	0x06D	0	37	2	listref	n=3 bytes=0000,0100,0202	clean	yes		1
+HM785	Conventional/Scan/*	3065	Priority Channel 2	combo	0x06D	0	41	2	listref	n=3 bytes=0000,0100,0202	clean	yes		1
+HM785	Conventional/Emergency/Digital Emergency/DigitalSys 1	3105	Emergency Type	combo	0x04E	0	32	1	enum	Disable=20 Siren_Only=22 Regular=24	clean	yes		1
+HM785	Conventional/Emergency/Analog Emergency/HDCSys 1	5815	Emergency Type	combo	0x050	0	32	1	enum	Disable=00 Siren_Only=02 Regular=04	clean	yes		1
+HM785	Conventional/Phone/Phone System/Phone System 1	17424	One-Key Disconnect	check	0x07C	0	66	1	masked	masked by the CPS-PC (place only)	clean	NO		1
+HM785	Conventional/Phone/Phone System/Phone System 1	17422	One-Key Connect	check	0x07C	0	46	1	masked	masked by the CPS-PC (place only)	clean	NO		1
 HP785	Conventional/General Setting/Accessories	1222	GNSS Update Time [s]	spin	0x012	0	2	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=5..8	clean	yes		1
 HP785	Conventional/General Setting/Accessories	5699	Report Interval Distance[m]	spin	0x012	0	64	2	number	scale=1 add=0 byteorder=le signed=0 step=10 seen=100..700	clean	yes		1
 HP785	Conventional/General Setting/Accessories	5695	The Longest Report Time[day]	spin	0x012	0	68	2	ascii	digits as text, 2 bytes seen	clean	yes		1
@@ -3284,8 +3515,8 @@ HP785	Common/UI Setting/Profiles/General	20344	Low Frequency Gain(dB)	spin	0x2BA
 HP785	Common/UI Setting/Profiles/General	20347	Mid Frequency Gain(dB)	spin	0x2BA	0	46	2	number	scale=0.5 add=0 byteorder=le signed=1 step=0.5 seen=-1.5..0 mirror=0x2BB+46	side-effects	yes		2
 HP785	Common/UI Setting/Profiles/General	20350	High Frequency Gain(dB)	spin	0x2BA	0	48	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 min=0 seen=0..1.5 mirror=0x2BB+48	side-effects	yes		2
 HP785	Common/UI Setting/Profiles/General	20357	Tone Volume	spin	0x2BA	0	53	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=1..4 mirror=0x2BB+53	side-effects	yes		2
-HP785	Common/UI Setting/Profiles/General	20366	Low Frequency Gain(dB)	spin	0x2BA	0	54	2	number	scale=0.5 add=0 byteorder=le signed=1 step=0.5 seen=-2.5..0 mirror=0x2BB+54	side-effects	yes		2
-HP785	Common/UI Setting/Profiles/General	20369	Mid Frequency Gain(dB)	spin	0x2BA	0	56	2	number	scale=0.5 add=0 byteorder=le signed=1 step=0.5 seen=-1.5..0 mirror=0x2BB+56	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/General	20366	Low Frequency Gain(dB)	spin	0x2BA	0	54	2	number	scale=0.5 add=0 byteorder=le signed=1 step=0.5 seen=-2.5..0.5 mirror=0x2BB+54	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/General	20369	Mid Frequency Gain(dB)	spin	0x2BA	0	56	2	number	scale=0.5 add=0 byteorder=le signed=1 step=0.5 seen=-1.5..0.5 mirror=0x2BB+56	side-effects	yes		2
 HP785	Common/UI Setting/Profiles/General	20372	High Frequency Gain(dB)	spin	0x2BA	0	58	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 min=0 seen=0..1.5 mirror=0x2BB+58	side-effects	yes		2
 HP785	Common/UI Setting/Profiles/Meeting	20318	Internal Mic Gain [dB]	spin	0x2BA	1	36	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 min=20 seen=20..21.5 mirror=0x2BB+36	side-effects	yes		2
 HP785	Common/UI Setting/Profiles/Meeting	20321	External Mic Gain [dB]	spin	0x2BA	1	37	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 min=20 seen=20..21.5 mirror=0x2BB+37	side-effects	yes		2
@@ -3295,8 +3526,8 @@ HP785	Common/UI Setting/Profiles/Meeting	20344	Low Frequency Gain(dB)	spin	0x2BA
 HP785	Common/UI Setting/Profiles/Meeting	20347	Mid Frequency Gain(dB)	spin	0x2BA	1	46	2	number	scale=0.5 add=0 byteorder=le signed=1 step=0.5 seen=-1.5..0 mirror=0x2BB+46	side-effects	yes		2
 HP785	Common/UI Setting/Profiles/Meeting	20350	High Frequency Gain(dB)	spin	0x2BA	1	48	1	number	scale=0.5 add=-128 byteorder=le signed=0 step=0.5 min=-6.5 seen=-6.5..-5 mirror=0x2BB+48	side-effects	yes		2
 HP785	Common/UI Setting/Profiles/Meeting	20357	Tone Volume	spin	0x2BA	1	53	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=1..4 mirror=0x2BB+53	side-effects	yes		2
-HP785	Common/UI Setting/Profiles/Meeting	20366	Low Frequency Gain(dB)	spin	0x2BA	1	54	2	number	scale=0.5 add=0 byteorder=le signed=1 step=0.5 seen=-2.5..0 mirror=0x2BB+54	side-effects	yes		2
-HP785	Common/UI Setting/Profiles/Meeting	20369	Mid Frequency Gain(dB)	spin	0x2BA	1	56	2	number	scale=0.5 add=0 byteorder=le signed=1 step=0.5 seen=-1.5..0 mirror=0x2BB+56	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Meeting	20366	Low Frequency Gain(dB)	spin	0x2BA	1	54	2	number	scale=0.5 add=0 byteorder=le signed=1 step=0.5 seen=-2.5..0.5 mirror=0x2BB+54	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Meeting	20369	Mid Frequency Gain(dB)	spin	0x2BA	1	56	2	number	scale=0.5 add=0 byteorder=le signed=1 step=0.5 seen=-1.5..0.5 mirror=0x2BB+56	side-effects	yes		2
 HP785	Common/UI Setting/Profiles/Meeting	20372	High Frequency Gain(dB)	spin	0x2BA	1	58	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 min=0 seen=0..1.5 mirror=0x2BB+58	side-effects	yes		2
 HP785	Common/UI Setting/Profiles/Outdoor	20318	Internal Mic Gain [dB]	spin	0x2BA	2	36	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 min=20 seen=20..21.5 mirror=0x2BB+36	side-effects	yes		2
 HP785	Common/UI Setting/Profiles/Outdoor	20321	External Mic Gain [dB]	spin	0x2BA	2	37	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 min=20 seen=20..21.5 mirror=0x2BB+37	side-effects	yes		2
@@ -3306,8 +3537,8 @@ HP785	Common/UI Setting/Profiles/Outdoor	20344	Low Frequency Gain(dB)	spin	0x2BA
 HP785	Common/UI Setting/Profiles/Outdoor	20347	Mid Frequency Gain(dB)	spin	0x2BA	2	46	1	number	scale=0.5 add=-128 byteorder=le signed=0 step=0.5 seen=-4.5..-1.5 mirror=0x2BB+46	side-effects	yes		2
 HP785	Common/UI Setting/Profiles/Outdoor	20350	High Frequency Gain(dB)	spin	0x2BA	2	48	2	number	scale=0.5 add=0 byteorder=le signed=1 step=0.5 max=7 seen=-7..7 mirror=0x2BB+48	side-effects	yes		2
 HP785	Common/UI Setting/Profiles/Outdoor	20357	Tone Volume	spin	0x2BA	2	53	1	number	scale=1 add=0 byteorder=le signed=0 seen=1..8 Current=ff mirror=0x2BB+53	side-effects	yes		2
-HP785	Common/UI Setting/Profiles/Outdoor	20366	Low Frequency Gain(dB)	spin	0x2BA	2	54	2	number	scale=0.5 add=0 byteorder=le signed=1 step=0.5 seen=-2.5..0 mirror=0x2BB+54	side-effects	yes		2
-HP785	Common/UI Setting/Profiles/Outdoor	20369	Mid Frequency Gain(dB)	spin	0x2BA	2	56	2	number	scale=0.5 add=0 byteorder=le signed=1 step=0.5 seen=-1.5..0 mirror=0x2BB+56	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Outdoor	20366	Low Frequency Gain(dB)	spin	0x2BA	2	54	2	number	scale=0.5 add=0 byteorder=le signed=1 step=0.5 seen=-2.5..0.5 mirror=0x2BB+54	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Outdoor	20369	Mid Frequency Gain(dB)	spin	0x2BA	2	56	2	number	scale=0.5 add=0 byteorder=le signed=1 step=0.5 seen=-1.5..0.5 mirror=0x2BB+56	side-effects	yes		2
 HP785	Common/UI Setting/Profiles/Outdoor	20372	High Frequency Gain(dB)	spin	0x2BA	2	58	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 min=0 seen=0..1.5 mirror=0x2BB+58	side-effects	yes		2
 HP785	Common/UI Setting/UI Setting	7405	Keypad Auto Lock Delay Time [s]	edit	0x005	0	2	1	masked	masked by the CPS-PC (place only)	clean	NO		1
 HP785	Common/UI Setting/UI Setting	7437	Backlight Time [s]	spin	0x01E	0	1	1	number	scale=1 add=0 byteorder=le signed=0 step=1 min=5 max=9 seen=5..9	clean	yes		1
@@ -3395,7 +3626,7 @@ HP785	Conventional/Digital Common/Basic	17988	Weak Signal Stop Tx Detect Time	sp
 HP785	Conventional/Digital Common/Basic	22106	SFR Auto Select Threshold[dBm]	spin	0x028	0	57	1	number	scale=-1 add=0 byteorder=le signed=0 step=1 seen=-96..-92	clean	yes		1
 HP785	Conventional/Digital Common/Basic	22109	SFR Auto Select Offset[dB]	spin	0x028	0	58	1	number	scale=1 add=0 byteorder=le signed=0 step=1 min=6 max=14 seen=6..14	clean	yes		1
 HP785	Conventional/Digital Common/Encrypt	4598		edit	0x072	0	2	1	multi	0x072 #0 +2 len 1; 0x072 #0 +12 len 1	side-effects	NO		2
-HP785	Conventional/Scan/*	3017	Hang Time [s]	spin							no-bytes			0
+HP785	Conventional/Scan/*	3017	Hang Time [s]	spin	0x06D	0	48	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=3..3.5	clean	yes		1
 HP785	Conventional/Scan/*	3071	Vote Delay Time	spin	0x06D	0	49	1	number	scale=30 add=0 byteorder=le signed=0 step=30 min=0 max=270 seen=0..270	clean	yes		1
 HP785	Conventional/Scan/*	3074	Fast Vote RSSI Level	spin	0x06D	0	50	1	number	scale=1 add=-120 byteorder=le signed=0 seen=-83..-70	side-effects	NO		1
 HP785	Conventional/Scan/*	3077	Start Vote RSSI Level	spin	0x06D	0	51	1	number	scale=1 add=-120 byteorder=le signed=0 step=1 min=-100 max=-91 seen=-100..-91	clean	yes		1
@@ -3441,3 +3672,278 @@ HP785	Common/Rent	7350	Rent Alert Interval Time[minute]	spin	0x00F	0	26	1	multi	
 HP785	Common/Rent	7353	Rent Alert Interval Time[minute]	spin	0x00F	0	27	1	multi	0x00F #0 +27 len 1; 0x00F #0 +36 len 2	side-effects	yes		2
 HP785	Common/Rent	7356	Rent Alert Interval Time[minute]	spin							dialog		dialog	0
 HP785	Common/Rent	7359	Rent Alert Interval Time[minute]	spin	0x00F	0	29	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=10..13	clean	yes		1
+HP785	Common/Setting	9121	Analog Rx Gain [dB]	spin	0x020	0	23	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=0..0.5 hidden=forced	clean	yes		1
+HP785	Common/Setting	9122	Digital Rx Gain [dB]	spin	0x020	0	24	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=0..0.5 hidden=forced	clean	yes		1
+HP785	Common/Setting	9111	Backlight Time [s]	spin	0x01E	0	1	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=5..6 hidden=forced	clean	yes		1
+HP785	Common/Setting	9112	Display Off Time [s]	spin	0x01E	0	2	1	edit	5=05 hidden=forced	clean	yes		1
+HP785	Common/Setting	9113	Day Brightness	spin	0x01E	0	4	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=4..5 hidden=forced	clean	yes		1
+HP785	Common/Setting	9114	Contrast	spin	0x01E	0	5	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=4..5 hidden=forced	clean	yes		1
+HP785	Common/Setting	16207	High Tx Power [W]	spin	0x002	0	32	3	edit	45=81b427 46=ea8e29 hidden=forced	clean	yes		1
+HP785	Common/Setting	16209	Low Tx Power [W]	spin	0x002	0	40	4	masked	masked by the CPS-PC (place only) hidden=forced	clean	NO		1
+HP785	Common/Setting	16883	Reduce Low Battery Alert Voltage[V]	spin	0x002	0	153	1	number	scale=0.1 add=0 byteorder=le signed=0 step=0.1 seen=0..0.1 hidden=forced	clean	yes		1
+HP785	Common/Setting	16893	Night Brightness	spin	0x01E	0	6	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=2..3 hidden=forced	clean	yes		1
+HP785	Common/Setting	14303	Digital Trunking	check	0x0C8	0	8	1	bit	mask=04 checked=set hidden=forced	clean	yes		1
+HP785	Common/Setting	14307	Priority Operation Mode	combo	0x0C8	0	12	1	enum	Digital_Trunking=03 None=ff hidden=forced	clean	yes		1
+HP785	Common/Feature Control	19257	MPTTRUNKING	check	0x076	0	8	1	bit	mask=01 checked=set hidden=forced	clean	yes		1
+HP785	Common/Feature Control	5919	Conventional	combo	0x076	0	1	1	enum	Analog&Digital_Mode=24 Analog_Mode=25 hidden=forced	clean	yes		1
+HP785	Common/Feature Control	5917	MultiSite	check	0x076	0	0	1	bit	mask=80 checked=set hidden=forced	clean	yes		1
+HP785	Common/Feature Control	5930	Full Encrypt	check	0x076	0	2	1	masked	masked by the CPS-PC (place only) hidden=forced	clean	NO		1
+HP785	Common/Feature Control	5938	Scrambler	check	0x076	0	1	1	bit	mask=80 checked=set hidden=forced	clean	yes		1
+HP785	Common/Feature Control	5940	Basic Encrypt	check	0x076	0	2	1	masked	masked by the CPS-PC (place only) hidden=forced	clean	NO		1
+HP785	Common/Feature Control	5942	Full Encrypt-ENSA	check	0x076	0	2	1	masked	masked by the CPS-PC (place only) hidden=forced	clean	NO		1
+HP785	Common/Feature Control	19260	XPT Multi-Sites	check	0x076	0	6	1	bit	mask=01 checked=set hidden=forced	clean	yes		1
+HP785	Common/Feature Control	19262	XPT Max Sites Num	combo	0x076	0	6	1	enum	4=00 8=02 16=04 30=06 hidden=forced	clean	yes		1
+HP785	Common/Feature Control	19303	English	check	0x076	0	4	1	bit	mask=08 checked=set hidden=forced	clean	yes		1
+HP785	Common/Feature Control	19311	SFR	check	0x076	0	5	1	bit	mask=01 checked=set hidden=forced	clean	yes		1
+HP785	Common/Feature Control	19317	Digital Standard	combo	0x076	0	3	1	enum	D=08 P=0c hidden=forced	clean	yes		1
+HP785	Common/Feature Control	19319	Vocoder Type	combo	0x076	0	6	1	enum	AMBE=00 NVOC=08 AMBE+NVOC=10 SELP=18 hidden=forced	clean	yes		1
+HP785	Common/Feature Control	19321	IP Transit Service	check	0x076	0	5	1	bit	mask=20 checked=set hidden=forced	clean	yes		1
+HP785	Common/Feature Control	19264	Enhanced Wireless Link	check	0x076	0	8	1	bit	mask=02 checked=set hidden=forced	clean	yes		1
+HP785	Common/Feature Control	19323	Regional Code	combo	0x076	0	10	1	enum	0=00 1=01 2=02 3=03 hidden=forced	clean	yes		1
+HP785	Common/Feature Control	19325	SFR	check	0x076	0	6	1	bit	mask=80 checked=set hidden=forced	clean	yes		1
+HP785	Common/Feature Control	19331	Option Board Tamper Proof	check	0x076	0	5	1	bit	mask=80 checked=set hidden=forced	clean	yes		1
+HP785	Common/Feature Control	19337	Radio Control	check	0x076	0	11	1	bit	mask=01 checked=set hidden=forced	clean	yes		1
+HP785	Common/Feature Control	19339	Third Party Audio Accessory	check	0x076	0	11	1	bit	mask=02 checked=set hidden=forced	clean	yes		1
+HP785	Common/Feature Control	19335	Tamper Proof	check	0x076	0	3	1	bit	mask=40 checked=set hidden=forced	clean	yes		1
+HP785	Common/Feature Control	19343	Language	combo	0x076	0	12	1	enum	None=00 Chinese TaiWan Language=01 German Language=02 English USA Language=03 hidden=forced	clean	yes		1
+HP785	Common/Feature Control	19345	IP Transit Voice	combo	0x076	0	11	1	enum	Non-Standard=14 Standard=1c hidden=forced	clean	yes		1
+HP785	Common/Feature Control	19349	Region 0 Fence	check	0x076	0	11	1	bit	mask=10 checked=set hidden=forced	clean	yes		1
+HP785	Common/Feature Control	19355	Multi Functions	combo	0x076	0	11	1	enum	Default=14 Off=54 On=94 hidden=forced	clean	yes		1
+HP785	Common/Microphone	1988	AGC Dynamic Range Min Value [dB]	spin	0x020	0	25	1	number	scale=2 add=-512 byteorder=le signed=0 step=2 seen=-10..-8 hidden=forced	clean	yes		1
+HP785	Common/Microphone	1989	AGC Dynamic Range Max Value [dB]	spin	0x020	0	26	1	number	scale=2 add=0 byteorder=le signed=0 step=2 seen=8..10 hidden=forced	clean	yes		1
+HP785	Common/Microphone	1980	Internal Mic Gain [dB]	spin	0x020	0	0	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=20..20.5 hidden=forced	clean	yes		1
+HP785	Common/Microphone	1981	External Mic Gain [dB]	spin	0x020	0	1	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=20..20.5 hidden=forced	clean	yes		1
+HP785	Common/Microphone	1982	Internal Whisper Mic Gain [dB]	spin	0x020	0	2	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=20..20.5 hidden=forced	clean	yes		1
+HP785	Common/Microphone	1983	External Whisper Mic Gain [dB]	spin	0x020	0	3	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=20..20.5 hidden=forced	clean	yes		1
+HP785	Common/Microphone	1984	Internal Emergency Mic Gain [dB]	spin	0x020	0	4	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=20..20.5 hidden=forced	clean	yes		1
+HP785	Common/Microphone	1985	External Emergency Mic Gain [dB]	spin	0x020	0	5	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=20..20.5 hidden=forced	clean	yes		1
+HP785	Common/UI Setting/UI Setting	9159	Vibration Duration [s]	spin	0x01F	0	1	1	number	scale=0.1 add=0 byteorder=le signed=0 step=0.5 seen=0..25 hidden=forced	side-effects	NO		1
+HP785	Common/UI Setting/UI Setting	9160	Vibration Interval [s]	spin	0x01F	0	2	1	number	scale=0.1 add=0 byteorder=le signed=0 step=0.1 seen=0..0.1 hidden=forced	clean	yes		1
+HP785	Common/UI Setting/UI Setting	9161	Vibration Cycles	spin	0x01F	0	3	1	edit	1=01 hidden=forced	clean	yes		1
+HP785	Common/UI Setting/UI Setting	9168	Vibration Cycles	spin	0x01F	0	4	1	number	scale=100 add=0 byteorder=le signed=0 step=100 seen=500..600 hidden=forced	clean	yes		1
+HP785	Common/UI Setting/UI Setting	9169	Vibration Cycles	spin	0x01F	0	5	1	number	scale=100 add=0 byteorder=le signed=0 step=100 seen=500..600 hidden=forced	clean	yes		1
+HP785	Common/UI Setting/UI Setting	9170	Vibration Cycles	spin	0x01F	0	6	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=1..2 hidden=forced	clean	yes		1
+HP785	Common/UI Setting/UI Setting	9171	Private Call  Vibration	spin	0x01F	0	8	1	number	scale=100 add=0 byteorder=le signed=0 step=100 seen=500..600 hidden=forced	clean	yes		1
+HP785	Common/UI Setting/UI Setting	9172	Private Call  Vibration	spin	0x01F	0	9	1	number	scale=100 add=0 byteorder=le signed=0 step=100 seen=500..600 hidden=forced	clean	yes		1
+HP785	Common/UI Setting/UI Setting	9173	Private Call  Vibration	spin	0x01F	0	10	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=1..2 hidden=forced	clean	yes		1
+HP785	Common/UI Setting/UI Setting	9174	Text Message Vibration	spin	0x01F	0	12	1	number	scale=100 add=0 byteorder=le signed=0 step=100 seen=500..600 hidden=forced	clean	yes		1
+HP785	Common/UI Setting/UI Setting	9175	Text Message Vibration	spin	0x01F	0	13	1	number	scale=100 add=0 byteorder=le signed=0 step=100 seen=500..600 hidden=forced	clean	yes		1
+HP785	Common/UI Setting/UI Setting	7440	Display Off Time [s]	spin	0x01E	0	2	1	edit	5=05 hidden=forced	clean	yes		1
+HP785	Common/UI Setting/UI Setting	7443	Brightness	spin	0x01E	0	4	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=4..5 hidden=forced	clean	yes		1
+HP785	Common/UI Setting/UI Setting	7446	Contrast	spin	0x01E	0	5	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=4..5 hidden=forced	clean	yes		1
+HP785	Common/UI Setting/UI Setting	17466	Low Frequency Gain(dB)	spin	0x01A	0	22	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=0..0.5 hidden=forced	clean	yes		1
+HP785	Common/UI Setting/UI Setting	17469	Mid Frequency Gain(dB)	spin	0x01A	0	24	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=0..0.5 hidden=forced	clean	yes		1
+HP785	Common/UI Setting/UI Setting	17472	High Frequency Gain(dB)	spin	0x01A	0	26	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=0..0.5 hidden=forced	clean	yes		1
+HP785	Common/UI Setting/Profiles/General	20341	Output Audio Limit Level	spin	0x2BA	0	42	1	number	scale=-0.07563 add=0 byteorder=le signed=0 step=-18 seen=-18..0 hidden=forced mirror=0x2BB+42	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Meeting	20341	Output Audio Limit Level	spin	0x2BA	1	42	1	number	scale=-0.07563 add=0 byteorder=le signed=0 step=-18 seen=-18..0 hidden=forced mirror=0x2BB+42	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Outdoor	20341	Output Audio Limit Level	spin	0x2BA	2	42	1	number	scale=-0.07563 add=0 byteorder=le signed=0 step=-18 seen=-18..0 hidden=forced mirror=0x2BB+42	side-effects	yes		2
+HP785	Common/UI Setting/Conventional	1890	Backlight Time [s]	spin	0x01E	0	1	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=5..6 hidden=forced	clean	yes		1
+HP785	Common/UI Setting/Conventional	1891	Brightness Level	spin	0x01E	0	4	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=4..5 hidden=forced	clean	yes		1
+HP785	Common/UI Setting/Conventional	1892	Contrast Level	spin	0x01E	0	5	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=4..5 hidden=forced	clean	yes		1
+HP785	Common/UI Setting/Conventional	1893	Vibration Duration [s]	spin	0x01F	0	1	1	number	scale=0.1 add=0 byteorder=le signed=0 step=0.5 seen=0..25 hidden=forced	side-effects	NO		1
+HP785	Common/UI Setting/Conventional	1894	Vibration Interval [s]	spin	0x01F	0	2	1	number	scale=0.1 add=0 byteorder=le signed=0 step=0.1 seen=0..0.1 hidden=forced	clean	yes		1
+HP785	Common/Accessories	1000	Ignition Off Time	spin	0x00A	0	1	1	edit	text hidden=forced	side-effects	NO		1
+HP785	Common/Accessories	9219	Duration [s]	spin	0x00B	0	1	1	number	scale=1 add=0 byteorder=le signed=0 step=5 seen=5..10 hidden=forced	clean	yes		1
+HP785	Common/Accessories	9222	Delay Time [s]	spin	0x00B	0	2	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=7..8 hidden=forced	clean	yes		1
+HP785	Common/Accessories	50809	MDM Port	spin	0x030	0	72	1	number	scale=1 add=7936 byteorder=le signed=0 step=1 seen=8000..8001 hidden=forced	clean	yes		1
+HP785	Common/Accessories	50830	Invalid GNSS Data Delay Time [s]	spin	0x012	0	19	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=5..6 hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Setting	3632	SIT [ms]	spin	0x002	0	73	1	edit	0=00 1000=02 7001=0e hidden=forced	side-effects	NO		1
+HP785	Conventional/General Setting/Setting	3633	Emergency Call Hang Time [ms]	spin	0x002	0	74	1	number	scale=500 add=0 byteorder=le signed=0 step=500 seen=0..500 hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Setting	3634	Analog Call Hang Time [s]	spin	0x002	0	75	1	number	scale=0.1 add=0 byteorder=le signed=0 step=0.1 seen=0..0.1 hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Setting	3635	Repeat Gain [dB]	spin	0x002	0	76	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=0..0.5 hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Setting	3639	Analog Rx Gain [dB]	spin	0x020	0	23	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=0..0.5 hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Setting	3640	Digital Rx Gain [dB]	spin	0x020	0	24	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=0..0.5 hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Setting	3646	Voice Receive Gain [dB]	spin	0x002	0	70	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=0..1 hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Setting	3649	Voice Send Gain [dB]	spin	0x002	0	71	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=0..1 hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Setting	3623	Temperature Protect Tx Power [W]	spin	0x002	0	44	3	edit	5=579b5f 6=f1f274 hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Setting	3638	Low FWD Power Indicate Voltage[V]	spin	0x002	0	93	1	number	scale=0.1 add=-0 byteorder=le signed=0 step=0.1 seen=1.2..1.3 hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Setting	4198	Repeat TOT Time[s]	edit	0x002	0	140	1	edit	600=78 hidden=forced	side-effects	NO		1
+HP785	Conventional/General Setting/Setting	17205	Phase Delay[us]	spin	0x002	0	132	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=0..1 hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Setting	17211	Squelch Level	spin	0x002	0	87	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=6..6.5 hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Setting	15217	LocalPTT TOT Time[s]	spin	0x002	0	145	1	edit	15=03 hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Setting	17218	Customized Tone	spin	0x002	0	165	1	number	scale=10 add=0 byteorder=le signed=0 step=10 seen=1000..1010 hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Setting	17222	YinSuo Unlock Time	spin	0x0C5	0	0	1	masked	masked by the CPS-PC (place only) hidden=forced	clean	NO		1
+HP785	Conventional/General Setting/Setting	17225	YinSuo Unlock Time	spin	0x0C5	0	1	1	masked	masked by the CPS-PC (place only) hidden=forced	clean	NO		1
+HP785	Conventional/General Setting/Setting	17228	YinSuo Unlock Time	spin	0x0C5	0	2	1	masked	masked by the CPS-PC (place only) hidden=forced	clean	NO		1
+HP785	Conventional/General Setting/Setting	17231	YinSuo Unlock Time	spin	0x0C5	0	3	1	masked	masked by the CPS-PC (place only) hidden=forced	clean	NO		1
+HP785	Conventional/General Setting/Setting	17234	YinSuo Unlock Time	spin	0x0C5	0	4	1	masked	masked by the CPS-PC (place only) hidden=forced	clean	NO		1
+HP785	Conventional/General Setting/Accessories	1000	Ignition Off Time	spin	0x00A	0	1	1	edit	text hidden=forced	side-effects	NO		1
+HP785	Conventional/General Setting/Accessories	1220	Debounce Duration [ms]	spin	0x009	0	4	1	number	scale=50 add=0 byteorder=le signed=0 step=50 seen=100..150 hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Accessories	5665	Time Zone Set	combo	0x012	0	14	1	enum	GMT+8:00=20 GMT-12:00=d0 GMT-11:00=d4 GMT-10:00=d8 hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Accessories	1221	Send GNSS Interval [s]	spin	0x012	0	1	1	number	scale=10 add=0 byteorder=le signed=0 step=10 seen=60..70 hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Accessories	17542	Call Recorder	check	0x0B4	0	0	1	bit	mask=02 checked=set hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Accessories	17551	Call Recorder	check	0x0B4	0	0	1	bit	mask=04 checked=set hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Accessories	24315	Recording Compression	check	0x0B4	0	0	1	bit	mask=08 checked=set hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Buttons	1499	Long Press Duration for Operation Mode Switch[s]	spin	0x018	0	48	1	number	scale=0.5 add=0.5 byteorder=le signed=0 step=0.5 seen=2..2.5 hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Buttons	24912	Quick Dial	check	0x018	0	50	1	bit	mask=01 checked=set hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Menu	21279	Manual Switch	check	0x2BC	0	22	1	multi	0x2BC #0 +22 len 1; 0x320 #0 +32 len 1 hidden=forced	side-effects	yes		2
+HP785	Conventional/General Setting/Network	6538	RRS Retry Timer[s]	spin	0x056	0	3	1	number	scale=10 add=0 byteorder=le signed=0 step=10 seen=300..310 hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Network	6279	User Defined Port	spin	0x054	0	96	1	number	scale=1 add=2816 byteorder=le signed=0 step=1 seen=3010..3011 hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Network	23069	RTP Port	spin	0x054	0	42	1	number	scale=1 add=2816 byteorder=le signed=0 step=1 seen=3010..3011 hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Network	23072	RCP Analog Port	spin	0x054	0	58	1	number	scale=1 add=2816 byteorder=le signed=0 step=1 seen=3008..3009 hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Network	23075	RTP Analog Port	spin	0x054	0	84	1	number	scale=1 add=2816 byteorder=le signed=0 step=2 seen=3012..3014 hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Network	23078	RTP Analog Port Identifier	spin	0x054	0	94	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=123..124 hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Network	23081	RCP Analog Port Identifier	spin	0x054	0	95	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=122..123 hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Network	23086	RTP Packet Buffer Length	spin	0x054	0	105	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=1..2 hidden=forced	clean	yes		1
+HP785	Conventional/General Setting/Network	50102	Clarity Transmission port	spin	0x054	0	106	1	number	scale=1 add=2816 byteorder=le signed=0 step=2 seen=3014..3016 hidden=forced	clean	yes		1
+HP785	Conventional/Channel/Digital Channel/*	6924	Timing Leader Preference	combo	0x026	1	67	1	enum	Ineligible=00 Eligible=10 Preferred=20 hidden=forced	clean	yes		1
+HP785	Conventional/Channel/Digital Channel/*	8003	IP Transit Slot	combo	0x026	1	33	1	enum	Slot_1=04 Slot_2=44 hidden=forced	clean	yes		1
+HP785	Conventional/Channel/Analog Channel/*	2374	OPTIONEBOARD	check	0x027	2	69	1	bit	mask=04 checked=set hidden=forced	clean	yes		1
+HP785	Conventional/Channel/Analog Channel/*	2531	Call Answer Time [s]	spin	0x027	2	60	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=10..11 hidden=forced	clean	yes		1
+HP785	Conventional/Digital Common/Basic	2733	Emergency Call Hang Time [s]	spin	0x028	0	10	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=4..4.5 hidden=forced	clean	yes		1
+HP785	Conventional/Digital Common/Basic	2734	SIT [s]	spin	0x028	0	9	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=6..6.5 hidden=forced	clean	yes		1
+HP785	Conventional/Digital Common/Basic	2711	Msg Interoperabilite with Moto	check	0x028	0	7	1	bit	mask=01 checked=set hidden=forced	clean	yes		1
+HP785	Conventional/Digital Common/Basic	17909	Full Duplex Total Time	spin	0x0AA	0	1	1	number	scale=5 add=0 byteorder=le signed=0 step=5 seen=180..185 hidden=forced	clean	yes		1
+HP785	Conventional/Digital Common/Basic	17912	Caller Wait Answer Time	spin	0x0AA	0	2	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=10..11 hidden=forced	clean	yes		1
+HP785	Conventional/Digital Common/Basic	17915	Called Wait Answer Time	spin	0x0AA	0	3	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=10..11 hidden=forced	clean	yes		1
+HP785	Conventional/Digital Common/Basic	17918	No Signal Hang Time	spin	0x0AA	0	4	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=2..3 hidden=forced	clean	yes		1
+HP785	Conventional/Digital Common/Basic	17921	Total Time-out Pre-alert Time	spin	0x0AA	0	5	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=60..61 hidden=forced	clean	yes		1
+HP785	Conventional/Digital Common/Basic	18110	Phone Call Hang Time [s]	spin	0x028	0	55	1	number	scale=0.5 add=0 byteorder=le signed=0 step=0.5 seen=0..0.5 hidden=forced	clean	yes		1
+HP785	Conventional/Digital Common/Basic	16930	IP Transit Protocol	combo	0x028	0	54	1	enum	Mobile_Protocol=00 Repeater_Protocol=40 hidden=forced	clean	yes		1
+HP785	Conventional/Digital Common/Encrypt	4584		check	0x072	0	1	1	masked	masked by the CPS-PC (place only) hidden=forced	clean	NO		1
+HP785	Conventional/Scan/*	3016	Signaling Hold Time [ms]	spin	0x06D	0	47	1	number	scale=25 add=0 byteorder=le signed=0 step=25 seen=500..525 hidden=forced	clean	yes		1
+HP785	Conventional/Emergency/Digital Emergency/DigitalSys 1	3102	Power On/Off Switch	check	0x04E	0	32	1	bit	mask=01 checked=set hidden=forced	clean	yes		1
+HP785	Conventional/Emergency/Analog Emergency/HDCSys 1	5839	Power on/off switch	check	0x050	0	32	1	bit	mask=01 checked=set hidden=forced	clean	yes		1
+HP785	Conventional/Phone/Phone System/Phone System 1	7263	Radio Voice Service Slot1 Port	edit	0x07C	0	92	1	number	scale=1 add=29952 byteorder=le signed=0 seen=30018..30020 hidden=forced	side-effects	NO		1
+HP785	Conventional/Phone/Phone System/Phone System 1	7264	Radio Voice Service Slot2 Port	spin	0x07C	0	94	1	number	scale=1 add=29952 byteorder=le signed=0 step=2 seen=30022..30024 hidden=forced	clean	yes		1
+HP785	Conventional/Phone/Phone System/Phone System 1	7265	Wait PBX ACK Timer[s]	spin	0x07C	0	133	1	number	scale=1 add=0 byteorder=le signed=0 step=1 seen=3..4 hidden=forced	clean	yes		1
+HP785	Conventional/Phone/Phone System/Phone System 1	17417	TOT Phone Time[m]	spin	0x07C	0	42	1	edit	1=01 hidden=forced	clean	yes		1
+HP785	Conventional/Phone/Phone System/Phone System 1	17420	Phone Gain [dB]	spin	0x07C	0	134	1	number	scale=0.1 add=0 byteorder=le signed=0 step=0.5 seen=0..0.5 hidden=forced	clean	yes		1
+HP785	Common/UI Setting/UI Setting	9199	LED	check	0x085	0	0	1	bit	mask=04 checked=set	clean	yes		1
+HP785	Common/UI Setting/UI Setting	8042	Backlight	check	0x085	0	0	1	bit	mask=08 checked=set	clean	yes		1
+HP785	Common/UI Setting/Conventional	1853	All LEDs	check	0x01D	0	0	1	bit	mask=01 checked=set pulls_along=+0..+1	side-effects	NO		1
+HP785	Common/UI Setting/Conventional	1855	TX LED	check	0x01D	0	0	1	bit	mask=02 checked=set	clean	yes		1
+HP785	Common/UI Setting/Conventional	1857	RX LED	check	0x01D	0	0	1	bit	mask=04 checked=set	clean	yes		1
+HP785	Common/UI Setting/Conventional	1859	Scan LED	check	0x01D	0	0	1	bit	mask=08 checked=set	clean	yes		1
+HP785	Common/UI Setting/Conventional	1861	Low Battery LED	check	0x01D	0	0	1	bit	mask=10 checked=set	clean	yes		1
+HP785	Common/UI Setting/Conventional	1873	Decode LED	check	0x01D	0	0	1	bit	mask=20 checked=set	clean	yes		1
+HP785	Common/UI Setting/Conventional	1875	Call Reminder LED	check	0x01D	0	0	1	bit	mask=40 checked=set	clean	yes		1
+HP785	Common/UI Setting/Conventional	1937	Repeater Idle LED	check	0x01D	0	1	1	bit	mask=01 checked=set	clean	yes		1
+HP785	Common/UI Setting/Conventional	1939	Encrypt Voice LED	check	0x01D	0	1	1	bit	mask=02 checked=set	clean	yes		1
+HP785	Common/UI Setting/Conventional	1944	Encrypt Voice LED	check	0x01D	0	1	1	bit	mask=04 checked=set	clean	yes		1
+HP785	Common/UI Setting/UI Setting	17463	Three Band Equalize	check	0x01A	0	19	1	bit	mask=08 checked=set	clean	yes		1
+HP785	Common/UI Setting/Profiles/General	20361	Audio Mode	combo	0x2BA	0	33	1	enum	Level_1=00 Level_2=01 Level_3=02 User_Defined=03 mirror=0x2BB+33	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Outdoor	20361	Audio Mode	combo	0x2BA	2	33	1	enum	Level_3=02 Level_1=00 Level_2=01 User_Defined=03 mirror=0x2BB+33	side-effects	yes		2
+HP785	Common/UI Setting/Conventional	1877	Check1	check	0x01D	0	0	1	bit	mask=80 checked=set	clean	yes		1
+HP785	Conventional/General Setting/Accessories	5789	GNSS Data Compression	check	0x012	0	16	1	bit	mask=01 checked=set	clean	yes		1
+HP785	Conventional/General Setting/Menu	21230	Audio Settings	check	0x2BC	0	17	1	bit	mask=02 checked=set	clean	yes		1
+HP785	Conventional/General Setting/Menu	21235	LQO	check	0x2BC	0	15	1	bit	mask=80 checked=set	clean	yes		1
+HP785	Conventional/General Setting/Menu	21257	Radio	check	0x2BC	0	32	1	bit	mask=02 checked=set	clean	yes		1
+HP785	Conventional/General Setting/Menu	21261	Radio ID	check	0x2BC	0	20	1	bit	mask=10 checked=set	clean	yes		1
+HP785	Conventional/General Setting/Menu	21273	Query Location	check	0x2BC	0	17	1	bit	mask=08 checked=set	clean	yes		1
+HP785	Conventional/General Setting/Menu	21303	Time Display	check	0x2BC	0	10	1	bit	mask=02 checked=set	clean	yes		1
+HP785	Conventional/General Setting/Menu	21305	Time View	check	0x2BC	0	10	1	bit	mask=04 checked=set	clean	yes		1
+HP785	Conventional/General Setting/Menu	21307	Time Set	check	0x2BC	0	10	1	bit	mask=08 checked=set	clean	yes		1
+HP785	Conventional/General Setting/Menu	21309	Time Format	check	0x2BC	0	10	1	bit	mask=10 checked=set	clean	yes		1
+HP785	Conventional/General Setting/Menu	21321	Send Alias	check	0x2BC	0	11	1	bit	mask=80 checked=set	clean	yes		1
+HP785	Conventional/General Setting/Menu	21347	TF Information	check	0x2BC	0	18	1	bit	mask=08 checked=set	clean	yes		1
+HP785	Conventional/General Setting/Menu	21357	CallLocation	check	0x2BC	0	19	2	multi	0x2BC #0 +19 len 2; 0x2BC #0 +53 len 1	side-effects	yes		2
+HP785	Conventional/General Setting/Menu	21369	QR Code	check	0x2BC	0	12	1	bit	mask=08 checked=set	clean	yes		1
+HP785	Conventional/General Setting/Menu	21418	Talker Alias	check	0x2BC	0	17	2	multi	0x2BC #0 +17 len 2; 0x2BC #0 +53 len 1	side-effects	yes		2
+HP785	Common/Setting	9055	Language	combo	0x002	0	90	1	enum	English(United_States)=09 Traditional_Chinese=04 Czech=05	clean	yes		1
+HP785	Common/Setting	16211	Disable Power Down From Power Knob	check	0x002	0	63	1	bit	mask=02 checked=set	clean	yes		1
+HP785	Common/Setting	19715	Home Screen Info	combo	0x077	0	0	1	enum	Channel/Group_+_Zone/Subgroup=00 Zone/Subgroup_+_Channel/Group=08 Channel/Group_+_Radio_Alias=10	clean	yes		1
+HP785	Common/Setting	19727	Home Screen Info2	combo	0x077	0	2	1	enum	Radio_Alias=03 Off=00 Radio_ID=04	clean	yes		1
+HP785	Common/UI Setting/UI Setting	9165	Internal Tone Max Gain [dB]	combo	0x01A	0	12	1	enum	-12=f4 -24=e8 -21=eb	clean	yes		1
+HP785	Common/UI Setting/UI Setting	8048	Output Audio Limiter	check	0x01A	0	16	1	bit	mask=08 checked=set	clean	yes		1
+HP785	Common/UI Setting/Profiles/General	20301	Profiles Alias	edit	0x2BA	0	0	3	multi	0x2BA #0 +0 len 3; 0x2BA #0 +60 len 1; 0x2BB #0 +0 len 3; 0x2BB #0 +60 len 1 mirror=0x2BB+0	side-effects	NO		4
+HP785	Common/UI Setting/Profiles/General	20303	Digital Mic AGC	check	0x2BA	0	32	1	bit	mask=01 checked=set mirror=0x2BB+32	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/General	20305	Analog Mic AGC	check	0x2BA	0	32	1	bit	mask=02 checked=set mirror=0x2BB+32	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/General	20307	Audio Feedback Suppressors	check	0x2BA	0	32	1	bit	mask=04 checked=set mirror=0x2BB+32	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/General	20309	LQO	check	0x2BA	0	32	1	bit	mask=08 checked=set mirror=0x2BB+32	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/General	20311	SPK Equalizer	check	0x2BA	0	32	1	bit	mask=10 checked=set mirror=0x2BB+32	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/General	20313	Output Audio Limiter	check	0x2BA	0	32	1	bit	mask=20 checked=set mirror=0x2BB+32	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/General	20329	Noise Cancellation	check	0x2BA	0	40	1	bit	mask=01 checked=set mirror=0x2BB+40	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/General	20331	Analog Noise Cancellation	check	0x2BA	0	40	1	bit	mask=02 checked=set mirror=0x2BB+40	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/General	20333	Three Band Equalize	check	0x2BA	0	32	1	bit	mask=40 checked=set mirror=0x2BB+32	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/General	20335	Emitter Sound Enhancement	check	0x2BA	0	40	1	bit	mask=08 checked=set mirror=0x2BB+40	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/General	20352	All Vibration	combo	0x2BA	0	52	1	enum	Disable=00 Enable=01 mirror=0x2BB+52	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/General	20354	All Tones	combo	0x2BA	0	52	1	enum	Disable=00 Enable=04 mirror=0x2BB+52	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/General	20359	Noise Cancellation Level	combo	0x2BA	0	43	1	enum	7=07 1=01 2=02 mirror=0x2BB+43	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/General	20363	Analog Rx Noise Suppression	check	0x2BA	0	40	1	bit	mask=04 checked=set mirror=0x2BB+40	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Meeting	20301	Profiles Alias	edit	0x2BA	1	0	1	multi	0x2BA #1 +0 len 1; 0x2BA #1 +0 len 5; 0x2BA #1 +60 len 1; 0x2BB #1 +0 len 1; 0x2BB #1 +0 len 5; 0x2BB #1 +60 len 1 mirror=0x2BB+0	side-effects	NO		6
+HP785	Common/UI Setting/Profiles/Meeting	20303	Digital Mic AGC	check	0x2BA	1	32	1	bit	mask=01 checked=set mirror=0x2BB+32	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Meeting	20305	Analog Mic AGC	check	0x2BA	1	32	1	bit	mask=02 checked=set mirror=0x2BB+32	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Meeting	20307	Audio Feedback Suppressors	check	0x2BA	1	32	1	bit	mask=04 checked=set mirror=0x2BB+32	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Meeting	20309	LQO	check	0x2BA	1	32	1	bit	mask=08 checked=set mirror=0x2BB+32	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Meeting	20311	SPK Equalizer	check	0x2BA	1	32	1	bit	mask=10 checked=set mirror=0x2BB+32	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Meeting	20313	Output Audio Limiter	check	0x2BA	1	32	1	bit	mask=20 checked=set mirror=0x2BB+32	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Meeting	20329	Noise Cancellation	check	0x2BA	1	40	1	bit	mask=01 checked=set mirror=0x2BB+40	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Meeting	20331	Analog Noise Cancellation	check	0x2BA	1	40	1	bit	mask=02 checked=set mirror=0x2BB+40	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Meeting	20333	Three Band Equalize	check	0x2BA	1	32	1	bit	mask=40 checked=set mirror=0x2BB+32	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Meeting	20335	Emitter Sound Enhancement	check	0x2BA	1	40	1	bit	mask=08 checked=set mirror=0x2BB+40	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Meeting	20352	All Vibration	combo	0x2BA	1	52	1	enum	Disable=00 Enable=01 mirror=0x2BB+52	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Meeting	20354	All Tones	combo	0x2BA	1	52	1	enum	Disable=00 Enable=04 mirror=0x2BB+52	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Meeting	20359	Noise Cancellation Level	combo	0x2BA	1	43	1	enum	7=07 1=01 2=02 mirror=0x2BB+43	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Meeting	20361	Audio Mode	combo	0x2BA	1	33	1	enum	Level_2=01 Level_1=00 Level_3=02 mirror=0x2BB+33	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Meeting	20363	Analog Rx Noise Suppression	check	0x2BA	1	40	1	bit	mask=04 checked=set mirror=0x2BB+40	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Outdoor	20301	Profiles Alias	edit	0x2BA	2	0	1	multi	0x2BA #2 +0 len 1; 0x2BA #2 +0 len 5; 0x2BA #2 +60 len 1; 0x2BB #2 +0 len 1; 0x2BB #2 +0 len 5; 0x2BB #2 +60 len 1 mirror=0x2BB+0	side-effects	NO		6
+HP785	Common/UI Setting/Profiles/Outdoor	20303	Digital Mic AGC	check	0x2BA	2	32	1	bit	mask=01 checked=set mirror=0x2BB+32	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Outdoor	20305	Analog Mic AGC	check	0x2BA	2	32	1	bit	mask=02 checked=set mirror=0x2BB+32	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Outdoor	20307	Audio Feedback Suppressors	check	0x2BA	2	32	1	bit	mask=04 checked=set mirror=0x2BB+32	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Outdoor	20309	LQO	check	0x2BA	2	32	1	bit	mask=08 checked=set mirror=0x2BB+32	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Outdoor	20311	SPK Equalizer	check	0x2BA	2	32	1	bit	mask=10 checked=set mirror=0x2BB+32	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Outdoor	20313	Output Audio Limiter	check	0x2BA	2	32	1	bit	mask=20 checked=set mirror=0x2BB+32	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Outdoor	20329	Noise Cancellation	check	0x2BA	2	40	1	bit	mask=01 checked=set mirror=0x2BB+40	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Outdoor	20331	Analog Noise Cancellation	check	0x2BA	2	40	1	bit	mask=02 checked=set mirror=0x2BB+40	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Outdoor	20333	Three Band Equalize	check	0x2BA	2	32	1	bit	mask=40 checked=set mirror=0x2BB+32	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Outdoor	20335	Emitter Sound Enhancement	check	0x2BA	2	40	1	bit	mask=08 checked=set mirror=0x2BB+40	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Outdoor	20352	All Vibration	combo	0x2BA	2	52	1	enum	Disable=00 Enable=01 mirror=0x2BB+52	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Outdoor	20354	All Tones	combo	0x2BA	2	52	1	enum	Disable=00 Enable=04 mirror=0x2BB+52	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Outdoor	20359	Noise Cancellation Level	combo	0x2BA	2	43	1	enum	7=07 1=01 2=02 mirror=0x2BB+43	side-effects	yes		2
+HP785	Common/UI Setting/Profiles/Outdoor	20363	Analog Rx Noise Suppression	check	0x2BA	2	40	1	bit	mask=04 checked=set mirror=0x2BB+40	side-effects	yes		2
+HP785	Common/Rent	7302	Rent	check	0x00F	0	0	1	multi	0x00F #0 +0 len 1; 0x2BC #0 +11 len 1; 0x320 #0 +18 len 1	side-effects	yes		3
+HP785	Common/RTC	36611	Sync RTC from PC Time	check	0x007	0	0	1	bit	mask=08 checked=set	clean	yes		1
+HP785	Common/RTC	36613	PC Time Zone Setting	combo	0x007	0	4	1	enum	GMT+2:00=0f GMT-12:00=01 GMT-11:00=02	clean	yes		1
+HP785	Conventional/General Setting/Setting	1113	Language	combo	0x002	0	90	1	enum	English(United_States)=09 Traditional_Chinese=04 German(Standard)=07	clean	yes		1
+HP785	Conventional/General Setting/Setting	3553	Battery Saver	check	0x004	0	0	1	multi	0x004 #0 +0 len 1; 0x028 #0 +16 len 2	side-effects	yes		2
+HP785	Conventional/General Setting/Setting	3555	Battery Save Mode	combo	0x004	0	0	1	multi	0x004 #0 +0 len 1; 0x028 #0 +16 len 2	side-effects	yes		2
+HP785	Conventional/General Setting/Accessories	4109	Pin#11	combo	0x009	0	80	1	masked	masked by the CPS-PC (place only)	clean	NO		1
+HP785	Conventional/General Setting/Accessories	5655	GNSS	check	0x012	0	0	1	bit	mask=01 checked=set	clean	yes		1
+HP785	Conventional/General Setting/Accessories	17527	LIP Data Protocol	check	0x012	0	16	1	multi	0x012 #0 +16 len 1; 0x012 #0 +64 len 1	side-effects	yes		2
+HP785	Conventional/General Setting/Buttons	24903	Channel/ACC Knob	check	0x018	0	49	1	bit	mask=01 checked=set	clean	yes		1
+HP785	Conventional/General Setting/Notice	17806	Alert Call Indication	check	0x2C2	0	0	1	multi	0x2C2 #0 +0 len 1; 0x029 #0 +0 len 1	side-effects	yes		2
+HP785	Conventional/General Setting/Menu	21020	Settings	check	0x2BC	0	20	1	multi	0x2BC #0 +20 len 1; 0x2BC #0 +37 len 1; 0x2BC #0 +53 len 2	side-effects	yes		3
+HP785	Conventional/General Setting/Menu	21037	Date and Time	check	0x2BC	0	13	1	multi	0x2BC #0 +13 len 1; 0x2BC #0 +20 len 1	side-effects	yes		2
+HP785	Conventional/General Setting/Menu	21032	Keypad Mode	check	0x2BC	0	12	1	multi	0x2BC #0 +12 len 1; 0x2BC #0 +15 len 1	side-effects	NO		2
+HP785	Conventional/General Setting/Menu	21211	Encrypt	check	0x2BC	0	15	1	multi	0x2BC #0 +15 len 1; 0x2BC #0 +37 len 1	side-effects	NO		2
+HP785	Conventional/General Setting/Menu	21213	Encrypt	check	0x2BC	0	12	1	multi	0x2BC #0 +12 len 1; 0x2BC #0 +15 len 1	side-effects	NO		2
+HP785	Conventional/General Setting/Menu	21052	GPS	check	0x2BC	0	19	2	edit	1=8627 0=0201	side-effects	NO		1
+HP785	Conventional/General Setting/Menu	21373	Contacts	check	0x2BC	0	1	1	multi	0x2BC #0 +1 len 1; 0x2BC #0 +3 len 2	side-effects	yes		2
+HP785	Conventional/General Setting/Menu	21132	Contact List	check	0x2BC	0	3	2	edit	1=f707 0=0403	clean	yes		1
+HP785	Conventional/General Setting/Menu	21019	Missed Calls	check	0x2BC	0	8	1	bit	mask=08 checked=set	clean	yes		1
+HP785	Conventional/General Setting/Menu	21149	Contacts	check	0x2BC	0	23	1	bit	mask=07 checked=set	clean	yes		1
+HP785	Conventional/General Setting/Menu	21220	Programming	check	0x2BC	0	16	1	multi	0x2BC #0 +16 len 1; 0x2BC #0 +36 len 1	side-effects	yes		2
+HP785	Conventional/General Setting/Menu	21228	Radio Settings	check	0x2BC	0	17	1	bit	mask=4b checked=set	side-effects	NO		1
+HP785	Conventional/General Setting/Menu	21275	Mode	check	0x2BC	0	22	1	multi	0x2BC #0 +22 len 1; 0x320 #0 +32 len 1; 0x384 #0 +32 len 1	side-effects	yes		3
+HP785	Conventional/General Setting/Menu	21277	Mode	check	0x2BC	0	22	1	multi	0x2BC #0 +22 len 1; 0x320 #0 +32 len 1; 0x384 #0 +32 len 1	side-effects	yes		3
+HP785	Conventional/General Setting/Menu	21376	Profiles	check	0x2BC	0	13	3	multi	0x2BC #0 +13 len 3; 0x2BC #0 +17 len 1; 0x2BC #0 +52 len 1	side-effects	NO		3
+HP785	Conventional/General Setting/Menu	21379	Vibration	check	0x2BC	0	14	1	multi	0x2BC #0 +14 len 1; 0x2BC #0 +52 len 1	side-effects	yes		2
+HP785	Conventional/General Setting/Menu	21381	Tones	check	0x2BC	0	13	1	multi	0x2BC #0 +13 len 1; 0x2BC #0 +52 len 1	side-effects	yes		2
+HP785	Conventional/General Setting/Menu	21383	Basic Settings	check	0x2BC	0	12	4	multi	0x2BC #0 +12 len 4; 0x2BC #0 +18 len 1; 0x2BC #0 +20 len 1; 0x2BC #0 +53 len 1	side-effects	NO		4
+HP785	Conventional/General Setting/Menu	21385	Display	check	0x2BC	0	13	2	multi	0x2BC #0 +13 len 2; 0x2BC #0 +18 len 1; 0x2BC #0 +53 len 1	side-effects	yes		3
+HP785	Conventional/General Setting/Menu	21389	Call Settings	check	0x2BC	0	11	2	multi	0x2BC #0 +11 len 2; 0x2BC #0 +15 len 1; 0x2BC #0 +53 len 1	side-effects	yes		3
+HP785	Conventional/General Setting/Menu	21391	Security	check	0x2BC	0	12	1	multi	0x2BC #0 +12 len 1; 0x2BC #0 +14 len 2; 0x2BC #0 +37 len 1; 0x2BC #0 +53 len 2	side-effects	yes		4
+HP785	Conventional/General Setting/Menu	21428	Noise Cancellation	check	0x2BC	0	15	1	multi	0x2BC #0 +15 len 1; 0x2BC #0 +37 len 1	side-effects	NO		2
+HP785	Conventional/General Setting/Menu	21435	Alerts/Tones	check	0x2BC	0	13	1	multi	0x2BC #0 +13 len 1; 0x2BC #0 +52 len 1	side-effects	NO		2
+HP785	Conventional/General Setting/Menu	21439	Device Info	check	0x2BC	0	14	1	multi	0x2BC #0 +14 len 1; 0x2BC #0 +53 len 2	side-effects	yes		2
+HP785	Conventional/Zone/*	2052	Zone Alias	edit	0x024	0	0	1	multi	0x024 #0 +0 len 1; 0x09E #0 +14 len 1	side-effects	yes		2
+HP785	Conventional/Channel/Digital Channel/*	2159	RX Only	check	0x026	1	33	1	bit	mask=01 checked=set	clean	yes		1
+HP785	Conventional/Channel/Digital Channel/*	2215	Tx Contact Name	combo	0x2C0	2	37	1	listref	n=3 bytes=04,05	clean	yes		1
+HP785	Conventional/Channel/Digital Channel/*	2303	Private Call Confirmed	combo	0x026	1	56	1	multi	0x026 #1 +56 len 1; 0x026 #1 +58 len 1	side-effects	yes		2
+HP785	Conventional/Channel/Digital Channel/*	6947	Mix Receive	check	0x026	1	80	1	bit	mask=01 checked=set	clean	yes		1
+HP785	Conventional/Channel/Analog Channel/*	2623	Scrambler	check	0x027	2	66	1	bit	mask=50 checked=set	side-effects	NO		1
+HP785	Conventional/Channel/Analog Channel/*	17713	Stay Scan Mode	combo	0x027	2	80	1	enum	f1-f4=00 f2,f4=3a	side-effects	NO		1
+HP785	Conventional/Channel/Analog Channel/*	17715	Communication Scan Mode	combo	0x027	2	80	1	enum	f1-f3=00 f1-f4=08	clean	yes		1
+HP785	Conventional/Analog Service/2-Tone Services/2-Tone System/System 1	12233	Decode 1	combo	0x036	0	41	1	enum	Select_Call=03 None=00 Alert_Call=01	clean	yes		1
+HP785	Conventional/Analog Service/2-Tone Services/2-Tone System/System 1	12237	Decode 2	combo	0x036	0	44	1	enum	Select_Call=03 None=00 Alert_Call=01	clean	yes		1
+HP785	Conventional/Analog Service/2-Tone Services/2-Tone System/System 1	12241	Decode 3	combo	0x036	0	47	1	enum	Select_Call=03 None=00 Alert_Call=01	clean	yes		1
+HP785	Conventional/Analog Service/2-Tone Services/2-Tone System/System 1	12245	Decode 4	combo	0x036	0	50	1	enum	Select_Call=03 None=00 Alert_Call=01	clean	yes		1
+HP785	Conventional/Digital Common/Basic	2703	Radio ID [Digital]	edit	0x028	0	0	1	multi	0x028 #0 +0 len 1; 0x054 #0 +19 len 1	side-effects	yes		2
+HP785	Conventional/Digital Common/Basic	2811	Emergency Remote Monitor Decode	check	0x2C2	0	0	1	multi	0x2C2 #0 +0 len 1; 0x029 #0 +0 len 1	side-effects	yes		2
+HP785	Conventional/Digital Common/Basic	17973	Fixed Using Channel Tx Contact	check	0x028	0	22	1	bit	mask=04 checked=set	clean	yes		1
+HP785	Conventional/Scan/*	3021	Scan Type	combo	0x06D	0	32	1	enum	Normal=3c Vote=3d Priority_Digital_Channel=3e	clean	yes		1
+HP785	Conventional/Emergency/Digital Emergency/DigitalSys 1	3105	Emergency Type	combo	0x04E	0	32	1	enum	Disable=20 Siren_Only=22 Regular=24	clean	yes		1
+HP785	Conventional/Emergency/Analog Emergency/HDCSys 1	5815	Emergency Type	combo	0x050	0	32	1	enum	Disable=00 Siren_Only=02 Regular=04	clean	yes		1
+HP785	Conventional/Phone/Phone System/Phone System 1	17424	One-Key Disconnect	check	0x07C	0	66	1	masked	masked by the CPS-PC (place only)	clean	NO		1
+HP785	Conventional/Phone/Phone System/Phone System 1	17422	One-Key Connect	check	0x07C	0	46	1	masked	masked by the CPS-PC (place only)	clean	NO		1

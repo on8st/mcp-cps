@@ -1,0 +1,198 @@
+[
+ {
+  "go": "http://127.0.0.1:__PORT__/"
+ },
+ {
+  "until": "Common to every radio"
+ },
+ {
+  "eval": "document.querySelector('.tabs button[data-tab=radios]').getAttribute('aria-selected') === 'true'"
+ },
+ {
+  "eval": "[...document.querySelectorAll('.tabs button')].map(b => b.dataset.tab).join(',') === 'own,zones,scan,contacts,radios,backup'"
+ },
+ {
+  "click": "#main .read-radio"
+ },
+ {
+  "until": "A copy is kept under Backup / restore",
+  "ms": 15000
+ },
+ {
+  "until": "Last read:"
+ },
+ {
+  "click": "#toast .x"
+ },
+ {
+  "shot": "__OUT__/40-radio-read.png"
+ },
+ {
+  "click": ".lvtab[data-l=\"model:HP785\"]"
+ },
+ {
+  "until": "Display and lights"
+ },
+ {
+  "eval": "(() => { document.querySelectorAll('#main details.group').forEach(d => { if (d.querySelector('.linked')) d.open = true; }); return [...document.querySelectorAll('#main .scope.master')].some(x => x.textContent.startsWith('unlocks')); })()"
+ },
+ {
+  "eval": "[...document.querySelectorAll('#main .set .scope')].some(x => x.textContent.startsWith('needs All LEDs = on'))"
+ },
+ {
+  "shot": "__OUT__/45-model-grouped.png"
+ },
+ {
+  "click": ".radio[data-r=portable]"
+ },
+ {
+  "until": "Common to every radio"
+ },
+ {
+  "click": ".tabs button[data-tab=zones]"
+ },
+ {
+  "until": "Zones × radios"
+ },
+ {
+  "eval": "getComputedStyle(document.querySelector('#side')).display === 'none'"
+ },
+ {
+  "click": ".matrix tbody tr:first-child .cellbox input"
+ },
+ {
+  "until": "left out"
+ },
+ {
+  "until": "has changes ready"
+ },
+ {
+  "expect": "Review and write"
+ },
+ {
+  "shot": "__OUT__/41-zone-left-out.png"
+ },
+ {
+  "click": "#toast .x"
+ },
+ {
+  "click": ".matrix tbody tr:first-child .cellbox input"
+ },
+ {
+  "wait": 1200
+ },
+ {
+  "absent": "left out"
+ },
+ {
+  "click": ".tabs button[data-tab=scan]"
+ },
+ {
+  "until": "Scan lists × radios"
+ },
+ {
+  "click": "#main .card h2 .btn.link"
+ },
+ {
+  "type": [
+   "form.edit input[name=name]",
+   "Calling"
+  ]
+ },
+ {
+  "click": "form.edit .members label:first-child input"
+ },
+ {
+  "click": "text:Save"
+ },
+ {
+  "until": "Calling"
+ },
+ {
+  "until": "Edit your own scan lists"
+ },
+ {
+  "click": "#toast .x"
+ },
+ {
+  "shot": "__OUT__/42-scan-lists.png"
+ },
+ {
+  "click": ".tabs button[data-tab=contacts]"
+ },
+ {
+  "until": "Contacts × radios"
+ },
+ {
+  "eval": "(() => { const tr = [...document.querySelectorAll('.matrix tbody tr')].find(r => r.querySelector('b')?.textContent === 'TG 9'); tr.querySelector('td:last-child input').click(); return true; })()"
+ },
+ {
+  "wait": 1500
+ },
+ {
+  "eval": "(() => { const tr = [...document.querySelectorAll('.matrix tbody tr')].find(r => r.querySelector('b')?.textContent === 'TG 9'); return tr.querySelector('td:last-child input').checked; })()"
+ },
+ {
+  "click": "#toast .x"
+ },
+ {
+  "shot": "__OUT__/43-contacts.png"
+ },
+ {
+  "click": ".tabs button[data-tab=own]"
+ },
+ {
+  "until": "Where they go"
+ },
+ {
+  "eval": "document.querySelector('.subtabs [data-sub=own]').getAttribute('aria-pressed') === 'true'"
+ },
+ {
+  "click": ".subtabs [data-sub=repeaters]"
+ },
+ {
+  "until": "Near (locator or lat,lon)"
+ },
+ {
+  "eval": "document.querySelector('.tabs button[data-tab=own]').getAttribute('aria-selected') === 'true'"
+ },
+ {
+  "click": ".tabs button[data-tab=backup]"
+ },
+ {
+  "until": "Your configuration"
+ },
+ {
+  "expect": "Save copy…"
+ },
+ {
+  "expect": "Earlier versions"
+ },
+ {
+  "eval": "fetch(document.querySelector('a[href*=\"/api/backup/file\"]').href).then(r => r.ok && r.headers.get('content-disposition').startsWith('attachment'))"
+ },
+ {
+  "shot": "__OUT__/44-backup.png"
+ },
+ {
+  "click": "#strip .btn"
+ },
+ {
+  "until": "What goes into portable"
+ },
+ {
+  "eval": "document.querySelector('.tabs button[data-tab=radios]').getAttribute('aria-selected') === 'true'"
+ },
+ {
+  "click": "#main .back"
+ },
+ {
+  "until": "Common to every radio"
+ },
+ {
+  "click": "#main .to-program"
+ },
+ {
+  "until": "What goes into portable"
+ }
+]

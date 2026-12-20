@@ -470,6 +470,17 @@ class Service:
         prof = {k: plan[k] for k in ("contacts", "digital_channels", "analog_channels", "zones", "scan_lists", "roam_lists")
                 if plan.get(k)}
         changes = profile_to_changes(prof, cp)
+        # what the radio's own layer leaves out (mcp_cps build 'remove'): taken off the radio by name; a contact only
+        # when no channel on the radio transmits to it
+        rm, have = plan.get("remove") or {}, cp.to_dict()
+        for sec in ("zones", "scan_lists"):
+            names = {x["name"] for x in have.get(sec) or []}
+            changes += [{"op": "remove", "section": sec, "name": n} for n in rm.get(sec) or [] if n in names]
+        tx = {c.get("tx_contact") for c in have.get("digital_channels") or []} | {
+            c.get("tx_contact") for c in plan.get("digital_channels") or []}
+        names = {x["name"] for x in have.get("contacts") or []}
+        changes += [{"op": "remove", "section": "contacts", "name": n} for n in rm.get("contacts") or []
+                    if n in names and n not in tx]
         cur = cp.to_dict().get("general", {})
         gen = {k: v for k, v in (plan.get("general") or {}).items() if str(cur.get(k)) != str(v)}
         if gen:

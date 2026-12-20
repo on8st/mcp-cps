@@ -206,7 +206,7 @@ def decode_number(params: dict, raw: bytes):
     """A spin box's bytes as the number the CPS shows (value = raw * scale + add), or its special label."""
     hexs = raw.hex()
     for k, v in params.items():
-        if k not in ("scale", "add", "byteorder", "signed", "step", "min", "max", "seen", "mirror") and v == hexs:
+        if k not in ("scale", "add", "byteorder", "signed", "step", "min", "max", "seen", "mirror", "hidden") and v == hexs:
             return k.replace("_", " ")
     n = int.from_bytes(raw, "big" if params.get("byteorder") == "be" else "little", signed=params.get("signed") == "1")
     v = n * float(params["scale"]) + float(params.get("add", 0))

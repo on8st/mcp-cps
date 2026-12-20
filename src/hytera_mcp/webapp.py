@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import copy
 import datetime as dt
+import functools
 import hashlib
 import json
 import threading
@@ -43,6 +44,43 @@ SUPPORTED = _supported()
 IDENTITY = {"DM-32": ["radio_id"], "UV-5R Mini": []}     # what a model keeps of its own identity (default: both)
 FAMILY = {"HP785": "Hytera", "HM785": "Hytera", "DM-32": "WaveX DM-32", "UV-5R Mini": "UV-5R Mini"}
 KEY_PART, SOUND_PARTS = "/Buttons/", ("Volume", "Limiter", "Audio")
+# settings by category (design study 2026-12-20): the first rule that matches the CPS page wins; sound by name
+CATEGORIES = [("keys", ("/Buttons", "Keys")), ("menu", ("/Menu",)), ("display", ("UI Setting", "Display", "LED")),
+              ("gps", ("Accessories", "Microphone", "GPS", "GNSS")), ("emergency", ("Emergency",)),
+              ("digital", ("Digital", "Network", "Contact")), ("general", ("Setting", "RTC", "Notice", "Voice Notify",
+                                                                           "Telemetry", "Access Manager", "Rent"))]
+
+
+def category(page: str, name: str) -> str:
+    if "/Buttons/" not in page + "/" and any(p in name for p in SOUND_PARTS):
+        return "sound"
+    for cid, needles in CATEGORIES:
+        if any(n in page for n in needles):
+            return cid
+    return "other"
+
+
+@functools.lru_cache(maxsize=None)
+def setting_links(model: str) -> dict:
+    """{cps name: {"master": {...} | None, "also": [...], "unlocks": n}} from src/hytera_sdk/fields_groups.tsv
+    (tools/settings_groups.py): the CPS greys a setting out until its master has a value; changing a setting in the
+    CPS also rewrites others. Empty for models without that table (the serial radios)."""
+    import csv
+    p = Path(__file__).resolve().parents[1] / "hytera_sdk" / "fields_groups.tsv"
+    out: dict = {}
+    if not p.exists():
+        return out
+    with p.open(encoding="utf-8") as fh:
+        for r in csv.DictReader((x for x in fh if not x.startswith("#")), delimiter="\t"):
+            if r["model"] != model:
+                continue
+            e = out.setdefault(r["key"], {"master": None, "also": [], "unlocks": 0})
+            if r["kind"] == "master" and e["master"] is None:
+                e["master"] = {"key": r["other"], "label": r["other_label"], "page": r["other_page"], "when": r["when"]}
+                out.setdefault(r["other"], {"master": None, "also": [], "unlocks": 0})["unlocks"] += 1
+            elif r["kind"] == "also" and r["other_label"] not in e["also"]:
+                e["also"].append(r["other_label"])
+    return out
 
 # what to check when a radio does not answer, per family (shown in the page; owner 2026-12-18)
 CONNECT_HELP = {
@@ -741,9 +779,11 @@ class App:
         concept = C.by_key(model).get(f.key)
         if isinstance(value, bool):
             value = "on" if value else "off"
+        link = setting_links(model).get(name) or {}
         return {"key": name, "label": name, "group": page, "name": label.split(" #")[0], "options": C.options(f),
                 "value": value, "level": f.level, "writable": f.writable, "concept": concept,
-                "part": "keys" if KEY_PART in name else "sound" if any(p in name for p in SOUND_PARTS) else "more"}
+                "part": category(page, label), "master": link.get("master"), "also": link.get("also") or [],
+                "unlocks": link.get("unlocks", 0)}
 
     def _fields(self, model: str):
         return [f for f in B.catalog_fields(model) if f.model == model and f.decoded and f.writable]
@@ -1046,6 +1086,296 @@ class App:
                 other = [g for g, ns in names_by_file.items() if g != f and c["name"] in ns]
                 chans.append({**c, "correction_of": other[0] if other else None})
         return {"lists": lists, "channels": chans}
+
+    # ------------------------------------------------------------ zones, scan lists, contacts per radio (design 2026-12-20)
+    # Everything goes to every radio whose layers hold it; an exception is a name in that radio's own layer
+    # (exclude_zones / exclude_scan_lists / exclude_contacts, read by mcp_cps.build), never a copy per radio.
+    CHANNEL_ROLES = ("all", "own", "channels", "repeaters")
+
+    def _radios(self) -> list[dict]:
+        out = []
+        for d in self._devices():
+            model = short_model(d.get("model"))
+            out.append({"radio": d["file"], "model": model, "templates": list(d.get("templates") or []),
+                        "dmr": "radio_id" in IDENTITY.get(model, ["radio_id"]),
+                        "excluded": {k: set(self.cfg.load("templates", own_tpl(d["file"])).get(k) or [])
+                                     for k in B.EXCLUDES}})
+        return out
+
+    def _left_out(self, radio: str, what: str) -> dict[str, str]:
+        """Names the last build of this radio left out (band, mode, capacity), with why; empty when not built yet."""
+        try:
+            st = self.radio_status(radio)
+        except Exception:
+            return {}
+        return {x["name"]: x["why"] for x in st.get("left_out") or [] if x.get("what") == what
+                and x.get("why") != "left out for this radio"}
+
+    def _set_exclude(self, radio: str, key: str, name: str, on: bool) -> dict:
+        if radio not in self.cfg.files("devices"):
+            raise ConfigError(f"no radio {radio!r}")
+        tname = own_tpl(radio)
+        t = self.cfg.load("templates", tname)
+        lst = [x for x in t.get(key) or [] if x != name]
+        if not on:
+            lst.append(name)
+        if lst:
+            t[key] = lst
+        else:
+            t.pop(key, None)
+        self.cfg.save("templates", tname, t)
+        self._edited("templates", tname)
+        return {"radio": radio, "name": name, "on": on}
+
+    def zones_matrix(self) -> dict:
+        """Zones x radios: on (default), off (left out for this radio), none (its layer is not on this radio)."""
+        radios = self._radios()
+        left = {r["radio"]: self._left_out(r["radio"], "zone") for r in radios}
+        zones = []
+        for t in self.cfg.files("templates"):
+            role = self.role(t)
+            if role not in self.CHANNEL_ROLES or t == "base":
+                continue
+            tpl = self.cfg.load("templates", t)
+            scans = {z["name"] for z in tpl.get("scan_lists") or []}
+            roams = {z["name"] for z in tpl.get("roam_lists") or []}
+            for z in tpl.get("zones") or []:
+                cells = {}
+                for r in radios:
+                    if t not in r["templates"]:
+                        cells[r["radio"]] = {"state": "none", "why": f"{t} is not on this radio"}
+                    elif z["name"] in r["excluded"]["exclude_zones"]:
+                        cells[r["radio"]] = {"state": "off"}
+                    else:
+                        cells[r["radio"]] = {"state": "on", "why": left[r["radio"]].get(z["name"], "")}
+                members = z.get("members")
+                zones.append({"name": z["name"], "template": t, "role": role, "scan": z["name"] in scans,
+                              "roam": z["name"] in roams,
+                              "members": [str(m).split(":", 1)[-1] for m in members] if isinstance(members, list) else [],
+                              "rule": members if isinstance(members, dict) else None, "cells": cells})
+        return {"radios": [{"radio": r["radio"], "model": r["model"]} for r in radios], "zones": zones}
+
+    def set_zone_on(self, zone: str, radio: str, on: bool) -> dict:
+        return self._set_exclude(radio, "exclude_zones", zone, on)
+
+    def scan_lists(self) -> dict:
+        """Scan lists per layer: the one of each zone (same name, same channels) and your own; per radio on/off."""
+        radios = self._radios()
+        left = {r["radio"]: self._left_out(r["radio"], "scan list") for r in radios}
+        out = []
+        for t in self.cfg.files("templates"):
+            role = self.role(t)
+            if role not in self.CHANNEL_ROLES or t == "base":
+                continue
+            tpl = self.cfg.load("templates", t)
+            zones = {z["name"]: z.get("members") for z in tpl.get("zones") or []}
+            for s in tpl.get("scan_lists") or []:
+                m = s.get("members")
+                zone = s["name"] if s["name"] in zones else None
+                cells = {}
+                for r in radios:
+                    if t not in r["templates"]:
+                        cells[r["radio"]] = {"state": "none", "why": f"{t} is not on this radio"}
+                    elif zone and zone in r["excluded"]["exclude_zones"]:
+                        cells[r["radio"]] = {"state": "off", "why": f"zone {zone} is left out"}
+                    elif s["name"] in r["excluded"]["exclude_scan_lists"]:
+                        cells[r["radio"]] = {"state": "off"}
+                    else:
+                        cells[r["radio"]] = {"state": "on", "why": left[r["radio"]].get(s["name"], "")}
+                out.append({"name": s["name"], "template": t, "role": role, "zone": zone,
+                            "follows_zone": bool(zone) and (zones[zone] == m or (isinstance(m, list) and isinstance(
+                                zones[zone], list) and m == zones[zone][:31])),
+                            "members": [str(x).split(":", 1)[-1] for x in m] if isinstance(m, list) else [],
+                            "rule": m if isinstance(m, dict) else None, "cells": cells})
+        layers = [t for t in self.cfg.files("templates") if self.role(t) in ("all", "own", "channels")]
+        return {"radios": [{"radio": r["radio"], "model": r["model"]} for r in radios], "scan_lists": out,
+                "layers": layers}
+
+    def save_scan_list(self, template: str, scan: dict, old_name: str | None = None) -> dict:
+        name = (scan.get("name") or "").strip()
+        if not name or len(name) > 16:
+            raise ConfigError("a scan list name has 1 to 16 characters")
+        if template not in self.cfg.files("templates") or self.role(template) not in ("all", "own", "channels", "repeaters"):
+            raise ConfigError(f"{template!r} holds no scan lists")
+        members = [m for m in scan.get("members") or [] if m]
+        if len(members) > 31:
+            raise ConfigError(f"{len(members)} channels: a scan list holds at most 31")
+        known = {c["name"] for c in self.cfg.channels()}
+        bad = [m for m in members if m not in known]
+        if bad:
+            raise ConfigError(f"not a channel: {', '.join(bad[:5])}")
+        t = self.cfg.load("templates", template)
+        rows = list(t.get("scan_lists") or [])
+        if any(s["name"] == name for s in rows) and name != old_name:
+            raise ConfigError(f"{template} already has a scan list {name!r}")
+        at = next((i for i, s in enumerate(rows) if s["name"] == (old_name or name)), len(rows))
+        rows = [s for s in rows if s["name"] not in (name, old_name)]
+        rows.insert(at, {"name": name, "members": members})
+        t["scan_lists"] = rows
+        self.cfg.save("templates", template, t)
+        self._edited("templates", template)
+        return {"name": name, "members": members, "template": template}
+
+    def delete_scan_list(self, template: str, name: str) -> None:
+        t = self.cfg.load("templates", template)
+        if not any(s["name"] == name for s in t.get("scan_lists") or []):
+            raise ConfigError(f"no scan list {name!r} in {template}")
+        t["scan_lists"] = [s for s in t["scan_lists"] if s["name"] != name]
+        for ch, sl in list((t.get("own_scan_list") or {}).items()):
+            if sl == name:
+                del t["own_scan_list"][ch]
+        self.cfg.save("templates", template, t)
+        self._edited("templates", template)
+
+    def set_scan_on(self, name: str, radio: str, on: bool) -> dict:
+        return self._set_exclude(radio, "exclude_scan_lists", name, on)
+
+    def contacts_view(self) -> dict:
+        """Every contact: who uses it, and per radio why it is there (its channels, every radio) or not."""
+        radios = self._radios()
+        scope = self._channel_scope()
+        every = set(self.cfg.load("templates", ALL).get("contacts") or [])
+        tx: dict[str, dict[str, int]] = {}          # contact -> radio -> channels on it that transmit to it
+        used: dict[str, int] = {}
+        for c in self.cfg.channels():
+            k = c.get("tx_contact")
+            if not k:
+                continue
+            used[k] = used.get(k, 0) + 1
+            for r in scope.get((c.get("file"), c["name"]), []):
+                tx.setdefault(k, {})[r] = tx.setdefault(k, {}).get(r, 0) + 1
+        out = []
+        for c in self.cfg.contacts():
+            cells = {}
+            for r in radios:
+                n = tx.get(c["name"], {}).get(r["radio"], 0)
+                if not r["dmr"]:
+                    cells[r["radio"]] = {"state": "none", "why": "no DMR on this model"}
+                elif n:
+                    cells[r["radio"]] = {"state": "channels", "why": f"{n} channel{'s' if n > 1 else ''} transmit to it"}
+                elif c["name"] in every and c["name"] in r["excluded"]["exclude_contacts"]:
+                    cells[r["radio"]] = {"state": "off"}
+                elif c["name"] in every:
+                    cells[r["radio"]] = {"state": "every"}
+                else:
+                    cells[r["radio"]] = {"state": "none", "why": "no channel on this radio uses it"}
+            out.append({**c, "used": used.get(c["name"], 0), "every": c["name"] in every, "cells": cells})
+        return {"radios": [{"radio": r["radio"], "model": r["model"]} for r in radios], "contacts": out}
+
+    def set_contact_every(self, name: str, on: bool) -> dict:
+        if name not in {c["name"] for c in self.cfg.contacts()}:
+            raise ConfigError(f"no contact {name!r}")
+        t = self.cfg.load("templates", ALL)
+        lst = [x for x in t.get("contacts") or [] if x != name] + ([name] if on else [])
+        t["contacts"] = lst
+        self.cfg.save("templates", ALL, t)
+        self._edited("templates", ALL)
+        return {"name": name, "every": on}
+
+    def set_contact_on(self, name: str, radio: str, on: bool) -> dict:
+        view = self.contacts_view()
+        c = next((x for x in view["contacts"] if x["name"] == name), None)
+        if c is None:
+            raise ConfigError(f"no contact {name!r}")
+        cell = c["cells"].get(radio)
+        if cell and cell["state"] == "channels" and not on:
+            raise ConfigError(f"{name} stays on {radio}: {cell['why']}")
+        return self._set_exclude(radio, "exclude_contacts", name, on)
+
+    # ------------------------------------------------------------ read a radio: what differs (design 2026-12-20)
+    def differences(self, radio: str) -> dict:
+        """After a read: when it was read, and what the radio holds that your configuration does not (settings
+        one by one, with the radio's value; the rest summarised)."""
+        dev, cp = self._bound(radio)
+        out = {"radio": radio, "read_at": None, "settings": [], "summary": []}
+        if dev is None or cp is None:
+            return out
+        out["read_at"] = dt.datetime.fromtimestamp(dev.last_read).strftime("%Y-%m-%d %H:%M") if dev.last_read else None
+        try:
+            plan, _rep = self._build(radio, cp)
+            diff = self.svc.plan_diff(dev.id, plan)
+        except Exception as e:
+            out["error"] = str(e)
+            return out
+        out["settings"] = [{"name": d.get("name"), "key": d.get("key"), "radio": d.get("old"), "mine": d.get("new")}
+                           for d in diff if d.get("section") == "settings" and d.get("key")]
+        out["summary"] = summarize([d for d in diff if d.get("section") != "settings"])
+        return out
+
+    def keep_radio_value(self, radio: str, key: str) -> dict:
+        """Take the radio's value of one setting into the configuration, as this radio's own value."""
+        d = next((x for x in self.differences(radio)["settings"] if x["key"] == key), None)
+        if d is None:
+            raise ConfigError(f"{key}: no difference on {radio} (read it again)")
+        return self.save_level_setting("radio:" + radio, key, d["radio"])
+
+    # ------------------------------------------------------------ backup / restore (design 2026-12-20)
+    def backup_view(self) -> dict:
+        radios = []
+        for r in self._devices():
+            try:
+                vs = self.versions(r["file"])
+            except Exception:
+                vs = []
+            radios.append({"radio": r["file"], "model": short_model(r.get("model")), "versions": vs,
+                           "connected": self.radio_status(r["file"]).get("connected", False)})
+        return {"radios": radios, "config": self.config_versions()}
+
+    def backup_file(self, path: str) -> tuple[str, bytes]:
+        """A radio backup to save elsewhere: only a file the radios' backup list holds."""
+        if path not in {b["path"] for b in self.svc.backups()}:
+            raise ConfigError("not a backup")
+        p = Path(path)
+        return p.name, p.read_bytes()
+
+    def config_versions(self, limit: int = 40) -> list[dict]:
+        """Earlier versions of the files in your configuration folder (.history), newest first."""
+        h = self.cfg.root / ".history"
+        rows = []
+        for kind in ("devices", "templates", "channels", "contacts"):
+            d = h / kind
+            if not d.is_dir():
+                continue
+            for f in d.glob("*.yaml"):
+                name, _, stamp = f.stem.rpartition(".")
+                if name and stamp:
+                    rows.append({"kind": kind, "name": name, "stamp": stamp,
+                                 "exists": name in self.cfg.files(kind)})
+        rows.sort(key=lambda x: x["stamp"], reverse=True)
+        return rows[:limit]
+
+    def restore_config(self, kind: str, name: str, stamp: str) -> dict:
+        """Put an earlier version of one file back; the current one goes to .history first (undo works)."""
+        import yaml
+        from mcp_cps.configstore import NAME_RE
+        if kind not in ("devices", "templates", "channels", "contacts") or not NAME_RE.match(name or "") \
+                or not str(stamp).replace("-", "").replace("_", "").replace("T", "").isalnum():
+            raise ConfigError("not a version")
+        p = self.cfg.root / ".history" / kind / f"{name}.{stamp}.yaml"
+        if not p.is_file():
+            raise ConfigError("no such version")
+        self.cfg.save(kind, name, yaml.safe_load(p.read_text(encoding="utf-8")) or {})
+        self._edited(kind, name)
+        return {"kind": kind, "name": name, "stamp": stamp}
+
+    def load_radio_file(self, name: str, data: bytes) -> dict:
+        """A Hytera radio file (packed .packed or plain image) from elsewhere: its channels, zones, scan lists and
+        contacts become a set of channels you can switch on per radio. Nothing is written to a radio."""
+        from mcp_cps.configstore import NAME_RE
+        from hytera_sdk.codeplug import Codeplug
+        if not NAME_RE.match(name or "") or name in self.cfg.files("templates"):
+            raise ConfigError(f"{name!r}: letters, digits, - and _, and not the name of another set")
+        try:
+            cp = Codeplug.from_packed(data) if data[:1] == b"\x5d" else Codeplug(data)
+            d = cp.to_dict()
+        except Exception as e:
+            raise ConfigError(f"not a Hytera radio file this version reads ({e.__class__.__name__})")
+        prof = {k: d.get(k) or [] for k in ("contacts", "digital_channels", "analog_channels", "other_channels",
+                                            "zones", "scan_lists")}
+        r = self.cfg.import_profile(prof, name, header=f"loaded from a {short_model(cp.model) or 'radio'} file")
+        self.edits.clear()
+        self.pending.clear()
+        return {"name": name, "model": short_model(cp.model), **{k: v for k, v in r.items() if isinstance(v, (int, str))}}
 
     # ------------------------------------------------------------ new radios
     def adopt(self, device_id: str, name: str) -> dict:

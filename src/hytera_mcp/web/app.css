@@ -17,8 +17,8 @@ a{color:var(--soft);text-underline-offset:3px}
 .folder{margin-left:auto;font:500 .78rem/1 var(--mono);color:var(--faint);letter-spacing:.06em}
 main{display:grid;grid-template-columns:280px 1fr;gap:20px;padding:20px;max-width:1280px;margin:0 auto}
 @media(max-width:820px){main{grid-template-columns:1fr}}
-body[data-tab=repeaters] main,body[data-tab=own] main{grid-template-columns:1fr}
-body[data-tab=repeaters] #side,body[data-tab=own] #side{display:none}
+body:not([data-tab=radios]):not([data-tab=program]) main{grid-template-columns:1fr}
+body:not([data-tab=radios]):not([data-tab=program]) #side{display:none}
 .label{font:500 .72rem/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin:18px 0 8px}
 .label:first-child{margin-top:0}
 .radio{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:12px;
@@ -166,3 +166,25 @@ p.small{font-size:.82rem;margin:0 0 6px}
 .setrow .check{display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer}
 .setrow .acts{display:flex;gap:4px}
 .setrow form.edit{flex-basis:100%}
+
+/* navigation: sub-tabs, the "changes ready" strip */
+.subtabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.subtabs button{background:var(--card);color:var(--soft);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;min-height:40px;font:inherit}
+.subtabs button[aria-pressed=true]{border-color:var(--trace);color:var(--ink);background:#0b1a24}
+.subtabs small{margin-left:4px;opacity:.8}
+.strip{display:flex;align-items:center;gap:12px;margin:12px 20px 0;padding:10px 14px;border:1px solid var(--trace);border-radius:12px;background:#0b1620}
+.strip span{flex:1}
+@media(max-width:820px){.strip{margin:10px 12px 0}}
+/* zones, scan lists, contacts: a table of rows x radios */
+.scroll{overflow-x:auto}
+.matrix{border-collapse:collapse;width:100%;margin:6px 0}
+.matrix th,.matrix td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.matrix th{font-weight:600;white-space:nowrap}
+.cellbox{display:inline-flex;gap:6px;align-items:center;min-height:32px;cursor:pointer}
+.cellbox input{width:20px;height:20px}
+.scope.warn{color:var(--warn);border-color:var(--warn)}
+.diffs .item{gap:10px}
+.linked{border-left:2px solid var(--trace);padding-left:8px;margin:6px 0}
+.set.dep{padding-left:16px}
+.set.dis .what{opacity:.55}
+.scope.master{color:var(--trace);border-color:var(--trace)}

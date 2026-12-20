@@ -105,3 +105,7 @@ def test_dutch_and_phone_width(tmp_path):
 
 def test_serial_radios_cable_adopt_settings_write(tmp_path):
     run("serial_flow", tmp_path, extra=("--serial",))
+
+
+def test_tabs_zones_scan_contacts_backup_read_and_write_from_the_radio(tmp_path):
+    run("tabs_flow", tmp_path)

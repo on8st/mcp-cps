@@ -28,7 +28,7 @@ _app = None
 _keep = None
 WEB = Path(__file__).with_name("web")
 STATIC = {"/web/app.js": "application/javascript", "/web/app.css": "text/css", "/web/logo.svg": "image/svg+xml"}
-MAX_BODY = 262144
+MAX_BODY = 8 * 1024 * 1024          # a radio file sent from the Backup tab (base64)
 
 
 def _api_get(svc, path: str, q: dict):
@@ -58,6 +58,16 @@ def _api_get(svc, path: str, q: dict):
         return _app.job(one("id"))
     if path == "/api/fingerprint":
         return _app.fingerprint(one("id"))
+    if path == "/api/zones":
+        return _app.zones_matrix()
+    if path == "/api/scanlists":
+        return _app.scan_lists()
+    if path == "/api/contacts":
+        return _app.contacts_view()
+    if path == "/api/differences":
+        return _app.differences(one("r"))
+    if path == "/api/backup":
+        return _app.backup_view()
     if path == "/api/repeaters":
         from mcp_cps.repeaters import api
         modes = tuple(m for m in (one("modes") or "DMR,FM").upper().split(",") if m)
@@ -126,6 +136,26 @@ def _api_post(path: str, b: dict):
         return a.fix(b["kind"], b)
     if path == "/api/repeaters/add":
         return a.add_repeater(b["repeater"], b.get("zone"), b.get("list") or "repeaters-eigen")
+    if path == "/api/zone/on":
+        return a.set_zone_on(b["zone"], b["radio"], bool(b["on"]))
+    if path == "/api/scanlist":
+        return a.save_scan_list(b["template"], b["scan"], b.get("old_name"))
+    if path == "/api/scanlist/delete":
+        a.delete_scan_list(b["template"], b["name"])
+        return {"ok": True}
+    if path == "/api/scanlist/on":
+        return a.set_scan_on(b["name"], b["radio"], bool(b["on"]))
+    if path == "/api/contact/every":
+        return a.set_contact_every(b["name"], bool(b["on"]))
+    if path == "/api/contact/on":
+        return a.set_contact_on(b["name"], b["radio"], bool(b["on"]))
+    if path == "/api/keep_radio":
+        return a.keep_radio_value(b["radio"], b["key"])
+    if path == "/api/config/restore":
+        return a.restore_config(b["kind"], b["name"], b["stamp"])
+    if path == "/api/radiofile":
+        import base64
+        return a.load_radio_file(b["name"], base64.b64decode(b["data"], validate=True))
     raise KeyError(path)
 
 
@@ -168,6 +198,24 @@ def _handler(svc):
                 self._send(200, "text/html; charset=utf-8", _index())
             elif u.path in STATIC:
                 self._send(200, STATIC[u.path], (WEB / u.path.rsplit("/", 1)[1]).read_text(encoding="utf-8"))
+            elif u.path == "/api/backup/file":
+                q = parse_qs(u.query)
+                if not secrets.compare_digest(q.get("token", [""])[0], _token):
+                    self.send_error(403, "bad token")
+                    return
+                code, res = _guard(lambda: _app.backup_file(q.get("path", [""])[0]))
+                if code != 200:
+                    self._json(code, res)
+                    return
+                name, data = res
+                self.send_response(200)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Content-Disposition", 'attachment; filename="%s"' % name.replace('"', ""))
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.end_headers()
+                self.wfile.write(data)
             elif u.path.startswith("/api/"):
                 self._json(*_guard(lambda: _api_get(svc, u.path, parse_qs(u.query))))
             else:

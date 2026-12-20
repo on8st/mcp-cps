@@ -38,7 +38,28 @@ def _merge(base: dict, top: dict) -> dict:
     for k in ("own_scan_list", "settings", "common"):
         out[k] = {**(base.get(k) or {}), **(top.get(k) or {})}
     out["contacts"] = list(dict.fromkeys((base.get("contacts") or []) + (top.get("contacts") or [])))
+    for k in EXCLUDES:                             # exceptions for one radio (its own layer): they add up
+        out[k] = list(dict.fromkeys((base.get(k) or []) + (top.get(k) or [])))
     return out
+
+
+# What a radio's own layer may leave out of what the wider layers give it (by name): the dashboard's exceptions.
+EXCLUDES = ("exclude_zones", "exclude_scan_lists", "exclude_contacts")
+
+
+def _drop_excluded(tpl: dict, report: dict) -> dict:
+    """A zone left out takes its scan and roam list of the same name along; a scan list can be left out alone."""
+    xz, xs = set(tpl.get("exclude_zones") or []), set(tpl.get("exclude_scan_lists") or [])
+    for z in tpl.get("zones") or []:
+        if z["name"] in xz:
+            report["left_out"].append({"what": "zone", "name": z["name"], "why": "left out for this radio"})
+    for s in tpl.get("scan_lists") or []:
+        if s["name"] in xs and s["name"] not in xz:
+            report["left_out"].append({"what": "scan list", "name": s["name"], "why": "left out for this radio"})
+    tpl["zones"] = [z for z in tpl.get("zones") or [] if z["name"] not in xz]
+    tpl["scan_lists"] = [s for s in tpl.get("scan_lists") or [] if s["name"] not in xz | xs]
+    tpl["roam_lists"] = [r for r in tpl.get("roam_lists") or [] if r["name"] not in xz]
+    return tpl
 
 
 def resolve(store: ConfigStore, name: str, _seen: tuple = ()) -> dict:
@@ -247,6 +268,7 @@ def build(store: ConfigStore, device: str, caps: dict | None = None) -> tuple[di
     for n in layers:
         tpl = _merge(tpl, layer_settings(resolve(store, n), model, report, n))
     tpl = _merge(tpl, layer_settings({"settings": dev.get("settings") or {}}, model, report, device))
+    tpl = _drop_excluded(tpl, report)
 
     chans = select_channels(store, tpl)
     bands = (caps or {}).get("bands_mhz") or ([caps["band_mhz"]] if (caps or {}).get("band_mhz") else None)
@@ -276,10 +298,15 @@ def build(store: ConfigStore, device: str, caps: dict | None = None) -> tuple[di
             del lst[cap:]
     ref = {c["name"]: {"dmr": "digital:", "fm": "analog:"}.get(c["mode"], "other:") + c["name"] for c in dig + ana + oth}
 
-    contacts_needed = {c.get("tx_contact") for c in dig if c.get("tx_contact")} | set(tpl.get("contacts") or [])
+    # a radio gets the contacts its channels transmit to, plus the ones a layer lists for every radio; its own layer
+    # can leave one of the latter out (never one a channel of it transmits to)
+    tx_needed = {c.get("tx_contact") for c in dig if c.get("tx_contact")}
+    xc = set(tpl.get("exclude_contacts") or [])
+    contacts_needed = tx_needed | (set(tpl.get("contacts") or []) - xc)
     every = (caps or {}).get("contacts") == "all"          # a radio that shows every group's name (WaveX)
     contacts = [{k: v for k, v in c.items() if k != "file"} for c in store.contacts()
-                if c["name"] in contacts_needed or (every and c.get("call_type", "group") == "group")]
+                if c["name"] in contacts_needed or (every and c.get("call_type", "group") == "group"
+                                                    and c["name"] not in xc)]
 
     def members(spec) -> list[str]:
         if isinstance(spec, dict):
@@ -372,6 +399,13 @@ def build(store: ConfigStore, device: str, caps: dict | None = None) -> tuple[di
             "zones": zones, "scan_lists": scans, "roam_lists": roams, "settings": settings}
     if oth:
         plan["other_channels"] = [chan(c, keep_mode=True) for c in oth]
+    # what this radio's own layer leaves out: a driver that writes by name (Hytera) takes these off the radio
+    xz = set(tpl.get("exclude_zones") or [])
+    rm = {"zones": sorted(xz), "scan_lists": sorted(xz | set(tpl.get("exclude_scan_lists") or [])),
+          "contacts": sorted(xc - tx_needed)}
+    rm = {k: v for k, v in rm.items() if v}
+    if rm:
+        plan["remove"] = rm
     if (caps or {}).get("keep_order"):                 # a radio whose records follow the template order
         keep_names = {c["name"] for c in dig + ana + oth}
         plan["channel_order"] = [c["name"] for c in chans if c["name"] in keep_names]

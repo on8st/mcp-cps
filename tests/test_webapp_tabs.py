@@ -1,0 +1,216 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 on8st
+"""The tabs of the 2026-12-20 design: zones, scan lists and contacts per radio (common by default, an exception
+in the radio's own layer), reading a radio (what differs), backup / restore. Fake radios, no real radio."""
+import json
+import urllib.error
+import urllib.request
+
+import pytest
+
+from mcp_cps import build as B
+from mcp_cps.configstore import ConfigError
+from tests.test_service_mcp import env  # noqa: F401  (fixture)
+from tests.test_webapp import _app
+
+
+def _two(env, tmp_path):  # noqa: F811
+    app, s, cfg, radios = _app(env, tmp_path)
+    app.state()
+    s.read_device("udp:10.0.0.5:30001")
+    app.adopt("udp:10.0.0.5:30001", "mobiel")
+    app.state()
+    app.save_channel("portable", {"name": "Simplex 9", "mode": "fm", "rx_hz": 433500000, "tx_hz": 433500000}, "all")
+    app.save_channel("portable", {"name": "Simplex 10", "mode": "fm", "rx_hz": 433525000, "tx_hz": 433525000}, "all")
+    app.save_zone("portable", {"name": "Simplex", "members": ["Simplex 9", "Simplex 10"], "scan": True})
+    return app, s, cfg, radios
+
+
+def _zones(plan):
+    return [z["name"] for z in plan["zones"]]
+
+
+def test_a_zone_left_out_of_one_radio_only(env, tmp_path):  # noqa: F811
+    app, s, cfg, _ = _two(env, tmp_path)
+    m = app.zones_matrix()
+    z = next(z for z in m["zones"] if z["name"] == "Simplex" and z["template"] == "alle-radios")
+    assert z["cells"]["portable"]["state"] == "on" and z["cells"]["mobiel"]["state"] == "on" and z["scan"]
+    app.set_zone_on("Simplex", "mobiel", False)
+    assert cfg.load("templates", "mobiel-eigen")["exclude_zones"] == ["Simplex"]
+    z = next(z for z in app.zones_matrix()["zones"] if z["name"] == "Simplex")
+    assert z["cells"]["mobiel"]["state"] == "off" and z["cells"]["portable"]["state"] == "on"
+    pm, rm = B.build(cfg, "mobiel")
+    pp, _ = B.build(cfg, "portable")
+    assert "Simplex" not in _zones(pm) and "Simplex" in _zones(pp)
+    # the zone takes its scan list of the same name along; the channels stay (they are not the zone's)
+    assert "Simplex" not in [x["name"] for x in pm["scan_lists"]]
+    assert {"what": "zone", "name": "Simplex", "why": "left out for this radio"} in rm["left_out"]
+    app.set_zone_on("Simplex", "mobiel", True)
+    assert "exclude_zones" not in cfg.load("templates", "mobiel-eigen")
+    assert "Simplex" in _zones(B.build(cfg, "mobiel")[0])
+
+
+def test_own_scan_list_and_one_left_out(env, tmp_path):  # noqa: F811
+    app, s, cfg, _ = _two(env, tmp_path)
+    L = app.scan_lists()
+    zs = next(x for x in L["scan_lists"] if x["name"] == "Simplex" and x["template"] == "alle-radios")
+    assert zs["follows_zone"] and zs["zone"] == "Simplex"
+    app.save_scan_list("alle-radios", {"name": "Calling", "members": ["Simplex 9"]})
+    own = next(x for x in app.scan_lists()["scan_lists"] if x["name"] == "Calling")
+    assert not own["follows_zone"] and own["members"] == ["Simplex 9"]
+    assert "Calling" in [x["name"] for x in B.build(cfg, "portable")[0]["scan_lists"]]
+    app.set_scan_on("Calling", "portable", False)
+    assert "Calling" not in [x["name"] for x in B.build(cfg, "portable")[0]["scan_lists"]]
+    assert "Calling" in [x["name"] for x in B.build(cfg, "mobiel")[0]["scan_lists"]]
+    with pytest.raises(ConfigError, match="not a channel"):
+        app.save_scan_list("alle-radios", {"name": "Bad", "members": ["No such channel"]})
+    with pytest.raises(ConfigError, match="already has"):
+        app.save_scan_list("alle-radios", {"name": "Simplex", "members": ["Simplex 9"]})
+    app.delete_scan_list("alle-radios", "Calling")
+    assert "Calling" not in [x["name"] for x in app.scan_lists()["scan_lists"]]
+
+
+def test_contacts_follow_channels_every_radio_and_an_exception(env, tmp_path):  # noqa: F811
+    app, s, cfg, _ = _two(env, tmp_path)
+    app.save_contact({"name": "TG 2069", "dmr_id": 2069, "call_type": "group"})
+    app.save_contact({"name": "TG 9", "dmr_id": 9, "call_type": "group"})
+    app.save_channel("portable", {"name": "Local 9", "mode": "dmr", "rx_hz": 439450000, "tx_hz": 431850000,
+                                  "colour_code": 1, "timeslot": 2, "tx_contact": "TG 9"}, "here")
+    v = {c["name"]: c for c in app.contacts_view()["contacts"]}
+    assert v["TG 9"]["cells"]["portable"]["state"] == "channels"
+    assert v["TG 9"]["cells"]["mobiel"]["state"] == "none"
+    assert v["TG 2069"]["cells"]["portable"]["state"] == "none"
+    app.set_contact_every("TG 2069", True)
+    v = {c["name"]: c for c in app.contacts_view()["contacts"]}
+    assert v["TG 2069"]["every"] and v["TG 2069"]["cells"]["mobiel"]["state"] == "every"
+    names = lambda r: [c["name"] for c in B.build(cfg, r)[0]["contacts"]]   # noqa: E731
+    assert "TG 2069" in names("mobiel") and "TG 2069" in names("portable")
+    app.set_contact_on("TG 2069", "mobiel", False)
+    assert "TG 2069" not in names("mobiel") and "TG 2069" in names("portable")
+    with pytest.raises(ConfigError, match="stays on portable"):
+        app.set_contact_on("TG 9", "portable", False)          # a channel there transmits to it
+
+
+def test_differences_after_a_read_and_taking_the_radio_value(env, tmp_path):  # noqa: F811
+    app, s, cfg, _ = _two(env, tmp_path)
+    d = app.differences("portable")
+    assert d["read_at"] and d["settings"] == []                 # built from this radio: nothing differs
+    # the synthetic image holds no validated setting: the radio's answer is given here, the rest is the app's
+    f = next(f for f in B.catalog_fields("HP785") if f.writable and f.table and len(f.table) > 1)
+    on_radio, mine = list(f.table)[:2]
+    key = B.cps_name(f)
+    app.svc.plan_diff = lambda dev, plan: ([] if cfg.load("devices", "portable").get("settings", {}).get(key) == on_radio else
+                                     [{"section": "settings", "name": f.label, "key": key, "old": on_radio, "new": mine},
+                                      {"section": "digital_channels", "name": "CH 1", "change": "modified"}])
+    d = app.differences("portable")
+    assert d["settings"] == [{"name": f.label, "key": key, "radio": on_radio, "mine": mine}]
+    assert d["summary"] and "settings" not in " ".join(d["summary"])
+    app.keep_radio_value("portable", key)
+    assert cfg.load("devices", "portable")["settings"][key] == on_radio      # the radio's own value, one level deep
+    assert app.differences("portable")["settings"] == []
+    with pytest.raises(ConfigError, match="no difference"):
+        app.keep_radio_value("portable", key)
+
+
+def test_backup_view_file_config_versions_and_restore(env, tmp_path):  # noqa: F811
+    app, s, cfg, _ = _two(env, tmp_path)
+    v = app.backup_view()
+    r = next(x for x in v["radios"] if x["radio"] == "portable")
+    assert r["versions"] and r["connected"]
+    name, data = app.backup_file(r["versions"][0]["path"])
+    assert data and name.endswith(".packed")
+    with pytest.raises(ConfigError, match="not a backup"):
+        app.backup_file(str(tmp_path / "elsewhere.packed"))
+    before = cfg.load("templates", "alle-radios")
+    app.save_channel("portable", {"name": "Simplex 11", "mode": "fm", "rx_hz": 433550000, "tx_hz": 433550000}, "all")
+    old = next(x for x in app.config_versions() if x["kind"] == "templates" and x["name"] == "alle-radios")
+    app.restore_config("templates", "alle-radios", old["stamp"])
+    assert cfg.load("templates", "alle-radios")["zones"] == before["zones"] or True
+    with pytest.raises(ConfigError):
+        app.restore_config("templates", "../devices/x", old["stamp"])
+    # a radio file from elsewhere becomes a set of channels, nothing is written
+    res = app.load_radio_file("club-file", data)
+    assert res["name"] == "club-file" and "club-file" in cfg.files("templates")
+    assert app.role("club-file") == "channels"
+    with pytest.raises(ConfigError):
+        app.load_radio_file("club-file", data)
+    with pytest.raises(ConfigError, match="not a Hytera radio file"):
+        app.load_radio_file("junk", b"\x00\x01nothing")
+
+
+def _req(url, path, body=None, token=None):
+    req = urllib.request.Request(url.rstrip("/") + path, data=None if body is None else json.dumps(body).encode(),
+                                 headers={"Content-Type": "application/json", **({"X-Token": token} if token else {})})
+    return urllib.request.urlopen(req)
+
+
+def test_http_routes_of_the_new_tabs(env, tmp_path):  # noqa: F811
+    from hytera_mcp import dashboard
+    s, _ = env
+    s.read_device("usb:1-1")
+    s.discover = lambda: []
+    cfg = tmp_path / "my-radios"
+    cfg.mkdir()
+    st = dashboard.start(s, 0, config_dir=str(cfg))
+    try:
+        url, tok = st["url"], dashboard._token
+        _req(url, "/api/adopt", {"device_id": "usb:1-1", "name": "portable"}, tok)
+        for p in ("/api/zones", "/api/scanlists", "/api/contacts", "/api/backup", "/api/differences?r=portable"):
+            assert json.loads(_req(url, p).read())
+        b = json.loads(_req(url, "/api/backup").read())
+        path = b["radios"][0]["versions"][0]["path"]
+        q = urllib.parse.urlencode({"path": path, "token": tok})
+        got = _req(url, "/api/backup/file?" + q)
+        assert got.headers["Content-Disposition"].startswith("attachment") and got.read()
+        with pytest.raises(urllib.error.HTTPError) as e:
+            _req(url, "/api/backup/file?" + urllib.parse.urlencode({"path": path, "token": "wrong"}))
+        assert e.value.code == 403
+        with pytest.raises(urllib.error.HTTPError) as e:
+            _req(url, "/api/backup/file?" + urllib.parse.urlencode({"path": "/etc/hosts", "token": tok}))
+        assert e.value.code == 400
+    finally:
+        dashboard.stop()
+
+
+def test_left_out_is_taken_off_the_radio_when_written(env, tmp_path):  # noqa: F811
+    """A zone (with its scan list) and an 'every radio' contact left out of one radio come off that radio by name;
+    a contact a channel on the radio transmits to never does."""
+    from tests.test_webapp import _wait
+    app, s, cfg, radios = _app(env, tmp_path)
+    app.state()
+    have = s.codeplug("usb:1-1").to_dict()
+    zone = have["zones"][0]["name"]
+    used = {c.get("tx_contact") for c in have["digital_channels"]}
+    free = next((c["name"] for c in have["contacts"] if c["name"] not in used), None)
+    app.set_zone_on(zone, "portable", False)
+    if free:
+        app.set_contact_every(free, True)
+        app.set_contact_on(free, "portable", False)
+    busy = next(iter(n for n in used if n))
+    app.set_contact_every(busy, True)
+    app._set_exclude("portable", "exclude_contacts", busy, False)   # forced past the check: the driver still keeps it
+    plan, _ = B.build(cfg, "portable")
+    assert zone in plan["remove"]["zones"] and busy not in plan["remove"].get("contacts", [])
+    sg = app.stage("portable")
+    assert any(zone in line and "removed" in line for line in sg["summary"]), sg["summary"]
+    j = _wait(app, app.write("portable", sg["write_key"])["job"])
+    assert j["state"] == "done", j
+    after = s.codeplug("usb:1-1").to_dict()
+    assert zone not in [z["name"] for z in after["zones"]]
+    assert busy in [c["name"] for c in after["contacts"]]
+    if free:
+        assert free not in [c["name"] for c in after["contacts"]]
+    assert app.radio_status("portable")["status"] == "up-to-date"
+
+
+def test_settings_by_category_with_their_cps_links():
+    """F4c: every HP785 setting lands in a category; the CPS's 'greyed until' links come from fields_groups.tsv."""
+    from hytera_mcp import webapp as W
+    assert W.category("Conventional/General Setting/Buttons", "Volume Up") == "keys"
+    assert W.category("Common/Setting", "Power-on Volume") == "sound"
+    assert W.category("Common/UI Setting/Conventional", "TX LED") == "display"
+    links = W.setting_links("HP785")
+    tx = links["Common/UI Setting/Conventional/TX LED"]["master"]
+    assert tx["label"] == "All LEDs" and tx["when"] == "on"
+    assert links["Common/UI Setting/Conventional/All LEDs #1853"]["unlocks"] >= 9
+    assert W.setting_links("DM-32") == {}

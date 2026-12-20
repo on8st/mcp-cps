@@ -1,16 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The dashboard (decisions 0007, 0008). Four tabs:
-//   Radios      what is the radio's own: settings on three levels, all radios > model > this radio
-//   Repeaters   public repeater lists and your corrections over them
-//   Own channels  the channels, zones and talkgroups you make yourself
-//   Program     per radio: which lists and channel sets go in, the difference, hold to write, undo, versions
+// The dashboard (decisions 0007, 0008; layout of the design study 2026-12-20). Tabs, in working order:
+//   Channels    own channels | from repeaters (public repeater lists and your corrections over them)
+//   Zones       which zone goes to which radio (all radios by default, an exception per radio)
+//   Scan lists  one per zone, plus your own
+//   Contacts    talkgroups and private calls; a radio gets the ones its channels use, plus "every radio"
+//   Radios      settings on levels (all radios > family > model > this radio); read a radio; write to it
+//               (the write view, "program", opens from the radio page and from the strip; it is not a tab)
+//   Backup / restore  per radio its versions: save a copy, put one back
 // Everything that opens can be closed again: click it again, its ✕ / Close button, or Escape.
 "use strict";
 const TOKEN = document.querySelector("meta[name=token]").content;
 const NL = (navigator.language || "").toLowerCase().startsWith("nl");
 const T = {
   tab_radios: ["Radios", "Radio's"], tab_repeaters: ["Repeaters", "Repeaters"], tab_own: ["Own channels", "Eigen kanalen"],
-  tab_program: ["Program", "Programmeren"],
+  tab_program: ["Program", "Programmeren"], tab_channels: ["Channels", "Channels"], tab_zones: ["Zones", "Zones"],
+  tab_scan: ["Scan lists", "Scan lists"], tab_contacts: ["Contacts", "Contacts"], tab_backup: ["Backup / restore", "Backup / restore"],
   radios: ["Your radios", "Je radio's"], new_radio: ["New radio", "Nieuwe radio"],
   "up-to-date": ["Up to date", "Up-to-date"], changes: ["%n changes ready", "%n wijzigingen klaar"], change1: ["1 change ready", "1 wijziging klaar"],
   "changed-outside": ["Changed outside the dashboard", "Gewijzigd buiten het dashboard"],
@@ -174,9 +178,14 @@ async function refresh() {
     if (!rs.some(r => r.radio === S.radio)) S.radio = (rs.find(r => r.status !== "offline") || rs[0] || {}).radio || null;
     if (!S.level || !levelExists(S.level)) S.level = S.radio ? "radio:" + S.radio : "all";
     if (S.tab === "radios") S.L = await get("/api/level?l=" + encodeURIComponent(S.level));
+    if (S.tab === "radios" && S.level.startsWith("radio:")) S.diffs = await get("/api/differences?r=" + encodeURIComponent(S.level.slice(6)));
     if (S.tab === "program" && S.radio) S.prog = await get("/api/program?r=" + encodeURIComponent(S.radio));
-    if (S.tab === "own") S.own = await get("/api/own");
+    if (["own", "zones", "scan", "contacts"].includes(S.tab)) S.own = await get("/api/own");
     if (S.tab === "repeaters") S.lists = await get("/api/lists");
+    if (S.tab === "zones") S.zm = await get("/api/zones");
+    if (S.tab === "scan") S.scans = await get("/api/scanlists");
+    if (S.tab === "contacts") S.cons = await get("/api/contacts");
+    if (S.tab === "backup") S.backup = await get("/api/backup");
     const j = S.state.job;
     if (j && j.state === "running" && !(S.job && S.job.state === "running")) { S.job = j; poll(j.id).then(() => refresh()); }
   } catch (e) { fail(e); }
@@ -263,6 +272,13 @@ function renderSide() {
       try { const fp = await get("/api/fingerprint?id=" + encodeURIComponent(n.device_id)); await navigator.clipboard.writeText(JSON.stringify(fp, null, 1)); toast("✓"); } catch (err) { fail(err); }
     }));
   });
+}
+
+async function readRadio(r) {
+  S.reading = r.radio; render();
+  try { await post("/api/fix", {kind: "read", device_id: r.device_id}); toast(`${r.radio} read. A copy is kept under Backup / restore.`); }
+  catch (e) { fail(e); }
+  S.reading = null; refresh();
 }
 
 async function fix(kind, args) {
@@ -369,6 +385,9 @@ function renderRadios(main) {
   if (r) {
     $(".head", ban).append(radioMenu(r));
     const row = $(".row", ban);
+    // reading is always offered on a connected radio (nothing is written)
+    if (r.connected && r.device_id && !(r.fixes || []).some(f => f.kind === "read"))
+      row.append(btn("Read radio", () => readRadio(r), "read-radio"));
     for (const f of r.fixes || []) {
       if (f.kind === "read") row.append(btn(t(f.again ? "read_again" : "read"), () => fix("read", {device_id: f.device_id}), f.again ? "" : "primary"));
       if (f.kind === "accept-firmware") row.append(btn(t("accept_fw"), () => fix("accept-firmware", {radio: f.radio})));
@@ -377,13 +396,34 @@ function renderRadios(main) {
         row.append(det);
       }
     }
-    if (r.status === "changes") row.append(btn(t("to_program"), () => go("program", {radio: r.radio}), "primary"));
+    // writing is an action of the radio, not a tab
+    if (r.status === "changes") row.append(btn(`Write ${r.changes === 1 ? "1 change" : r.changes + " changes"} to ${r.radio}…`, () => go("program", {radio: r.radio}), "primary to-program"));
+    else row.append(btn(`What goes into ${r.radio}…`, () => go("program", {radio: r.radio}), "to-program"));
+  }
+  if (r && S.diffs && S.diffs.radio === r.radio) {
+    const D = S.diffs;
+    if (D.read_at) ban.append(el("p", "muted small read-at", `Last read: ${esc(D.read_at)} · <a href="#" class="to-backup">Backup / restore</a>`));
+    if (S.reading === r.radio) ban.append(el("p", "warn", "Reading… keep the radio on. Nothing is written."));
+    if (D.settings.length) {
+      const box = el("div", "staged diffs", `<p><b>The radio differs from your configuration in ${D.settings.length} setting${D.settings.length > 1 ? "s" : ""}.</b> Keep yours (it is written with the next write), or take the radio's value:</p>`);
+      for (const d of D.settings.slice(0, 12)) {
+        const line = el("div", "item static", `<span class="what">${esc(d.name)}</span><span class="meta">radio: <b>${esc(d.radio)}</b> · yours: ${esc(d.mine)}</span>`);
+        line.append(btn("Take the radio's value", async () => {
+          try { await post("/api/keep_radio", {radio: r.radio, key: d.key}); edited(); refresh(); } catch (e) { fail(e); }
+        }));
+        box.append(line);
+      }
+      if (D.settings.length > 12) box.append(el("p", "muted small", `and ${D.settings.length - 12} more: see What goes into ${esc(r.radio)}…`));
+      ban.append(box);
+    }
+    const tb = $(".to-backup", ban);
+    if (tb) tb.onclick = e => { e.preventDefault(); go("backup"); };
   }
   main.append(ban);
   const cards = el("div", "cards");
   if (isRadio && (L.identity?.has || ["radio_name"]).length) cards.append(identityCard(L));   // the Mini keeps neither
   cards.append(conceptCard(L, isRadio));
-  if (L.raw) for (const part of ["keys", "sound", "more"]) cards.append(settingCard(L, part, isRadio));
+  if (L.raw) for (const [part, title] of CATS) cards.append(settingCard(L, part, isRadio, title));
   else cards.append(el("div", "card", `<p class="muted">${t("raw_only_one")}</p>`));
   main.append(cards);
 }
@@ -428,10 +468,38 @@ function conceptCard(L, isRadio) {
   return c;
 }
 
-function settingCard(L, part, isRadio) {
+// the CPS settings of a model, by category (the server sorts each setting into one)
+const CATS = [["general", "General"], ["display", "Display and lights"], ["keys", "Keys"], ["sound", "Sound"],
+  ["menu", "Menu (what the radio's menu shows)"], ["gps", "GPS and accessories"], ["digital", "Digital"],
+  ["emergency", "Emergency"], ["other", "More settings"]];
+
+// Inside a CPS page: a master and the settings it unlocks form one group (master first, the others indented under
+// it, greyed while it is off); a master on another page is named on the setting.
+function orderLinked(rows) {
+  const byKey = Object.fromEntries(rows.map(s => [s.key, s]));
+  const kids = {};
+  for (const s of rows) if (s.master && byKey[s.master.key]) (kids[s.master.key] = kids[s.master.key] || []).push(s);
+  const out = [], done = new Set();
+  const put = (s, depth) => {
+    if (done.has(s.key)) return;
+    done.add(s.key); out.push([s, depth]);
+    for (const k of kids[s.key] || []) put(k, depth + 1);
+  };
+  for (const s of rows) if (!(s.master && byKey[s.master.key])) put(s, 0);
+  for (const s of rows) put(s, 0);                 // a loop of masters: still shown once
+  return out;
+}
+
+function masterOff(s, byKey) {
+  const m = s.master && byKey[s.master.key];
+  if (!m || m.value == null) return false;         // not known at this level: never greyed
+  return String(m.value).toLowerCase() !== String(s.master.when).toLowerCase();
+}
+
+function settingCard(L, part, isRadio, title) {
   const rows = L.settings.filter(s => s.part === part);
   if (!rows.length) return document.createDocumentFragment();
-  const c = card(t(part), rows.length);
+  const c = card(title || t(part), rows.length);
   c.dataset.part = part;
   const q = S.query.toLowerCase();
   if (rows.length > 8) {
@@ -452,20 +520,39 @@ function settingCard(L, part, isRadio) {
     box.open = q ? true : names.length === 1 || !!S.groups[key];
     box.ontoggle = () => { if (!q) S.groups[key] = box.open; };
     box.innerHTML = `<summary>${esc(g.split("/").slice(-2).join(" / ") || "—")} <span class="n">${groups[g].length}</span></summary>`;
-    for (const s of groups[g]) box.append(settingRow(s, isRadio));
+    const byKey = Object.fromEntries(L.settings.map(s => [s.key, s]));
+    let wrap = null;
+    for (const [s, depth] of orderLinked(groups[g])) {
+      const row = settingRow(s, isRadio, byKey);
+      if (depth === 0) {
+        wrap = null;
+        if (s.unlocks && groups[g].some(x => x.master && x.master.key === s.key)) {   // a master with its group
+          wrap = el("div", "linked");
+          box.append(wrap);
+        }
+      }
+      if (depth > 0) row.classList.add("dep");
+      (wrap || box).append(row);
+    }
     c.append(box);
   }
   if (!names.length) c.insertAdjacentHTML("beforeend", `<p class="muted">—</p>`);
   return c;
 }
 
-function settingRow(s, isRadio) {
+function settingRow(s, isRadio, byKey = {}) {
   const row = el("div", "set");
   const cur = s.value == null ? "" : String(s.value);
   const blank = isRadio ? (s.from === "radio" && s.value == null ? t("as_radio") : "—") : t("not_set");
   const opts = s.options.length ? s.options : (cur ? [cur] : []);
-  row.innerHTML = `<span class="what" title="${esc(s.label)}">${esc(s.name)} ${isRadio ? originTag(s.from) : ""}</span>
-    <select ${s.writable ? "" : "disabled"}>${isRadio && s.value != null ? "" : `<option value="">${esc(blank)}</option>`}${opts.map(o => `<option ${String(o).toLowerCase() === cur.toLowerCase() ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+  const off = masterOff(s, byKey);
+  const elsewhere = s.master && !byKey[s.master.key] || (s.master && byKey[s.master.key] && byKey[s.master.key].group !== s.group);
+  const tags = (s.unlocks ? ` <span class="scope master" title="In the CPS, ${s.unlocks} other setting(s) wait for this one">unlocks ${s.unlocks}</span>` : "") +
+    (s.master && elsewhere ? ` <span class="scope" title="${esc(s.master.page)}">needs ${esc(s.master.label)} = ${esc(s.master.when)} (${esc(s.master.page.split("/").slice(-1)[0])})</span>` : "") +
+    (s.also && s.also.length ? ` <span class="scope warn" title="In the CPS, changing this also changes: ${esc(s.also.join(", "))}">linked: ${s.also.length}</span>` : "");
+  if (off) row.classList.add("dis");
+  row.innerHTML = `<span class="what" title="${esc(s.label)}">${esc(s.name)} ${isRadio ? originTag(s.from) : ""}${tags}${off ? `<br><span class="muted small">turn on via “${esc(s.master.label)}” (${esc(s.master.when)})</span>` : ""}</span>
+    <select ${s.writable && !off ? "" : "disabled"}>${isRadio && s.value != null ? "" : `<option value="">${esc(blank)}</option>`}${opts.map(o => `<option ${String(o).toLowerCase() === cur.toLowerCase() ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
   $("select", row).onchange = e => chooseLevel(row, {key: s.key, concept: !!s.concept, conceptId: s.concept}, e.target.value || null, isRadio);
   if ((isRadio && s.from === "own") || (!isRadio && s.value != null)) row.append(btn(isRadio ? t("inherit") : "✕", () => saveAt(S.level, s.key, null), "link"));
   return row;
@@ -600,10 +687,12 @@ function setForm(x) {
 
 function writeBanner(r) {
   const ban = el("div", "banner");
-  ban.innerHTML = `<div class="head"><h1>${esc(t("what_in", r.radio))} <span class="muted sub">${esc(r.model || "")}</span></h1></div>
+  ban.innerHTML = `<button type="button" class="btn small link back">← ${esc(r.radio)}</button>
+    <div class="head"><h1>${esc(t("what_in", r.radio))} <span class="muted sub">${esc(r.model || "")}</span></h1></div>
     <span class="pill s-${r.status}">${esc(statusText(r))}</span> ${r.why && r.why.toLowerCase() !== statusText(r).toLowerCase() && r.status !== "offline" ? `<span class="muted">${esc(r.why)}</span>` : ""}
     ${r.summary && r.summary.length && !S.staged ? `<ul class="sum">${r.summary.slice(0, 8).map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}
     <div class="row"></div><div class="job"></div>`;
+  $(".back", ban).onclick = () => go("radios", {level: "radio:" + r.radio});
   const row = $(".row", ban);
   for (const f of r.fixes || []) {
     if (f.kind === "read") row.append(btn(t(f.again ? "read_again" : "read"), () => fix("read", {device_id: f.device_id}), f.again ? "" : "primary"));
@@ -732,7 +821,232 @@ function renderOwn(main) {
   const O = S.own;
   if (!O) return;
   const cards = el("div", "cards");
-  cards.append(channelCard(O), zoneCard(O), contactCard(O));
+  // a new talkgroup asked for from the channel form opens here, next to it
+  if (S.open && S.open.kind === "contact" && "back" in S.open) {
+    const c = card("New talkgroup", "");
+    c.append(contactForm({call_type: "group"}));
+    cards.append(c);
+  }
+  cards.append(channelCard(O));
+  const where = el("div", "card", `<h2>Where they go</h2><p class="muted">Put channels in folders on <a href="#" data-go="zones">Zones</a>; scan lists are on <a href="#" data-go="scan">Scan lists</a>; talkgroups on <a href="#" data-go="contacts">Contacts</a>.</p>`);
+  where.querySelectorAll("[data-go]").forEach(a => a.onclick = e => { e.preventDefault(); go(a.dataset.go); });
+  cards.append(where);
+  main.append(cards);
+}
+
+// ------------------------------------------------------------------ Zones: zones x radios (all by default, untick = an exception)
+function cellBox(cell, label, onChange) {
+  const td = el("td", "cell");
+  if (cell.state === "none") { td.innerHTML = `<span class="muted" title="${esc(cell.why || "")}">—</span>`; return td; }
+  const fixed = cell.state === "channels";
+  const lab = el("label", "cellbox" + (cell.state === "off" ? " out" : ""));
+  lab.innerHTML = `<input type="checkbox" ${cell.state === "off" ? "" : "checked"} ${fixed ? "disabled" : ""} aria-label="${esc(label)}">` +
+    (cell.state === "off" ? `<span class="scope warn">left out</span>` : "") +
+    (cell.state === "every" ? `<span class="scope">every radio</span>` : "") +
+    (fixed ? `<span class="scope">its channels</span>` : "") +
+    (cell.why && cell.state === "on" ? `<span class="scope warn" title="${esc(cell.why)}">skipped</span>` : "");
+  if (cell.why) lab.title = cell.why;
+  $("input", lab).onchange = e => onChange(e.target.checked);
+  td.append(lab);
+  return td;
+}
+
+function matrix(radios, rows, rowHead, onCell) {
+  const wrap = el("div", "scroll");
+  const tb = el("table", "matrix");
+  tb.innerHTML = `<thead><tr><th>${rowHead[0]}</th><th>${rowHead[1]}</th>${radios.map(r => `<th>${esc(r.radio)}<br><span class="muted small">${esc(r.model || "")}</span></th>`).join("")}</tr></thead>`;
+  const body = el("tbody");
+  for (const x of rows) {
+    const tr = el("tr");
+    tr.innerHTML = `<td><b>${esc(x.name)}</b></td><td class="muted small">${x.holds}</td>`;
+    for (const r of radios) tr.append(cellBox(x.cells[r.radio] || {state: "none"}, `${x.name} on ${r.radio}`, on => onCell(x, r.radio, on)));
+    body.append(tr);
+  }
+  tb.append(body);
+  wrap.append(tb);
+  return wrap;
+}
+
+function renderZones(main) {
+  const Z = S.zm, O = S.own;
+  if (!Z || !O) return;
+  main.append(el("div", "banner", `<div class="head"><h1>Zones <span class="muted sub">what goes to which radio</span></h1></div>
+    <p class="muted">A zone goes to every radio that has its layer. Untick a box only for the radio that must differ: that is an exception for that radio, the zone itself stays common.</p>`));
+  const c = card("Zones × radios", Z.zones.length, addButton("zone"));
+  if (isOpen("zone", null)) c.append(zoneForm(O, {members: [], scan: true, template: "alle-radios"}));
+  const rows = Z.zones.map(z => ({...z, holds: `${esc(layerName(z.template))} · ${z.rule ? "by rule" : z.members.length + " ch"}${z.scan ? " · scan" : ""}${z.roam ? " · roam" : ""}`}));
+  c.append(matrix(Z.radios, rows, ["Zone", "Layer · holds"], async (z, radio, on) => {
+    try { await post("/api/zone/on", {zone: z.name, radio, on}); edited(); refresh(); } catch (e) { fail(e); refresh(); }
+  }));
+  c.append(el("p", "muted small", "“skipped”: the radio cannot hold any of its channels (band, mode). “—”: the zone's layer is not on that radio (switch it on in What goes into…)."));
+  // editing a zone: click its name in the list below
+  const box = el("details", "group");
+  box.open = !!S.groups["zones|edit"] || (S.open && S.open.kind === "zone" && S.open.name !== null);
+  box.ontoggle = () => { S.groups["zones|edit"] = box.open; };
+  box.innerHTML = `<summary>Edit a zone <span class="n">${O.zones.length}</span></summary>`;
+  for (const z of O.zones) {
+    const id = z.template + "|" + z.name;
+    box.append(item(`<span class="what">${esc(z.name)}</span><span class="scope">${esc(layerName(z.template))}</span><span class="meta">${z.members.length}${z.scan ? " · scan" : ""}${z.roam ? " · roam" : ""}</span>`, "", "zone", id));
+    if (isOpen("zone", id)) box.append(zoneForm(O, z));
+  }
+  c.append(box);
+  main.append(c);
+}
+
+// ------------------------------------------------------------------ Scan lists: one per zone, and your own
+function renderScan(main) {
+  const L = S.scans, O = S.own;
+  if (!L || !O) return;
+  main.append(el("div", "banner", `<div class="head"><h1>Scan lists</h1></div>
+    <p class="muted">Every zone has a scan list with the same channels, made for you (tick “scan list = this zone” on the zone). Make your own only when a scan must differ from a zone.</p>`));
+  const c = card("Scan lists × radios", L.scan_lists.length, addButton("scan"));
+  if (isOpen("scan", null)) c.append(scanForm(O, L, {members: [], template: "alle-radios"}));
+  const rows = L.scan_lists.map(s => ({...s, holds: `${esc(layerName(s.template))} · ${s.follows_zone ? "= zone " + esc(s.zone) : s.rule ? "by rule" : s.members.length + " ch (own)"}`}));
+  c.append(matrix(L.radios, rows, ["Scan list", "Layer · holds"], async (s, radio, on) => {
+    try { await post("/api/scanlist/on", {name: s.name, radio, on}); edited(); refresh(); } catch (e) { fail(e); refresh(); }
+  }));
+  const own = L.scan_lists.filter(s => !s.follows_zone && !s.rule);
+  if (own.length) {
+    const box = el("details", "group");
+    box.open = !!S.groups["scan|edit"] || (S.open && S.open.kind === "scan" && S.open.name !== null);
+    box.ontoggle = () => { S.groups["scan|edit"] = box.open; };
+    box.innerHTML = `<summary>Edit your own scan lists <span class="n">${own.length}</span></summary>`;
+    for (const s of own) {
+      const id = s.template + "|" + s.name;
+      box.append(item(`<span class="what">${esc(s.name)}</span><span class="scope">${esc(layerName(s.template))}</span><span class="meta">${s.members.length} ch</span>`, "", "scan", id));
+      if (isOpen("scan", id)) box.append(scanForm(O, L, s));
+    }
+    c.append(box);
+  }
+  main.append(c);
+}
+
+function scanForm(O, L, s) {
+  const f = el("form", "edit");
+  const mem = new Set(s.members);
+  const names = [...new Set(O.channels.map(ch => ch.name))];
+  f.innerHTML = `<label class="wide">Name<input name="name" maxlength="16" required value="${esc(s.name || "")}"></label>
+    ${s.name ? "" : `<label class="wide">${t("layer")}<select name="tpl">${L.layers.map(l => `<option value="${esc(l)}" ${l === s.template ? "selected" : ""}>${esc(layerName(l))}</option>`).join("")}</select></label>`}
+    <div class="wide"><span class="lbl">Channels (at most 31)</span><div class="members">${names.map(n =>
+      `<label><input type="checkbox" value="${esc(n)}" ${mem.has(n) ? "checked" : ""}> ${esc(n)}</label>`).join("")}</div></div>
+    <div class="actions"></div>`;
+  formClose(f);
+  const acts = $(".actions", f);
+  acts.append(btn(t("save"), async () => {
+    if (!f.reportValidity()) return;
+    const members = [...f.querySelectorAll(".members input:checked")].map(i => i.value);
+    try {
+      await post("/api/scanlist", {template: s.name ? s.template : f.tpl.value, scan: {name: f.name.value.trim(), members}, old_name: s.name || null});
+      S.open = null; edited(); refresh();
+    } catch (e) { fail(e); }
+  }, "primary"));
+  acts.append(btn(t("cancel"), () => { S.open = null; render(); }));
+  if (s.name) acts.append(btn(t("del"), async () => {
+    try { await post("/api/scanlist/delete", {template: s.template, name: s.name}); S.open = null; edited(); refresh(); } catch (e) { fail(e); }
+  }, "quiet"));
+  return f;
+}
+
+// ------------------------------------------------------------------ Contacts: talkgroups and private calls
+function renderContacts(main) {
+  const K = S.cons, O = S.own;
+  if (!K || !O) return;
+  main.append(el("div", "banner", `<div class="head"><h1>Contacts</h1></div>
+    <p class="muted">A radio gets every contact its channels transmit to, plus the ones marked “every radio”. An “every radio” contact can be left out of one radio.</p>`));
+  const c = card("Contacts × radios", K.contacts.length, addButton("contact"));
+  if (isOpen("contact", null) && !("back" in S.open)) c.append(contactForm({call_type: "group"}));
+  const rows = K.contacts.map(k => ({...k, holds: `${esc(k.dmr_id)} · ${esc(t(k.call_type || "group"))} · ${k.used ? esc(t("used", k.used)) : "no channel"}`}));
+  const m = matrix(K.radios, rows, ["Contact", "Number · type · used by"], async (k, radio, on) => {
+    try { await post("/api/contact/on", {name: k.name, radio, on}); edited(); refresh(); } catch (e) { fail(e); refresh(); }
+  });
+  // one more column: every radio
+  m.querySelector("thead tr").insertAdjacentHTML("beforeend", "<th>Every radio</th>");
+  m.querySelectorAll("tbody tr").forEach((tr, i) => {
+    const k = K.contacts[i];
+    const td = el("td", "cell");
+    const lab = el("label", "cellbox", `<input type="checkbox" ${k.every ? "checked" : ""} aria-label="${esc(k.name)} on every radio">`);
+    $("input", lab).onchange = async e => { try { await post("/api/contact/every", {name: k.name, on: e.target.checked}); edited(); refresh(); } catch (err) { fail(err); refresh(); } };
+    td.append(lab);
+    tr.append(td);
+  });
+  c.append(m);
+  c.append(el("p", "muted small", "“its channels”: a channel on that radio transmits to it, so it stays. Radios without DMR get no contacts."));
+  const box = el("details", "group");
+  box.open = !!S.groups["contacts|edit"] || (S.open && S.open.kind === "contact" && S.open.name !== null);
+  box.ontoggle = () => { S.groups["contacts|edit"] = box.open; };
+  box.innerHTML = `<summary>Edit a contact <span class="n">${O.contacts.length}</span></summary>`;
+  for (const k of O.contacts) {
+    box.append(item(`<span class="what">${esc(k.name)}</span><span class="meta">${esc(k.dmr_id)} · ${k.used ? t("used", k.used) : t(k.call_type)}</span>`, "", "contact", k.name));
+    if (isOpen("contact", k.name)) box.append(contactForm(k));
+  }
+  c.append(box);
+  main.append(c);
+}
+
+// ------------------------------------------------------------------ Backup / restore
+function renderBackup(main) {
+  const B = S.backup;
+  if (!B) return;
+  main.append(el("div", "banner", `<div class="head"><h1>Backup / restore</h1></div>
+    <p class="muted">Every read and every write keeps a copy of the radio. Save one as a file, or put one back (you see what changes, then hold to write).</p>`));
+  const cards = el("div", "cards");
+  for (const r of B.radios) {
+    const c = card(r.radio, r.versions.length);
+    $("h2", c).insertAdjacentHTML("beforeend", ` <span class="muted small">${esc(r.model || "")}</span>`);
+    if (!r.versions.length) c.append(el("p", "muted", "No copies yet: read the radio first."));
+    for (const v of r.versions.slice(0, 8)) {
+      const open = S.restoreOpen && S.restoreOpen.path === v.path;
+      const it = el("div", "item static" + (open ? " open" : ""), `<span class="what">${esc(v.time)}</span><span class="meta">${esc(v.label || "")}</span>`);
+      const a = el("a", "btn small", "Save copy…");
+      a.href = `/api/backup/file?token=${encodeURIComponent(TOKEN)}&path=${encodeURIComponent(v.path)}`;
+      a.setAttribute("download", "");
+      it.append(a);
+      const put = btn(open ? t("close") : "Put back…", async () => {
+        if (open) { S.restoreOpen = null; render(); return; }
+        try { S.restoreOpen = {path: v.path, sg: await post("/api/restore", {radio: r.radio, path: v.path})}; render(); } catch (e) { fail(e); }
+      });
+      if (!r.connected) { put.disabled = true; put.title = "Connect the radio to put a copy back"; }
+      it.append(put);
+      c.append(it);
+      if (open) c.append(restoreBox(S.restoreOpen.sg));
+    }
+    cards.append(c);
+  }
+  // your configuration folder
+  const cc = card("Your configuration", B.config.length);
+  cc.append(el("p", "muted small", "Earlier versions of the files in your configuration folder. Putting one back keeps the current one as a version too."));
+  const box = el("details", "group");
+  box.open = !!S.groups["backup|config"];
+  box.ontoggle = () => { S.groups["backup|config"] = box.open; };
+  box.innerHTML = `<summary>Earlier versions <span class="n">${B.config.length}</span></summary>`;
+  for (const v of B.config) {
+    const it = el("div", "item static", `<span class="what">${esc(v.kind)}/${esc(v.name)}</span><span class="meta">${esc(v.stamp)}${v.exists ? "" : " · deleted"}</span>`);
+    it.append(btn("Put back", async () => {
+      try { await post("/api/config/restore", {kind: v.kind, name: v.name, stamp: v.stamp}); edited(); refresh(); } catch (e) { fail(e); }
+    }));
+    box.append(it);
+  }
+  cc.append(box);
+  // a radio file from elsewhere becomes a set of channels
+  const f = el("form", "edit");
+  f.innerHTML = `<label class="wide">Load a Hytera radio file (a copy from another computer)<input type="file" name="file" required></label>
+    <label class="wide">Name for its channels<input name="name" required pattern="[A-Za-z0-9][A-Za-z0-9_\\-]{0,63}" placeholder="club-file"></label><div class="actions"></div>`;
+  f.onsubmit = e => e.preventDefault();
+  $(".actions", f).append(btn("Load", async () => {
+    if (!f.reportValidity()) return;
+    const file = f.file.files[0];
+    const buf = new Uint8Array(await file.arrayBuffer());
+    let bin = "";
+    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+    try {
+      const r = await post("/api/radiofile", {name: f.name.value, data: btoa(bin)});
+      toast(`${r.name}: its channels are now a set. Switch it on per radio in What goes into…`);
+      refresh();
+    } catch (e) { fail(e); }
+  }, "primary"));
+  f.append(el("p", "muted small wide", "Nothing is written to a radio: the file's channels, zones, scan lists and contacts become a set you switch on per radio."));
+  cc.append(f);
+  cards.append(cc);
   main.append(cards);
 }
 
@@ -1095,15 +1409,42 @@ function render() {
   const y = window.scrollY;
   main.innerHTML = "";
   if (!S.state) return;
+  renderStrip();
+  if (S.tab === "own" || S.tab === "repeaters") main.append(channelSubtabs());
   if (S.tab === "radios") renderRadios(main);
   else if (S.tab === "repeaters") renderRepeaters(main);
   else if (S.tab === "own") renderOwn(main);
+  else if (S.tab === "zones") renderZones(main);
+  else if (S.tab === "scan") renderScan(main);
+  else if (S.tab === "contacts") renderContacts(main);
+  else if (S.tab === "backup") renderBackup(main);
   else renderProgram(main);
   window.scrollTo(0, y);
 }
 
+// Channels: one tab, two sources (own channels, repeater lists)
+function channelSubtabs() {
+  const bar = el("div", "subtabs");
+  const nOwn = S.own ? S.own.channels.filter(c => !c.role || c.role !== "repeaters").length : "";
+  bar.innerHTML = `<button type="button" data-sub="own" aria-pressed="${S.tab === "own"}">Own channels${nOwn !== "" ? ` <small>${nOwn}</small>` : ""}</button>
+    <button type="button" data-sub="repeaters" aria-pressed="${S.tab === "repeaters"}">From repeaters</button>
+    <span class="muted small">All channels, wherever they come from. Zones put them in folders; radios get them.</span>`;
+  bar.querySelectorAll("[data-sub]").forEach(b => b.onclick = () => go(b.dataset.sub));
+  return bar;
+}
+
+// One line that says what waits: radios with changes ready (not on the write view itself)
+function renderStrip() {
+  const box = $("#strip");
+  const ch = (S.state ? S.state.radios : []).filter(r => r.status === "changes");
+  if (!ch.length || S.tab === "program") { box.innerHTML = ""; return; }
+  box.innerHTML = `<div class="strip"><span><b>${ch.length} radio${ch.length > 1 ? "s" : ""}</b> ${ch.length > 1 ? "have" : "has"} changes ready: ${ch.map(r => esc(r.radio)).join(", ")}.</span></div>`;
+  $(".strip", box).append(btn("Review and write", () => go("program", {radio: ch[0].radio}), "primary"));
+}
+
 function syncTabs() {
-  document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-selected", x.dataset.tab === S.tab));
+  const on = S.tab === "program" ? "radios" : S.tab === "repeaters" ? "own" : S.tab;
+  document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-selected", x.dataset.tab === on));
 }
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => go(b.dataset.tab));
 document.addEventListener("keydown", e => {
