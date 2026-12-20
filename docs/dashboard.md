@@ -46,7 +46,8 @@ Digital, Emergency. Some settings belong together:
 - **linked: N**: the vendor's software changes N other settings along with this one; hover to see which.
 
 Where both settings are on the same page, the dependent one is indented under its master and greyed out while the
-master is off.
+master is off. A master that mcp-cps cannot read or write yet heads its group as *not mapped yet*: set it in
+the vendor software; the settings under it wait for it.
 
 ## Writing to a radio
 

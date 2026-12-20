@@ -188,3 +188,4 @@ p.small{font-size:.82rem;margin:0 0 6px}
 .set.dep{padding-left:16px}
 .set.dis .what{opacity:.55}
 .scope.master{color:var(--trace);border-color:var(--trace)}
+.set.head .what{font-weight:600}

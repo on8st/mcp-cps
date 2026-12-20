@@ -37,7 +37,7 @@
   "eval": "(() => { document.querySelectorAll('#main details.group').forEach(d => { if (d.querySelector('.linked')) d.open = true; }); return [...document.querySelectorAll('#main .scope.master')].some(x => x.textContent.startsWith('unlocks')); })()"
  },
  {
-  "eval": "[...document.querySelectorAll('#main .set .scope')].some(x => x.textContent.startsWith('needs All LEDs = on'))"
+  "eval": "(() => { const h = [...document.querySelectorAll('#main .linked .set.head')].find(x => x.textContent.startsWith('All LEDs')); if (!h) return false; h.closest('details').open = true; h.scrollIntoView(); return h.parentElement.querySelectorAll('.set.dep').length >= 5; })()"
  },
  {
   "shot": "__OUT__/45-model-grouped.png"

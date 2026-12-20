@@ -785,6 +785,28 @@ class App:
                 "part": category(page, label), "master": link.get("master"), "also": link.get("also") or [],
                 "unlocks": link.get("unlocks", 0)}
 
+    def _with_masters(self, rows: list[dict], model: str) -> list[dict]:
+        """Add, as a head row of its group, every master the shown settings wait for but that is not shown itself
+        (the catalogue knows it, its bytes are not decoded yet): the page can then show master and dependants as
+        one group. A head row is never writable and has no value."""
+        shown = {r["key"] for r in rows}
+        want = {}
+        for r in rows:
+            m = r.get("master")
+            if m and m["key"] not in shown and m["key"] not in want:
+                want[m["key"]] = m
+        if not want:
+            return rows
+        links = setting_links(model)
+        heads = []
+        for key, m in want.items():
+            page, _, label = key.rpartition("/")
+            heads.append({"key": key, "label": key, "group": page, "name": label.split(" #")[0], "options": [],
+                          "value": None, "level": 1, "writable": False, "concept": None, "head": True,
+                          "part": category(page, key), "master": None, "also": [],
+                          "unlocks": (links.get(key) or {}).get("unlocks", 0), "from": "n/a"})
+        return rows + heads
+
     def _fields(self, model: str):
         return [f for f in B.catalog_fields(model) if f.model == model and f.decoded and f.writable]
 
@@ -808,7 +830,7 @@ class App:
         if raw and models:
             m = models[0]
             own = {B.canonical(k, m): v for k, v in (data.get("settings") or {}).items()}
-            rows = [self._row(f, own.get(B.cps_name(f)), m) for f in self._shared(models)]
+            rows = self._with_masters([self._row(f, own.get(B.cps_name(f)), m) for f in self._shared(models)], m)
         return {"level": level, "file": file, "models": models, "radios": radios, "concepts": concepts,
                 "settings": rows, "raw": raw}
 
@@ -850,6 +872,7 @@ class App:
                     except Exception:
                         v = None
             rows.append({**self._row(f, v, m), "from": origin})
+        rows = self._with_masters(rows, m)
         by_concept = {r["concept"]: r for r in rows if r["concept"]}
         concepts = []
         for c in C.describe([m]):

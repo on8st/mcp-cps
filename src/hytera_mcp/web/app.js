@@ -550,6 +550,11 @@ function settingRow(s, isRadio, byKey = {}) {
   const tags = (s.unlocks ? ` <span class="scope master" title="In the CPS, ${s.unlocks} other setting(s) wait for this one">unlocks ${s.unlocks}</span>` : "") +
     (s.master && elsewhere ? ` <span class="scope" title="${esc(s.master.page)}">needs ${esc(s.master.label)} = ${esc(s.master.when)} (${esc(s.master.page.split("/").slice(-1)[0])})</span>` : "") +
     (s.also && s.also.length ? ` <span class="scope warn" title="In the CPS, changing this also changes: ${esc(s.also.join(", "))}">linked: ${s.also.length}</span>` : "");
+  if (s.head) {                                    // a master the catalogue knows but cannot read or write yet
+    row.classList.add("head");
+    row.innerHTML = `<span class="what" title="${esc(s.label)}">${esc(s.name)}${tags}<br><span class="muted small">not mapped yet: set it in the vendor software; the settings below wait for it</span></span>`;
+    return row;
+  }
   if (off) row.classList.add("dis");
   row.innerHTML = `<span class="what" title="${esc(s.label)}">${esc(s.name)} ${isRadio ? originTag(s.from) : ""}${tags}${off ? `<br><span class="muted small">turn on via “${esc(s.master.label)}” (${esc(s.master.when)})</span>` : ""}</span>
     <select ${s.writable && !off ? "" : "disabled"}>${isRadio && s.value != null ? "" : `<option value="">${esc(blank)}</option>`}${opts.map(o => `<option ${String(o).toLowerCase() === cur.toLowerCase() ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;

@@ -214,3 +214,16 @@ def test_settings_by_category_with_their_cps_links():
     assert tx["label"] == "All LEDs" and tx["when"] == "on"
     assert links["Common/UI Setting/Conventional/All LEDs #1853"]["unlocks"] >= 9
     assert W.setting_links("DM-32") == {}
+
+
+def test_a_master_not_mapped_yet_heads_its_group(env, tmp_path):  # noqa: F811
+    """F4c: a master the settings wait for, but that is not decoded, is a head row (never writable, no value)
+    in the same CPS page as its dependants, on the model level and on the radio."""
+    app, s, cfg, radios = _app(env, tmp_path)
+    app.state()
+    for level in ("model:HP785", "radio:portable"):
+        rows = app.level(level)["settings"]
+        head = next(r for r in rows if r.get("head") and r["name"] == "All LEDs")
+        assert not head["writable"] and head["value"] is None and head["unlocks"] >= 9
+        deps = [r for r in rows if (r.get("master") or {}).get("key") == head["key"]]
+        assert len(deps) >= 5 and all(r["group"] == head["group"] for r in deps)
