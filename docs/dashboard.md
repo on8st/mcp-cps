@@ -82,8 +82,8 @@ loses that item.
 - **Zones**: leaving a zone out also leaves out its scan list and roam list of the same name.
 - **Scan lists**: every zone can have a scan list with the same channels (*scan list = this zone*). Make your own
   list only when a scan must differ from a zone (at most 31 channels). A list can name priority channel 1 and 2 (the selected channel or one of
-  its channels). They are kept in your configuration; no driver writes them to a radio yet, and the write view
-  lists them under *Not written to this radio*.
+  its channels). Hytera radios get them on the next write; other models keep them in your
+  configuration only.
 
 ![Scan lists](img/dashboard/scan-lists.png)
 

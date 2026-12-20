@@ -935,7 +935,7 @@ function scanForm(O, L, s) {
     <div class="wide"><span class="lbl">Channels (at most 31)</span><div class="members">${names.map(n =>
       `<label><input type="checkbox" value="${esc(n)}" ${mem.has(n) ? "checked" : ""}> ${esc(n)}</label>`).join("")}</div></div>
     <label>Priority channel 1<select name="p1"></select></label><label>Priority channel 2<select name="p2"></select></label>
-    <p class="muted small wide">The radio checks a priority channel more often while it scans. Kept in your configuration; the drivers do not write it to a radio yet.</p>
+    <p class="muted small wide">The radio checks a priority channel more often while it scans. Written to Hytera radios; other models keep it in your configuration only.</p>
     <div class="actions"></div>`;
   const pr = s.priority || [];
   const fillPrio = () => {

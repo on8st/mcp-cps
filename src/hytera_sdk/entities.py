@@ -553,6 +553,39 @@ class Zone:
 
 ScanList = Zone  # name at +0; other fields unverified
 
+# Priority channels 1 and 2 of a scan list (record 0x06D, 4 bytes each at +37 and +41). V: CPS-PC CPS sweep
+# 2026-12-20 (prio-hm785.tsv, 36 steps on HM785; HP785 None/Selected/D0 give the same bytes):
+#   [type: 0 none, 1 selected, 2 a channel][u16 LE: channel index + 1, 0 otherwise][kind: 0 digital, 1 analog, 5 none]
+# No other byte moves. Priority 2 may be set with priority 1 None; the CPS never offers priority 1's channel for 2.
+SCAN_PRIORITY_AT = (37, 41)
+
+
+def scan_priority_decode(b: bytes) -> list:
+    out = []
+    for at in SCAN_PRIORITY_AT:
+        typ, idx, kind = b[at], struct.unpack_from("<H", b, at + 1)[0], b[at + 3]
+        if typ == 1:
+            out.append(ChannelRef("selected", None))
+        elif typ == 2 and idx and kind in (0, 1):
+            out.append(ChannelRef("digital" if kind == 0 else "analog", idx - 1))
+        else:
+            out.append(None)
+    return out
+
+
+def scan_priority_encode(b: bytes, prio: list) -> bytes:
+    b = bytearray(b)
+    for at, p in zip(SCAN_PRIORITY_AT, list(prio) + [None, None]):
+        if p is None:
+            b[at:at + 4] = bytes([0, 0, 0, 5])
+        elif p.kind == "selected":
+            b[at:at + 4] = bytes([1, 0, 0, 5])
+        else:
+            b[at] = 2
+            struct.pack_into("<H", b, at + 1, p.index + 1)
+            b[at + 3] = 0 if p.kind == "digital" else 1
+    return bytes(b)
+
 # Roaming (decoded, status 2: read only). Layout as in HYRPS codeplug/roam (mod.rs, list.rs) and seen in an HP785
 # image made by the CPS: record 0x07A holds the lists (40 B), record 0x079 their channels.
 ROAM_LISTS = 0x07A

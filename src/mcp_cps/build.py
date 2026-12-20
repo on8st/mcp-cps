@@ -341,7 +341,7 @@ def build(store: ConfigStore, device: str, caps: dict | None = None) -> tuple[di
                     prio.append(None)
                     report["left_out"].append({"what": "priority channel", "name": f"{s['name']}: {p}",
                                                "why": "not a channel of this scan list on this radio"})
-            if any(prio):
+            if "priority" in s:                        # named (also cleared) in the layer: the radio follows it
                 sl["priority"] = prio
             scans.append(sl)
     scap = ((caps or {}).get("scan_lists") or {}).get("capacity")

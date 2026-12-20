@@ -327,10 +327,7 @@ class App:
         else:
             out.update(status="up-to-date" if n == 0 else "changes", why="")
         out.update(changes=n, left_out=rep["left_out"], undo=bool(lw and lw.get("before")),
-                   summary=summarize(changes),
-                   not_applied=[{"what": "priority channel", "name": s["name"],
-                                 "why": "kept in your configuration; this radio's driver does not write it yet"}
-                                for s in plan.get("scan_lists") or [] if any(s.get("priority") or [])])
+                   summary=summarize(changes))
         return out
 
     def new_radios(self) -> list[dict]:
@@ -1050,9 +1047,6 @@ class App:
         dev, cp = self._bound(radio)
         try:
             _plan, rep = self._build(radio, cp)
-            rep = {**rep, "left_out": list(rep.get("left_out") or []) + [
-                {"what": "priority channel", "name": s["name"], "why": "kept in your configuration; not written yet"}
-                for s in _plan.get("scan_lists") or [] if any(s.get("priority") or [])]}
         except ConfigError as e:
             rep = {"counts": {}, "left_out": [{"what": "build", "name": radio, "why": str(e)}], "not_applicable": []}
         fixed = [{"template": n, "role": self.role(n)} for n in names if self.role(n) in ("all", "group", "model", "own")]
@@ -1238,8 +1232,6 @@ class App:
         bad = [p for p in prio if p and p != "<selected>" and p not in members]
         if bad:
             raise ConfigError(f"a priority channel is the selected channel or one of the list: {bad[0]!r} is neither")
-        if len(prio) == 2 and prio[1] and not prio[0]:
-            prio = [prio[1], None]                   # priority 2 only counts after priority 1
         t = self.cfg.load("templates", template)
         rows = list(t.get("scan_lists") or [])
         if any(s["name"] == name for s in rows) and name != old_name:
@@ -1247,8 +1239,11 @@ class App:
         at = next((i for i, s in enumerate(rows) if s["name"] == (old_name or name)), len(rows))
         rows = [s for s in rows if s["name"] not in (name, old_name)]
         row = {"name": name, "members": members}
-        if any(prio):
-            row["priority"] = prio
+        if len(prio) == 2 and prio[0] and prio[0] == prio[1] and prio[0] != "<selected>":
+            raise ConfigError("priority channel 2 cannot be the same channel as 1")
+        old = next((s for s in t.get("scan_lists") or [] if s["name"] == (old_name or name)), {})
+        if any(prio) or "priority" in old:            # once named, a cleared priority is kept so the radio clears it
+            row["priority"] = (prio + [None, None])[:2]
         rows.insert(at, row)
         t["scan_lists"] = rows
         self.cfg.save("templates", template, t)

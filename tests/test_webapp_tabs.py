@@ -229,28 +229,71 @@ def test_a_master_not_mapped_yet_heads_its_group(env, tmp_path):  # noqa: F811
         assert len(deps) >= 5 and all(r["group"] == head["group"] for r in deps)
 
 
-def test_scan_list_priority_channels_kept_not_written(env, tmp_path):  # noqa: F811
-    """F2: a scan list can name priority channels 1 and 2 (the selected channel or one of its members). The plan
-    carries them; the Hytera driver leaves the radio as it is until their bytes are verified, so the radio stays
-    up to date and the write view says what is not written."""
+def test_scan_list_priority_channels_written_to_the_radio(env, tmp_path):  # noqa: F811
+    """F2: priority channels 1 and 2 (the selected channel or a member) go from the dashboard to the radio, in the
+    bytes the CPS-PC measured in the CPS (0x06D +37/+41: type, u16 index + 1, kind), and clear again."""
+    from hytera_sdk import entities as E
+    from tests.test_webapp import _wait
     app, s, cfg, radios = _app(env, tmp_path)
     app.state()
-    ch = [c["name"] for c in cfg.channels()][:3]
-    tpl = next(t for t in cfg.files("templates") if app.role(t) in ("own", "channels"))
+    cp = s.codeplug("usb:1-1")
+    sl = cp.to_dict()["scan_lists"][0]
+    chans = [m for m in sl["members"] if m != "<selected>"]
+    names = [m.split(":", 1)[1] for m in chans]
+    tpl = next(t for t in cfg.files("templates") if any(x["name"] == sl["name"] for x in cfg.load("templates", t).get("scan_lists") or []))
     with pytest.raises(ConfigError, match="priority"):
-        app.save_scan_list(tpl, {"name": "Prio", "members": ch[:2], "priority": [ch[2], None]})
-    r = app.save_scan_list(tpl, {"name": "Prio", "members": ch, "priority": [None, ch[1]]})
-    assert r["priority"] == [ch[1], None]                      # priority 2 alone moves up to priority 1
-    app.save_scan_list(tpl, {"name": "Prio", "members": ch, "priority": [ch[1], "<selected>"]}, old_name="Prio")
-    row = next(x for x in app.scan_lists()["scan_lists"] if x["name"] == "Prio")
-    assert row["priority"] == [ch[1], "<selected>"]
-    plan, _ = B.build(cfg, "portable")
-    sl = next(x for x in plan["scan_lists"] if x["name"] == "Prio")
-    assert sl["priority"][1] == "<selected>" and sl["priority"][0].endswith(":" + ch[1])
-    changes = s.build_changes("usb:1-1", plan)
-    assert any(c["op"] == "unsupported" and c["name"] == "Prio" and "priority" in c["note"] for c in changes)
-    st = app.radio_status("portable")
-    assert st["not_applied"] and st["not_applied"][0]["name"] == "Prio"
-    assert any(x["what"] == "priority channel" for x in app.program("portable")["left_out"])
+        app.save_scan_list(tpl, {"name": sl["name"], "members": names, "priority": ["not a member", None]})
+    with pytest.raises(ConfigError, match="same channel"):
+        app.save_scan_list(tpl, {"name": sl["name"], "members": names, "priority": [names[0], names[0]]}, old_name=sl["name"])
+    app.save_scan_list(tpl, {"name": sl["name"], "members": names, "priority": [None, names[-1]]}, old_name=sl["name"])
+    row = next(x for x in app.scan_lists()["scan_lists"] if x["name"] == sl["name"])
+    assert row["priority"] == [None, names[-1]]                 # priority 2 alone is allowed (the CPS allows it)
+    app.save_scan_list(tpl, {"name": sl["name"], "members": names, "priority": [names[-1], "<selected>"]}, old_name=sl["name"])
     sg = app.stage("portable")
-    assert any(c["name"] == "Prio" for c in sg["not_applied"])
+    assert any(sl["name"] in line for line in sg["summary"]), sg["summary"]
+    assert any(d.get("field") == "priority" for d in sg["diff"]), sg["diff"]
+    j = _wait(app, app.write("portable", sg["write_key"])["job"])
+    assert j["state"] == "done", j
+    after = s.codeplug("usb:1-1")
+    i = [x["name"] for x in after.to_dict()["scan_lists"]].index(sl["name"])
+    assert after.to_dict()["scan_lists"][i]["priority"] == [chans[-1], "<selected>"]
+    raw = after._rec(E.SCAN_LISTS).entry(i)
+    kind, idx = chans[-1].split(":", 1)
+    n = [c.name for c in (after.digital_channels() if kind == "digital" else after.analog_channels())].index(idx) + 1
+    assert raw[37:41] == bytes([2, n & 0xFF, n >> 8, 0 if kind == "digital" else 1]) and raw[41:45] == bytes([1, 0, 0, 5])
+    assert app.radio_status("portable")["status"] == "up-to-date"
+    app.save_scan_list(tpl, {"name": sl["name"], "members": names, "priority": [None, None]}, old_name=sl["name"])
+    j = _wait(app, app.write("portable", app.stage("portable")["write_key"])["job"])
+    assert j["state"] == "done", j
+    raw = s.codeplug("usb:1-1")._rec(E.SCAN_LISTS).entry(i)
+    assert raw[37:45] == bytes([0, 0, 0, 5, 0, 0, 0, 5])
+
+
+def test_scan_priority_codec_matches_the_cps_sweep():
+    """The CPS-PC's CPS bytes (prio-hm785.tsv) decode and encode both ways."""
+    from hytera_sdk import entities as E
+    base = bytes(36) + bytes([0, 0, 0, 0, 5, 0, 0, 0, 5, 8, 6]) + bytes(20)
+    cases = [([None, None], "00 00 00 05 00 00 00 05"),
+             ([E.ChannelRef("selected", None), None], "01 00 00 05 00 00 00 05"),
+             ([E.ChannelRef("analog", 1), None], "02 02 00 01 00 00 00 05"),
+             ([E.ChannelRef("digital", 3), None], "02 04 00 00 00 00 00 05"),
+             ([None, E.ChannelRef("analog", 0)], "00 00 00 05 02 01 00 01"),
+             ([E.ChannelRef("analog", 1), E.ChannelRef("digital", 6)], "02 02 00 01 02 07 00 00")]
+    for prio, hx in cases:
+        b = E.scan_priority_encode(base, prio)
+        assert b[37:45] == bytes.fromhex(hx) and b[:37] == base[:37] and b[45:] == base[45:]
+        assert E.scan_priority_decode(b) == prio
+
+
+def test_a_radio_file_keeps_its_scan_priority(env, tmp_path):  # noqa: F811
+    """Importing a radio (adopt, or a loaded Hytera file) keeps each scan list's priority channels, by name."""
+    from mcp_cps.configstore import ConfigStore
+    _app(env, tmp_path)
+    prof = {"digital_channels": [{"name": "D1", "rx_hz": 438000000, "tx_hz": 430400000, "mode": "dmr"}],
+            "scan_lists": [{"name": "S", "members": ["<selected>", "digital:D1"], "priority": ["digital:D1", "<selected>"]},
+                           {"name": "T", "members": ["digital:D1"], "priority": [None, None]}]}
+    (tmp_path / "cfg2").mkdir()
+    store = ConfigStore(tmp_path / "cfg2")
+    store.import_profile(prof, "file-x")
+    rows = {s["name"]: s for s in store.load("templates", "file-x")["scan_lists"]}
+    assert rows["S"]["priority"] == ["D1", "<selected>"] and "priority" not in rows["T"]

@@ -481,13 +481,6 @@ class Service:
         names = {x["name"] for x in have.get("contacts") or []}
         changes += [{"op": "remove", "section": "contacts", "name": n} for n in rm.get("contacts") or []
                     if n in names and n not in tx]
-        # scan list priority channels (0x06D +37/+41): only None 0000 and Selected 0100 are sampled, which bytes name a
-        # member is not verified yet, so the plan keeps them and the radio is left as it is
-        for s in plan.get("scan_lists") or []:
-            if any(s.get("priority") or []):
-                changes.append({"op": "unsupported", "section": "scan_lists", "name": s["name"],
-                                "note": "priority channel: kept in your configuration; not written until its place in "
-                                        "the codeplug is verified"})
         cur = cp.to_dict().get("general", {})
         gen = {k: v for k, v in (plan.get("general") or {}).items() if str(cur.get(k)) != str(v)}
         if gen:
@@ -646,13 +639,21 @@ def apply_change(cp: Codeplug, ch: dict) -> None:
         else:
             raise ValueError(f"unknown op {op}")
     elif sec == "scan_lists" and op == "add":
-        cp.add_scan_list(fields["name"], [_resolve_member(cp, m) for m in fields.get("members", [])], ch.get("template_index", 0))
+        n = cp.add_scan_list(fields["name"], [_resolve_member(cp, m) for m in fields.get("members", [])], ch.get("template_index", 0))
+        if fields.get("priority"):
+            cp.set_scan_priority(n, [None if p is None else _resolve_member(cp, p) for p in fields["priority"]])
     elif sec == "scan_lists" and op == "remove":
         cp.remove_scan_list(_find(cp, "scan_lists", ch.get("name"), ch.get("index")))
     elif sec == "scan_lists" and op == "set":
         i = _find(cp, "scan_lists", ch.get("name"), ch.get("index"))
         members = [_resolve_member(cp, m) for m in fields["members"]] if "members" in fields else None
+        if members is not None:                      # a priority channel leaving the list is cleared first
+            keep = [p if p is None or p.kind == "selected" or p in members else None for p in cp.scan_priority(i)]
+            if keep != cp.scan_priority(i):
+                cp.set_scan_priority(i, keep)
         cp.set_scan_list(i, fields.get("name"), members)
+        if "priority" in fields:
+            cp.set_scan_priority(i, [None if p is None else _resolve_member(cp, p) for p in fields["priority"]])
     elif sec == "roam_lists" and op in ("add", "set"):
         names = [c.name for c in cp.digital_channels()]
         members = None
@@ -744,10 +745,21 @@ def profile_to_changes(profile: dict, cp: Codeplug) -> list[dict]:
             out.append({"op": "set", "section": "zones", "name": z["name"], "fields": {"members": z["members"]}})
     slists = {s["name"]: s for s in cur.get("scan_lists", [])}
     for s in profile.get("scan_lists", []):
+        # priority channels 1 and 2 ("<selected>" or "digital:NAME"/"analog:NAME"): set only when the profile names them
+        prio = [p or None for p in (list(s["priority"]) + [None, None])[:2]] if "priority" in s else None
         if s["name"] not in slists:
-            out.append({"op": "add", "section": "scan_lists", "fields": {"name": s["name"], "members": s["members"]}})
-        elif slists[s["name"]]["members"] != s["members"]:
-            out.append({"op": "set", "section": "scan_lists", "name": s["name"], "fields": {"members": s["members"]}})
+            f = {"name": s["name"], "members": s["members"]}
+            if prio and any(prio):
+                f["priority"] = prio
+            out.append({"op": "add", "section": "scan_lists", "fields": f})
+        else:
+            f = {}
+            if slists[s["name"]]["members"] != s["members"]:
+                f["members"] = s["members"]
+            if prio is not None and (slists[s["name"]].get("priority") or [None, None]) != prio:
+                f["priority"] = prio
+            if f:
+                out.append({"op": "set", "section": "scan_lists", "name": s["name"], "fields": f})
     # roam lists (members '<selected>' + 'digital:NAME'), by name; a member channel then points at its list
     rlists = {r["name"]: r for r in cur.get("roam_lists", [])}
     # a radio list the profile does not name, and no channel uses, is reused (renamed) before a list is added:

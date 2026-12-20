@@ -309,7 +309,9 @@ class ConfigStore:
                "channels": {"include": [{"file": name}]},
                "zones": [{"name": z["name"], "members": [m.split(":", 1)[-1] for m in z.get("members") or []]}
                          for z in zones],
-               "scan_lists": [{"name": s["name"], "members": [m.split(":", 1)[-1] for m in s.get("members") or []]}
+               "scan_lists": [{"name": s["name"], "members": [m.split(":", 1)[-1] for m in s.get("members") or []],
+                               **({"priority": [p and p.split(":", 1)[-1] for p in s["priority"]]}
+                                  if any(s.get("priority") or []) else {})}
                               for s in profile.get("scan_lists") or []],
                "own_scan_list": own_scan,
                "contacts": [c["name"] for c in profile.get("contacts") or [] if c.get("name")]}

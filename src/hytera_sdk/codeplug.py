@@ -285,6 +285,23 @@ class Codeplug:
         rest = [m for m in members if m.kind != "selected"]
         return [E.ChannelRef("selected", None)] + rest
 
+    def scan_priority(self, i: int) -> list:
+        """Priority channels 1 and 2 of scan list i: None, ChannelRef('selected') or a channel (entities)."""
+        return E.scan_priority_decode(self._rec(E.SCAN_LISTS).entry(i))
+
+    def set_scan_priority(self, i: int, prio: list) -> None:
+        """Set priority channels 1 and 2 of scan list i. A channel must be a member of the list, and 2 not the
+        same channel as 1 (the CPS offers neither)."""
+        members = self.scan_lists()[i][1].members
+        chans = [p for p in prio if p is not None and p.kind != "selected"]
+        for p in chans:
+            if p not in members:
+                raise ValueError(f"priority channel {p.kind} {p.index} is not a member of the scan list")
+        if len(chans) == 2 and chans[0] == chans[1]:
+            raise ValueError("priority channel 2 cannot be the same channel as 1")
+        r = self._rec(E.SCAN_LISTS)
+        r.write_entry(i, E.scan_priority_encode(r.entry(i), prio))
+
     def set_scan_list(self, i: int, name: str | None = None, members: list[E.ChannelRef] | None = None) -> None:
         """Set an EXISTING scan list's name (0x06D) and/or members (0x04D). No count change,
         so no companion record is affected (same codec as zones; member list cap 32)."""
@@ -418,6 +435,13 @@ class Codeplug:
                 out.append(m)
             return out
         self._rewrite_lists(fix)
+        for j in range(self._rec(E.SCAN_LISTS).in_use):     # priority channels point at channels by index too
+            old = self.scan_priority(j)
+            new = [p if p is None or p.kind != kind or p.index < i else (None if p.index == i else E.ChannelRef(kind, p.index - 1))
+                   for p in old]
+            if new != old:
+                r = self._rec(E.SCAN_LISTS)
+                r.write_entry(j, E.scan_priority_encode(r.entry(j), new))
         self._rec(rtype).remove_entry(i)
         self._companion_remove_channel()
 
@@ -461,7 +485,7 @@ class Codeplug:
         sl = E.with_changes(E.ScanList.decode(s.entry(template_index)), name=name)
         cl = E.ChannelList.decode(sm.entry(template_index))
         cl.members = self._scan_members(members)
-        n = s.append_entry(sl.encode())
+        n = s.append_entry(E.scan_priority_encode(sl.encode(), [None, None]))   # never the copied list's priorities
         m = sm.append_entry(cl.encode())
         if n != m:
             raise RuntimeError("scan list and member-list entries out of step")
@@ -757,7 +781,9 @@ class Codeplug:
             "analog_channels": [ch(c) for c in ach],
             "contacts": [ch(c) for c in self.contacts()],
             "zones": [{"name": z.name, "members": [ref(m) for m in cl.members]} for z, cl in self.zones()],
-            "scan_lists": [{"name": s.name, "members": [ref(m) for m in cl.members]} for s, cl in self.scan_lists()],
+            "scan_lists": [{"name": s.name, "members": [ref(m) for m in cl.members],
+                            "priority": [None if p is None else ref(p) for p in self.scan_priority(i)]}
+                           for i, (s, cl) in enumerate(self.scan_lists())],
             "roam_lists": self._roam_dict(),
             "rx_groups": [{"name": g["name"], "members": [con[m].name if 0 <= m < len(con) else f"#slot{-1 - m}?" for m in g["members"]]}
                           for g in self.rx_groups()],
