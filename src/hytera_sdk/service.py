@@ -334,7 +334,7 @@ class Service:
         target = Codeplug(fresh.to_plain())
         for ch in st.changes:
             apply_change(target, ch)
-        if diff(fresh, target) != st.approved_diff:
+        if full_diff(fresh, target) != st.approved_diff:  # the diff approve() recorded (preview: full_diff)
             steps.append({"step": "rebase", "ok": False, "detail": "rebased diff differs from the approved diff"})
             return {"ok": False, "steps": steps}
         if any(i.severity == "error" for i in target.validate()):

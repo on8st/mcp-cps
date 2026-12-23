@@ -5,3 +5,8 @@ dmr-kaitai	https://github.com/OK-DMR/dmr-kaitai.git	7489ff1a8b418e3d37e2a0268acb
 DMR-Codeplugs	https://github.com/PD0DIB/DMR-Codeplugs.git	4227060baf9475fa796422832e8f7c5f9fa6a78f	2019-02-11T15:09:22+01:00	2026-12-12	NONE
 hytera-arm64-driver	https://github.com/Cao150702/hytera-arm64-driver.git	5fecb4dd700469a07cc27b817677f5ad2a3626ca	2026-09-13T21:33:46+08:00	2026-12-12	LICENSE
 wavex-dm32	https://github.com/uv32-wavex/wavex-dm32.git	c1cf91dd88b48c8ec5a58010d44416325139e10e	2026-12-14T15:15:18Z	2026-12-17	LICENSE
+DesktopRaspi64	https://github.com/alebo62/DesktopRaspi64.git	4d680cf9694fb2afc48a06967f84f43aa8ddde5a	2025-01-15T17:20:38+03:00	2026-12-22	none
+DesktopRaspi32	https://github.com/alebo62/DesktopRaspi32.git	887d93dea834880328f76ea2ca5644360a764e89	2025-03-02T11:18:06+03:00	2026-12-22	none
+HytNet	https://github.com/alebo62/HytNet.git	4d32d1d30c5311a5e505ce4bc279cf98e28aee5a	2021-11-19T10:39:05+03:00	2026-12-22	none
+HyteraNetRpt	https://github.com/alebo62/HyteraNetRpt.git	17d72837e60df66a8c3bd8b2062bd36b1bde2702	2021-12-09T11:48:22+03:00	2026-12-22	none
+hytera-adk-java-jni	https://github.com/DLandDS/hytera-adk-java-jni.git	ddfdf8dc4c856a2815361a34b1c2b895c31aa5d5	2025-10-09T00:38:15+07:00	2026-12-22	none

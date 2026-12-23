@@ -353,8 +353,20 @@ def dashboard_stop() -> dict:
     return dashboard.stop()
 
 
-def main():
-    mcp.run("stdio")
+def main(argv=None):
+    """stdio by default. `--http` serves MCP over streamable HTTP at http://HOST:PORT/mcp instead, so other
+    machines can call the tools; `--host 0.0.0.0` opens it to the local network (no login: the owner's choice)."""
+    import argparse
+    ap = argparse.ArgumentParser(prog="mcp-cps-server")
+    ap.add_argument("--http", action="store_true", help="serve over streamable HTTP instead of stdio")
+    ap.add_argument("--host", default="127.0.0.1", help="address to bind with --http (0.0.0.0: every interface)")
+    ap.add_argument("--port", type=int, default=8790, help="port with --http (default 8790)")
+    a = ap.parse_args(argv)
+    if not a.http:
+        mcp.run("stdio")
+        return
+    # stateless + JSON: no session id to carry between requests, so simple clients work too
+    mcp.run("streamable-http", host=a.host, port=a.port, stateless_http=True, json_response=True)
 
 
 if __name__ == "__main__":

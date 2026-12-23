@@ -59,6 +59,23 @@ def test_stage_approve_commit_full_cycle(env):
     assert radios["udp:10.0.0.5:30001"].writes == 0  # other device untouched
 
 
+def test_commit_compares_the_diff_that_was_approved(env, monkeypatch):
+    """approve() records full_diff (settings, the radio's own values); the rebase check must compare that same diff,
+    or a settings-only change never writes (2026-12-21, HP785 level-4 batch 1 stopped at 'rebase'). The synthetic
+    image has no settings records, so a settings entry is simulated on top of full_diff."""
+    import hytera_sdk.service as svcmod
+    orig = svcmod.full_diff
+    monkeypatch.setattr(svcmod, "full_diff", lambda a, b: orig(a, b) + (
+        [{"section": "settings", "name": "simulated", "change": "modified"}] if a.to_plain() != b.to_plain() else []))
+    s, radios = env
+    s.read_device("usb:1-1")
+    st = s.stage_changes("usb:1-1", [{"op": "set", "section": "contacts", "name": "TG 206", "fields": {"dmr_id": 207}}])
+    assert any(d["section"] == "settings" for d in st["diff"])
+    ap = s.approve(st["token"], "test")
+    res = s.commit(st["token"], ap["confirm_phrase"])
+    assert res["ok"], res
+
+
 def test_commit_stops_if_radio_changed(env):
     s, radios = env
     s.read_device("usb:1-1")
@@ -262,3 +279,13 @@ def test_default_data_dir(tmp_path, monkeypatch):
     assert default_data_dir() == tmp_path / "z"
     monkeypatch.setenv("MCP_CPS_DATA", str(tmp_path / "z"))
     assert default_data_dir() == tmp_path / "z"
+
+
+def test_server_main_chooses_http_only_when_asked(monkeypatch):
+    from hytera_mcp import server
+    calls = []
+    monkeypatch.setattr(server.mcp, "run", lambda t, **kw: calls.append((t, kw)))
+    server.main([])
+    server.main(["--http", "--host", "0.0.0.0", "--port", "8790"])
+    assert calls == [("stdio", {}), ("streamable-http", {"host": "0.0.0.0", "port": 8790,
+                                                                 "stateless_http": True, "json_response": True})]

@@ -44,10 +44,11 @@ class Field:
     inverted: bool = False                                                 # bit: checked when the bit is CLEAR
     emask: int = 0         # enum sharing its byte with other fields: the bits it owns (0 = the whole byte)
     params: dict = field(default_factory=dict, hash=False, compare=False)  # number: scale, add, byteorder, ...
+    instance: int = 0      # round 4: the n-th control with this id on the page (the CPS repeats some ids); 0 = unique
 
     @property
     def key(self) -> str:
-        return "%s#%d" % (self.page, self.control)
+        return "%s#%d" % (self.page, self.control) + ("@%d" % self.instance if self.instance else "")
 
     @property
     def decoded(self) -> bool:
@@ -85,9 +86,12 @@ def _parse(row: dict) -> Field | None:
     elif row["encoding"] in ("bit", "bits") and row["values"].startswith("mask="):
         mask = int(row["values"].split()[0][5:], 16)
         inverted = "checked=clear" in row["values"].split()     # the CPS shows it checked when the bit is clear
-    return Field(row.get("model") or "HP785", row["page"], int(row["control"]), row.get("label", ""), row["kind"], int(row["record"], 16),
+    cid, _, inst = row["control"].partition("@")
+    if inst and not inst.isdigit():
+        return None            # a grid cell ('@cellXxY', CPS-PC round 5): an entry of a list record, not a setting
+    return Field(row.get("model") or "HP785", row["page"], int(cid), row.get("label", ""), row["kind"], int(row["record"], 16),
                  int(row["offset"]), int(row["len"] or 1), row["encoding"], row["status"], table, mask, inverted,
-                 params=params)
+                 params=params, instance=int(inst or 0))
 
 
 VALIDATED = "fields_validated.tsv"    # model, key, level, evidence: generated from research/evidence (work item 7)
@@ -229,8 +233,21 @@ def settings(cp: Codeplug, page: str | None = None) -> list[dict]:
     return out
 
 
+# Values that broke a radio (model, record, offset, mask) -> (forbidden value, why). Checked by byte place, so an
+# alias of the field on another CPS page is refused too.
+BRICKING = {
+    ("HP785", 0x030, 0, 0x01): (True, "WiFi on put the HP785 in a boot loop (2026-12-21 level-4 single test s32; "
+                                      "also in the 2026-12-17 run-2 batch); recovery needs a firmware flash"),
+    ("HM785", 0x030, 0, 0x01): (True, "WiFi on: same place as the HP785 WiFi that boot-looped the HP785 (2026-12-21); "
+                                      "not tested on the HM785, refused as a precaution"),
+}
+
+
 def write(cp: Codeplug, f: Field, value, entry: int | None = None) -> None:
     """Set one field; only clean fields with a CPS-written value (enum label) or a single bit."""
+    bad = BRICKING.get((f.model, f.record, f.offset, f.mask))
+    if bad is not None and value == bad[0]:
+        raise ValueError("%s = %r is refused: %s" % (f.key, value, bad[1]))
     if not f.writable:
         why = "not validated yet (status 2: decoded from the CPS sweeps; needs CPS validation)" if f.decoded \
             else "only clean enum/bit fields are written (%s, %s)" % (f.encoding, f.status)
